@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN git clone --depth 1 --branch ${ISOLATE_VERSION} https://github.com/ioi/isolate.git /src \
     && make -C /src install PREFIX=/usr/local DESTDIR=/staging
 
-FROM maven:3.9-eclipse-temurin-21 AS worker-build
+FROM maven:3.10.0-eclipse-temurin-27 AS worker-build
 WORKDIR /build
 COPY pom.xml .
 COPY oj-contract/pom.xml oj-contract/
