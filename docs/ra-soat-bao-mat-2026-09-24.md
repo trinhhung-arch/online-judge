@@ -47,7 +47,7 @@ Còn lại **ba rủi ro đáng làm ngay**, xếp theo hậu quả:
 | Phụ thuộc | Trivy quét **hai fat jar** (`rootfs`): nhận ra 127 gói trong jar API, 47 trong jar worker, **0 CRITICAL/HIGH có bản vá**. Chốt "Cổng có thật sự đọc jar?" đỏ nếu Trivy thôi đọc `BOOT-INF/lib` |
 | Lịch sử git | Quét toàn bộ `git log -p`: 5 dòng nghi → cả 5 là tên biến / hằng test giả. Chưa từng commit `.env`, `*.pem`, credentials |
 | Sao lưu | Dump 15 phút + hằng ngày + WAL đều mới trong giờ đo |
-| Ảnh hạ tầng | MinIO lấy từ quay.io ghim digest (Docker Hub `minio/minio` đã 404); `trivy-action` ghim SHA |
+| Ảnh hạ tầng | MinIO lấy từ quay.io ghim digest (Docker Hub `minio/minio` đã 404); `trivy-action` ghim SHA — **cập nhật 2026-12-22:** quay.io cũng gỡ, kho testdata đổi sang `pgsty/silo` ghim digest ([ADR 028](adr/028-minio-doi-sang-silo.md)) |
 
 ---
 

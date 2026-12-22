@@ -178,6 +178,13 @@ Kèm một chốt tự canh theo khuôn `sandbox-attack.yml`: nếu ai hạ `exi
 > không dựng được MinIO. Chuyển cả hai sang `quay.io/minio/minio` + ghim digest — cùng digest
 > `9535594a…` với ảnh cũ, không đổi một byte.
 
+> **2026-12-22 — quay.io cũng gỡ ảnh, đổi sang Silo.** Đo lại: cả `quay.io/minio/minio` lẫn
+> `docker.io/minio/minio` đều 401, MinIO đóng kho mã tháng 4/2026. Bản đang ghim còn 11 CVE không
+> được vá, trong đó CVE-2026-40344 / CVE-2026-41145 cho ghi đè đối tượng chỉ cần **tên** khoá truy
+> cập. Đổi cả `docker-compose.yml` lẫn `MinioTestdataStoreIT` sang `pgsty/silo` — nhánh cộng đồng
+> đã vá cả 11, dùng lại nguyên volume `xl-single`. Xem [ADR 028](adr/028-minio-doi-sang-silo.md) và
+> [bước chuyển + quay lại](chuyen-sang-silo.md); 4 ca IT xanh với ảnh mới.
+
 > **Còn lại, và KHÔNG commit vào repo được:** biến dấu đỏ thành *không merge được* là branch
 > protection cho `main` (đặt `ci` · `sandbox-attack` · `quet-phu-thuoc` làm required check), và
 > bật Dependabot *security updates* ở Settings > Code security. Hai việc bấm trên GitHub.
