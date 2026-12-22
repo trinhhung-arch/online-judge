@@ -101,7 +101,7 @@ class SessionLifecycleHttpIT extends HttpIT {
             long giay = java.time.Instant.now().getEpochSecond();
             for (int i = 0; ; i++) {
                 String ma = "%06d".formatted(i);
-                if (Totp.kiem(biMat, ma, giay) != null) {
+                if (Totp.kiem(biMat, ma, giay) != null && Totp.kiem(biMat, ma, giay + Totp.BUOC_GIAY) != null) {
                     return ma;
                 }
             }
