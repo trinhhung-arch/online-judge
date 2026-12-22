@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ClaimJudgeJobUseCaseTest {
 
@@ -98,6 +99,29 @@ class ClaimJudgeJobUseCaseTest {
 
         assertThatCode(() -> assertThat(useCaseNoSpec.claim(REQUEST)).isEmpty())
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void de_subtask_khong_co_nhom_thi_bo_qua_job_do_chu_khong_lam_dung_ca_hang_doi() {
+        fakes.queue.nextClaim = claimedJob();
+        var khongNhom = new JudgeSpec(42L, 1000, 262_144, 65_536, CheckerType.TOKEN, null,
+                ScoringMode.SUBTASK, 5, JudgingFakes.SHA, List.of(), spec.testcases());
+        var useCaseDeHong = new ClaimJudgeJobUseCase(fakes.queue, fakes.submissions,
+                specRepositoryReturning(khongNhom), JudgingFakes.properties());
+
+        assertThat(useCaseDeHong.claim(REQUEST)).isEmpty();
+    }
+
+    @Test
+    void loi_database_thi_van_nem_de_giao_dich_lui_va_bai_khong_mat_luot() {
+        fakes.queue.nextClaim = claimedJob();
+        var useCaseMatDb = new ClaimJudgeJobUseCase(fakes.queue, fakes.submissions,
+                (problemId, testdataVersion) -> {
+                    throw new org.springframework.dao.QueryTimeoutException("db cham");
+                }, JudgingFakes.properties());
+
+        assertThatThrownBy(() -> useCaseMatDb.claim(REQUEST))
+                .isInstanceOf(org.springframework.dao.QueryTimeoutException.class);
     }
 
     private static JudgeSpecRepository specRepositoryReturning(JudgeSpec spec) {

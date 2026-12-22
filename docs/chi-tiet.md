@@ -244,7 +244,7 @@ là chính container. Script **xoá container cũ, kể cả bài đang chấm d
 | M0 | hạ tầng, schema, hợp đồng | xong |
 | M1 | vòng nộp bài → verdict, **không thực thi mã người dùng** | xong |
 | **M2** | **sandbox `isolate` + 14 test tấn công** | **xong** (xem dưới) |
-| M3 | realtime (SSE + Redis), subtask, feedback level | xong |
+| M3 | realtime (SSE + Redis), subtask, feedback level | xong, trừ chỗ nhập nhóm test (FR-PROB-06) |
 | **M4** | auth, quyền, upload đề, MinIO, giao diện | **xong 4.1–4.12** (xem dưới) |
 | **M5** | kỳ thi, bảng xếp hạng | **xong 5.1–5.11** (xem dưới) |
 | **M6** | RabbitMQ, giám sát, vận hành | **xong 6.1–6.15** (xem dưới) |

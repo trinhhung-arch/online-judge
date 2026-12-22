@@ -162,6 +162,8 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-PROB-11 | **Cấm sửa đề đang nằm trong contest đang diễn ra** | Tính công bằng | Must |
 | FR-PROB-12 | Tải về testdata — chỉ SETTER của đề đó và ADMIN | SEC3 | Should |
 
+> **FR-PROB-06 chưa dùng được** (2026-12-22): phần chấm theo nhóm đã có, nhưng chưa có chỗ nhập nhóm test. Vì thế API từ chối `SUBTASK` (400) và trang soạn đề bỏ lựa chọn này.
+
 ### 2.3 — FR-SUB · Nộp bài và chấm bài  *(M1 — lõi của toàn dự án)*
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
