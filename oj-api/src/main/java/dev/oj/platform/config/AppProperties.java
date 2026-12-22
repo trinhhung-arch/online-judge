@@ -36,7 +36,7 @@ public record AppProperties(
         }
     }
 
-    public record Sse(Duration timeout, Duration heartbeat) {
+    public record Sse(Duration timeout, Duration heartbeat, int maxPerUser) {
 
         public Sse {
             if (timeout == null || heartbeat == null) {
@@ -46,6 +46,10 @@ public record AppProperties(
                 throw new IllegalStateException(
                         "oj.sse.heartbeat (" + heartbeat + ") phải nhỏ hơn timeout (" + timeout
                                 + ") — nếu không thì không nhịp giữ kết nối nào kịp gửi");
+            }
+            if (maxPerUser < 1) {
+                throw new IllegalStateException("oj.sse.max-per-user = " + maxPerUser
+                        + ". Nhỏ hơn 1 nghĩa là không ai mở được luồng trực tiếp nào");
             }
         }
     }

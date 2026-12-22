@@ -36,6 +36,12 @@ public final class AppPropertiesGia {
         return voi(internalMacDinh(), auth, submissionMacDinh());
     }
 
+    public static AppProperties voiSse(AppProperties.Sse sse) {
+        var a = macDinh();
+        return new AppProperties(a.submission(), a.judge(), a.page(), a.internal(), sse,
+                a.securityHeaders(), a.auth(), a.jobs(), a.contest(), a.apiRateLimit(), a.ai());
+    }
+
     public static AppProperties voiGioiHanApi(int moiNguoi, int moiIp) {
         var a = macDinh();
         return new AppProperties(a.submission(), a.judge(), a.page(), a.internal(), a.sse(),
@@ -122,7 +128,7 @@ public final class AppPropertiesGia {
                         new RejudgeProperties(2, Duration.ofSeconds(5), 200)),
                 new AppProperties.Page(20, 50),
                 internal,
-                new AppProperties.Sse(Duration.ofMinutes(5), Duration.ofSeconds(15)),
+                new AppProperties.Sse(Duration.ofMinutes(5), Duration.ofSeconds(15), 10),
                 headers,
                 auth,
                 new AppProperties.Jobs(Duration.ofSeconds(120), Duration.ofSeconds(5)),

@@ -118,6 +118,7 @@ oj:
   sse:
     timeout: 5m
     heartbeat: 15s
+    max-per-user: 10
 
   page:
     default-size: 20

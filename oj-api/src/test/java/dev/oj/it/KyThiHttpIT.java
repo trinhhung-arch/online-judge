@@ -161,6 +161,21 @@ class KyThiHttpIT extends HttpIT {
         }
     }
 
+    @Test
+    @DisplayName("★ khách không mở được luồng bảng xếp hạng → 401; bảng qua REST vẫn công khai cho nhịp hỏi lại")
+    void khach_khong_mo_duoc_luong() throws Exception {
+        long id = kyThi(bayGio.minus(Duration.ofHours(1)), bayGio.plus(Duration.ofHours(2)), null);
+
+        var luong = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
+                        "http://localhost:" + port + "/api/v1/contests/" + id + "/standings/stream"))
+                .build(), HttpResponse.BodyHandlers.ofInputStream());
+        luong.body().close();
+
+        assertThat(luong.statusCode()).isEqualTo(401);
+        assertThat(goi(http.get().uri("/api/v1/contests/{id}/standings", id)).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
     private final class Luong implements AutoCloseable {
 
         private final HttpClient client = HttpClient.newHttpClient();

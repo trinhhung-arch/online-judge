@@ -58,27 +58,25 @@ if ! trang_thai >/dev/null; then
     esac
 fi
 
-if [ "$KICH_BAN" != sse ]; then
-    ten_db=$("${PSQL[@]}" -X -tAc 'SELECT current_database()' </dev/null 2>/dev/null) || loi "OJ_TAI_PSQL không kết nối được: ${PSQL[*]}"
-    case "$ten_db" in *prod*|*PROD*) loi "OJ_TAI_PSQL trỏ vào '$ten_db' — database production." ;; esac
-    [ "$ten_db" = "$OJ_TAI_DB" ] || loi "OJ_TAI_PSQL trỏ vào '$ten_db' nhưng OJ_TAI_DB='$OJ_TAI_DB'. Hai biến phải cùng một database."
-    DE_MA=${DE_MA:-A-PLUS-B}
-    id_api=$(curl -fsS --max-time 5 "$BASE/api/v1/problems/$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$DE_MA")" 2>/dev/null \
-        | python3 -c 'import sys, json; print(json.load(sys.stdin)["problemId"])' 2>/dev/null)
-    id_db=$("${PSQL[@]}" -X -tA -v de_ma="$DE_MA" <<< "SELECT id FROM problems WHERE code = :'de_ma'" 2>/dev/null)
-    [ -n "$id_db" ] || loi "Database '$ten_db' không có đề $DE_MA. Stack đo cần dev-seed, hoặc đặt DE_MA=<mã đề có testdata>."
-    [ "$id_api" = "$id_db" ] || loi "API sau $BASE KHÔNG chạy trên database '$ten_db': đề $DE_MA ở API là '${id_api:-không có}', ở database là '$id_db'.
+ten_db=$("${PSQL[@]}" -X -tAc 'SELECT current_database()' </dev/null 2>/dev/null) || loi "OJ_TAI_PSQL không kết nối được: ${PSQL[*]}"
+case "$ten_db" in *prod*|*PROD*) loi "OJ_TAI_PSQL trỏ vào '$ten_db' — database production." ;; esac
+[ "$ten_db" = "$OJ_TAI_DB" ] || loi "OJ_TAI_PSQL trỏ vào '$ten_db' nhưng OJ_TAI_DB='$OJ_TAI_DB'. Hai biến phải cùng một database."
+DE_MA=${DE_MA:-A-PLUS-B}
+id_api=$(curl -fsS --max-time 5 "$BASE/api/v1/problems/$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$DE_MA")" 2>/dev/null \
+    | python3 -c 'import sys, json; print(json.load(sys.stdin)["problemId"])' 2>/dev/null)
+id_db=$("${PSQL[@]}" -X -tA -v de_ma="$DE_MA" <<< "SELECT id FROM problems WHERE code = :'de_ma'" 2>/dev/null)
+[ -n "$id_db" ] || loi "Database '$ten_db' không có đề $DE_MA. Stack đo cần dev-seed, hoặc đặt DE_MA=<mã đề có testdata>."
+[ "$id_api" = "$id_db" ] || loi "API sau $BASE KHÔNG chạy trên database '$ten_db': đề $DE_MA ở API là '${id_api:-không có}', ở database là '$id_db'.
      Trên máy đang chạy prod, cổng 8080 là API prod. Load test cần một API trỏ vào database đo riêng
      (cổng khác, hoặc cửa sổ bảo trì) — xem đầu file. KHÔNG có gì được ghi."
-    read -r _ _ song <<< "$(trang_thai)"
-    [ "${song:-0}" -ge 1 ] || [ "${CHO_PHEP_KHONG_MAY_CHAM:-}" = 1 ] \
-        || loi "mayChamSong = ${song:-0}: không có worker nào — mọi số đường chấm sẽ đo một hệ thống không chấm bài."
-    "${PSQL[@]}" -X -q -v xac_nhan_db="$OJ_TAI_DB" -v so_nguoi="$SO_TAI_KHOAN" < "$HERE/seed-nguoi-dung.sql" >/dev/null \
-        || loi "seed-nguoi-dung.sql hỏng (hàng rào từ chối, hoặc schema lệch)."
-    than=$(python3 -c 'import json, sys; print(json.dumps({"dinhDanh": "tai-1", "password": sys.argv[1]}))' "${MAT_KHAU:-matkhau-dev-123}")
-    curl -fsS --max-time 10 -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' -d "$than" 2>/dev/null \
-        | grep accessToken >/dev/null || loi "Đã seed vào '$ten_db' nhưng API sau $BASE không đăng nhập được tai-1 — API không dùng database này."
-fi
+read -r _ _ song <<< "$(trang_thai)"
+[ "$KICH_BAN" = sse ] || [ "${song:-0}" -ge 1 ] || [ "${CHO_PHEP_KHONG_MAY_CHAM:-}" = 1 ] \
+    || loi "mayChamSong = ${song:-0}: không có worker nào — mọi số đường chấm sẽ đo một hệ thống không chấm bài."
+"${PSQL[@]}" -X -q -v xac_nhan_db="$OJ_TAI_DB" -v so_nguoi="$SO_TAI_KHOAN" < "$HERE/seed-nguoi-dung.sql" >/dev/null \
+    || loi "seed-nguoi-dung.sql hỏng (hàng rào từ chối, hoặc schema lệch)."
+than=$(python3 -c 'import json, sys; print(json.dumps({"dinhDanh": "tai-1", "password": sys.argv[1]}))' "${MAT_KHAU:-matkhau-dev-123}")
+curl -fsS --max-time 10 -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' -d "$than" 2>/dev/null \
+    | grep accessToken >/dev/null || loi "Đã seed vào '$ten_db' nhưng API sau $BASE không đăng nhập được tai-1 — API không dùng database này."
 
 echo
 echo "⚠ Kịch bản '$KICH_BAN' GHI DỮ LIỆU THẬT vào stack sau $BASE${ten_db:+ (database '$ten_db')}."
@@ -199,7 +197,7 @@ sse)
     : "${CONTEST_ID:?Thiếu CONTEST_ID — stream bảng xếp hạng cần một kỳ thi có thật.}"
     curl -fsS --max-time 5 "$BASE/api/v1/contests/$CONTEST_ID/standings" >/dev/null \
         || loi "Kỳ thi $CONTEST_ID không tồn tại trên $BASE."
-    python3 "$HERE/sse-tai.py" --base "$BASE" --contest-id "$CONTEST_ID" \
+    python3 "$HERE/sse-tai.py" --base "$BASE" --contest-id "$CONTEST_ID" --dang-nhap \
         --so-ket-noi "${SO_KET_NOI:-1000}" --giu "${GIU:-180}" --json "$RA/tom-tat-sse.json" | tee "$RA/sse.log"
     ;;
 esac
@@ -210,6 +208,6 @@ case "$host" in localhost|127.*|\[::1\])
     echo "⚠ k6/sse chạy trên CHÍNH máy được đo — số bi quan hơn sự thật, không dùng để nghiệm thu từ ~400 người ảo." ;; esac
 echo "Kiểm worker chạy isolate thật (memory_kb khác nhau từng dòng):"
 echo "  ${PSQL[*]} -c 'SELECT memory_kb, time_ms FROM judge_runs ORDER BY submission_id DESC LIMIT 5'"
-[ "$KICH_BAN" = sse ] || echo "Dọn: ${PSQL[*]} -v xac_nhan_db=$OJ_TAI_DB < $HERE/don-dep.sql"
+echo "Dọn: ${PSQL[*]} -v xac_nhan_db=$OJ_TAI_DB < $HERE/don-dep.sql"
 case "$host" in localhost|127.*|10.*|192.168.*|*.local|\[::1\]) ;; *)
     echo "Tên miền đo đang MỞ ra Internet — tắt khi xong: $HERE/tunnel-do.sh --xoa" ;; esac
