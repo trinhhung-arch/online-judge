@@ -5,6 +5,9 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.ConsoleAppender;
 import ch.qos.logback.core.read.ListAppender;
+import dev.oj.platform.config.AppProperties;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
+import dev.oj.platform.security.JwtService;
 import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +22,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +34,9 @@ class BaoMatHttpIT extends HttpIT {
     private static final String KE_XAU = "https://ke-xau.example";
 
     private final ListAppender<ILoggingEvent> nghe = new ListAppender<>();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    AppProperties app;
 
     @org.springframework.beans.factory.annotation.Value("${oj.request-body-max}")
     org.springframework.util.unit.DataSize tranThan;
@@ -143,7 +151,7 @@ class BaoMatHttpIT extends HttpIT {
     }
 
     @Test
-    @DisplayName("★ gói tải lên quá trần của khách và USER → 413 ở mọi đường, trước khi ghi một byte xuống đĩa; khai hay không khai độ dài đều vậy")
+    @DisplayName("★ gói tải lên quá trần: USER → 413, khách → 401 ở mọi đường, trước khi ghi một byte xuống đĩa; khai hay không khai độ dài đều vậy")
     void goi_tai_len_lon_chi_danh_cho_nguoi_ra_de() throws Exception {
         byte[] goi = goiTaiLen((int) tranThan.toBytes() + (64 << 10));
         for (String token : new String[]{null, bearerDev()}) {
@@ -154,8 +162,10 @@ class BaoMatHttpIT extends HttpIT {
                     var res = gui(duong, token, "Multipart/Form-Data; boundary=x", than);
 
                     assertThat(res.statusCode()).as("%s · token %s · dài %d", duong,
-                            token == null ? "không" : "USER", than.contentLength()).isEqualTo(413);
-                    assertThat(res.body()).contains("\"code\":\"request.body_too_large\"");
+                            token == null ? "không" : "USER", than.contentLength())
+                            .isEqualTo(token == null ? 401 : 413);
+                    assertThat(res.body()).contains(token == null
+                            ? "\"code\":\"auth.chua_dang_nhap\"" : "\"code\":\"request.body_too_large\"");
                 }
             }
         }
@@ -171,6 +181,20 @@ class BaoMatHttpIT extends HttpIT {
         assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(404);
         assertThat(res.body()).as("404 của use-case, không phải của bộ lọc hay của Spring")
                 .contains("\"code\":\"problem.");
+    }
+
+    @Test
+    @DisplayName("★ người ra đề nạp gói lớn đúng lúc phiên hết hạn → 401 token_het_han để trang tự làm mới rồi gửi lại, không phải 413")
+    void goi_lon_voi_phien_het_han_van_la_401() throws Exception {
+        String hetHan = "Bearer " + new JwtService(app, Clock.offset(Clock.systemUTC(), Duration.ofHours(-1)))
+                .phat(new CurrentUser(SETTER_ID, "setter", Role.SETTER));
+
+        var res = gui("/api/v1/problems/1/testdata", hetHan, "multipart/form-data; boundary=x",
+                HttpRequest.BodyPublishers.ofByteArray(
+                        goiTaiLen((int) tranThan.toBytes() + (64 << 10))));
+
+        assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(401);
+        assertThat(res.body()).contains("\"code\":\"auth.token_het_han\"");
     }
 
     @Test

@@ -57,34 +57,34 @@ public class GioiHanThanRequestFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         boolean multipart = StringUtils.startsWithIgnoreCase(request.getContentType(), "multipart/");
-        if (multipart && duocSoanDe()) {
-            chain.doFilter(request, response);
-            return;
-        }
         long doDai = request.getContentLengthLong();
-        if (doDai > tran || (multipart && doDai < 0)) {
-            tuChoi(request, response);
+        if (doDai <= tran && !(multipart && doDai < 0)) {
+            chain.doFilter(new DemThan(request, tran), response);
             return;
         }
-        chain.doFilter(new DemThan(request, tran), response);
-    }
-
-    private boolean duocSoanDe() {
+        boolean duocSoanDe;
         try {
-            return currentUser.current().role().canAuthorProblems();
+            duocSoanDe = multipart && currentUser.current().role().canAuthorProblems();
         } catch (AuthorizationException e) {
-            return false;
+            tuChoi(request, response, HttpStatus.UNAUTHORIZED,
+                    ApiError.of(e.code(), e.publicMessage(), TraceIdFilter.current()));
+            return;
+        }
+        if (duocSoanDe) {
+            chain.doFilter(request, response);
+        } else {
+            tuChoi(request, response, HttpStatus.CONTENT_TOO_LARGE, loi(tran));
         }
     }
 
-    private void tuChoi(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        log.warn("[{}] 413 — {} {} vượt {} byte", MA_LOI, request.getMethod(),
+    private void tuChoi(HttpServletRequest request, HttpServletResponse response,
+                        HttpStatus ma, ApiError loi) throws IOException {
+        log.warn("[{}] {} — {} {} vượt {} byte", loi.code(), ma.value(), request.getMethod(),
                 request.getRequestURI(), tran);
-        response.setStatus(HttpStatus.CONTENT_TOO_LARGE.value());
+        response.setStatus(ma.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        JSON.writeValue(response.getWriter(), loi(tran));
+        JSON.writeValue(response.getWriter(), loi);
     }
 
     public static ApiError loi(long tran) {

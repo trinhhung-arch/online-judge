@@ -140,7 +140,7 @@ Trước khi viết bất kỳ endpoint đọc dữ liệu nào, xác định ô
 | API chung | 100 req / phút / user | 429 kèm `Retry-After`. Bộ lọc `GioiHanApiFilter`, không phải use-case |
 | API chung · ẩn danh | 600 req / phút / IP (IPv6: dải /64) | 429. Rộng hơn một bậc vì một IP là NHIỀU người (phòng thi sau NAT, 4G) |
 | Luồng trực tiếp (SSE) | 10 luồng / user / tiến trình API; khách không mở được | 429, khách 401. Trang tự chuyển sang hỏi lại qua REST |
-| Thân request | 2MB; gói multipart lớn hơn chỉ SETTER, ADMIN | 413, trước khi ghi byte nào xuống đĩa (`GioiHanThanRequestFilter`) |
+| Thân request | 2MB; gói multipart lớn hơn chỉ SETTER, ADMIN | 413, trước khi ghi byte nào xuống đĩa (`GioiHanThanRequestFilter`). Chưa nhận ra người gọi thì 401 đúng mã — `auth.token_het_han` là tín hiệu để trang tự làm mới phiên |
 | Kích thước source | 64KB | Từ chối ở tầng validate, thông báo rõ |
 | AI review | 5 lượt / ngày / user | UI hiện số lượt còn lại |
 
