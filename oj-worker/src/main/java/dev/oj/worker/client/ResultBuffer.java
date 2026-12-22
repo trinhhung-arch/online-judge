@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 public class ResultBuffer implements AutoCloseable {
@@ -22,6 +23,7 @@ public class ResultBuffer implements AutoCloseable {
     private final Duration retryMin;
     private final Duration retryMax;
     private final BlockingQueue<JudgeResultDto> pending = new LinkedBlockingQueue<>(CAPACITY);
+    private final AtomicInteger undelivered = new AtomicInteger();
     private final Thread flusher;
 
     private volatile boolean running = true;
@@ -36,9 +38,11 @@ public class ResultBuffer implements AutoCloseable {
     }
 
     public void submit(JudgeResultDto result) {
+        undelivered.incrementAndGet();
         try {
             pending.put(result);
         } catch (InterruptedException e) {
+            undelivered.decrementAndGet();
             Thread.currentThread().interrupt();
             log.error("Bị ngắt khi xếp kết quả submission {} attempt {} — bài sẽ được chấm lại "
                     + "sau khi lease hết hạn", result.submissionId(), result.attempt());
@@ -62,9 +66,11 @@ public class ResultBuffer implements AutoCloseable {
     private Duration send(JudgeResultDto result, Duration backoff) {
         try {
             api.reportResult(result);
+            undelivered.decrementAndGet();
             return retryMin;
         } catch (JudgeApiException e) {
             if (!e.retryable()) {
+                undelivered.decrementAndGet();
                 log.error("API từ chối vĩnh viễn kết quả của submission {} attempt {} ({}). "
                                 + "Bỏ qua bản ghi này; reaper sẽ đưa bài về hàng đợi.",
                         result.submissionId(), result.attempt(), e.getMessage());
@@ -97,7 +103,7 @@ public class ResultBuffer implements AutoCloseable {
     }
 
     public int pendingCount() {
-        return pending.size();
+        return undelivered.get();
     }
 
     @Override

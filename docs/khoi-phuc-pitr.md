@@ -214,6 +214,12 @@ docker compose up -d --wait postgres
 ./scripts/kiem-wal.sh
 ```
 
+`kiem-wal.sh` có thể đứng đợi tới một phút: nó phải thấy một segment vào kho **sau** lúc Postgres bật lại
+rồi mới báo khoẻ. Đừng bỏ lượt chạy này: Postgres vừa bật lại có thể 5 phút sau mới tự đóng segment đầu,
+dù `archive_timeout=60s` (đo được 300 giây; cùng nguyên nhân với
+[lỗi này](https://www.postgresql.org/message-id/20170621175838.3kva7ajqk5qru657%40alap3.anarazel.de)). Hỏng
+máy trong khoảng ấy là mất tới 5 phút dữ liệu. Script ra lệnh `CHECKPOINT` nên khép luôn khoảng hở.
+
 **Đang thi mà kho kẹt vì lệnh cũ:** lệnh dưới thông kho mà không phải dừng gì. Nó so bản trong kho với
 bản của Postgres, giống hệt thì đổi tên bản trong kho thành `.gz.trung`. Postgres tự chép lại trong vòng
 1 phút.

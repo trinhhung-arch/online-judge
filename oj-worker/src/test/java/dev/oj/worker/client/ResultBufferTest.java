@@ -27,10 +27,9 @@ class ResultBufferTest {
         try (var buffer = new ResultBuffer(api, properties())) {
             buffer.submit(result(1L, Verdict.AC));
 
-            waitUntil(() -> api.sent.size() == 1);
+            waitUntil(() -> buffer.pendingCount() == 0);
             assertThat(api.sent).extracting(JudgeResultDto::submissionId).containsExactly(1L);
             assertThat(api.attempts).hasValue(4);
-            assertThat(buffer.pendingCount()).isZero();
         }
     }
 
@@ -46,6 +45,18 @@ class ResultBufferTest {
 
             waitUntil(() -> buffer.pendingCount() == 0 && api.attempts.get() >= 2);
             assertThat(api.sent).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("bị ngắt lúc xếp hàng (slot bị cắt khi tắt) → không tính là chưa gửi, để tắt máy không chờ oan")
+    void bi_ngat_luc_xep_hang_thi_khong_tinh_la_chua_gui() {
+        try (var buffer = new ResultBuffer(new FakeApi(), properties())) {
+            Thread.currentThread().interrupt();
+            buffer.submit(result(1L, Verdict.AC));
+
+            assertThat(Thread.interrupted()).as("giữ cờ ngắt cho slot").isTrue();
+            assertThat(buffer.pendingCount()).isZero();
         }
     }
 

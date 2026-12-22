@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>dev.oj.canh-sao-luu</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>@HOME@/oj-backup/bin/canh-sao-luu.sh</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>HOME</key>
+        <string>@HOME@</string>
+        <key>OJ_DB_NAME</key>
+        <string>ojdb_prod</string>
+        <key>OJ_BACKUP_PING_URL</key>
+        <string>@OJ_BACKUP_PING_URL@</string>
+    </dict>
+
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>@HOME@/oj-backup/canh-sao-luu.log</string>
+    <key>StandardErrorPath</key>
+    <string>@HOME@/oj-backup/canh-sao-luu.log</string>
+
+    <key>WorkingDirectory</key>
+    <string>@HOME@/oj-backup</string>
+</dict>
+</plist>
