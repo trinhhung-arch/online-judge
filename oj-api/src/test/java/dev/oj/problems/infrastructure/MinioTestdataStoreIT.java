@@ -28,8 +28,8 @@ class MinioTestdataStoreIT {
 
     static final String NHAN = "minio-that";
 
-    private static final String ANH = "quay.io/minio/minio:RELEASE.2024-10-13T13-34-11Z"
-            + "@sha256:9535594ad4122b7a78c6632788a989b96d9199b483d3bd71a5ceae73a922cdfa";
+    private static final String ANH = "pgsty/silo:RELEASE.2026-12-16T00-00-00Z"
+            + "@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f";
     private static final String NGUOI_DUNG = "ojminio";
     private static final String MAT_KHAU = "ojminio123";
 

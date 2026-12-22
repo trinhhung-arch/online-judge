@@ -188,7 +188,7 @@ nào ra internet; mọi dịch vụ nghe `127.0.0.1`. Gập máy thì site đón
 |---|---|---|
 | **oj-api** | `java -jar ~/oj-release/oj-api-hien-tai.jar` (symlink tới bản đang chạy) | launchd `dev.oj.api` — [`scripts/khoi-dong-api.sh`](../scripts/khoi-dong-api.sh) |
 | **oj-worker** | container `oj-worker`, ảnh `oj-worker:arm64` | Docker, `restart: unless-stopped` — [`scripts/trien-khai-mac.sh`](../scripts/trien-khai-mac.sh) |
-| Postgres · Redis · RabbitMQ · MinIO | `docker compose` | Docker, `restart: unless-stopped` |
+| Postgres · Redis · RabbitMQ · kho testdata | `docker compose` | Docker, `restart: unless-stopped` |
 | cloudflared | tiến trình | launchd `dev.oj.cloudflared` — [`infra/launchd/`](../infra/launchd/) |
 | Sao lưu | `pg_dump` 15 phút · base backup 03:15 · WAL · testdata 03:45 | launchd `dev.oj.sao-luu`, `dev.oj.sao-luu-goc`, `dev.oj.sao-luu-testdata` |
 | Canh sao lưu | bốn phép kiểm mỗi 5 phút, gửi nhịp tới healthchecks.io | launchd `dev.oj.canh-sao-luu` |
@@ -245,6 +245,10 @@ là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại 
 
 **Khôi phục về đúng một thời điểm (PITR)** — [`khoi-phuc-pitr.md`](khoi-phuc-pitr.md): khi có người xoá
 hoặc sửa nhầm dữ liệu, hoặc mất cả volume. Mất tối đa khoảng 1 phút, thay vì 15 phút của bản `pg_dump`.
+
+**Đổi ảnh kho testdata (MinIO → Silo)** — [`chuyen-sang-silo.md`](chuyen-sang-silo.md): quay.io đã gỡ
+ảnh MinIO cũ nên kho dùng `pgsty/silo` ([ADR 028](adr/028-minio-doi-sang-silo.md)). Tài liệu có bước
+lưu ảnh cũ ra file, chép volume, đổi tại chỗ và bước quay lại. Volume `minio-data` dùng lại nguyên.
 
 **Sao lưu testdata** — [`scripts/sao-luu-testdata.sh`](../scripts/sao-luu-testdata.sh) chép mọi tệp test
 trên MinIO về `~/oj-backup/testdata` rồi đối chiếu mã băm từng tệp. `--kiem` báo lần đạt gần nhất,
@@ -306,11 +310,11 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oj.canh-sao-luu.plis
 
 ```
 ./mvnw verify   →   843 test xanh trên Linux · 817 trên macOS   (đo 2026-09-25)
-                    CI chạy 839: bỏ 4 ca MinioTestdataStoreIT (-DexcludedGroups=minio-that) vì
-                    MinIO thôi phát ảnh công khai từ 2026-09-26 — xem javadoc lớp ấy. Máy không
-                    có sẵn ảnh MinIO thì cũng thêm cờ ấy khi chạy verify.
+                    CI chạy 839: bỏ 4 ca MinioTestdataStoreIT (-DexcludedGroups=minio-that). Kho
+                    testdata nay là pgsty/silo (quay.io đã gỡ ảnh MinIO — docker-compose.yml, ADR
+                    028); máy kéo được ảnh Silo thì bỏ cờ để chạy cả 4 ca, không thì thêm cờ như CI.
 
-                    oj-api      455 unit + 283 IT   Postgres 16 + Redis 7 + MinIO thật, Testcontainers
+                    oj-api      455 unit + 283 IT   Postgres 16 + Redis 7 + Silo (nhánh MinIO) thật, Testcontainers
                     oj-worker    79 unit +  26 IT   isolate thật: 14 tấn công + 9 đường chấm
                                                     + 3 benchmark — CHỈ chạy trên Linux
                     oj-contract   0                 (bản trước ghi "8 unit" — hiện không còn test nào)
