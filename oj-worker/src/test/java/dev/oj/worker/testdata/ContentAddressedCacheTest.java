@@ -20,7 +20,7 @@ class ContentAddressedCacheTest {
     @Test
     @DisplayName("ghi rồi đọc lại đúng nội dung")
     void ghiRoiDoc() throws Exception {
-        ContentAddressedCache cache = new ContentAddressedCache(root);
+        ContentAddressedCache cache = new ContentAddressedCache(root, Long.MAX_VALUE);
         byte[] content = "3 4\n".getBytes(StandardCharsets.UTF_8);
         String sha = Sha256.hexOf(content);
 
@@ -33,7 +33,7 @@ class ContentAddressedCacheTest {
     @Test
     @DisplayName("★ nội dung không khớp hash thì TỪ CHỐI, không ghi cache")
     void tuChoiKhiLechHash() {
-        ContentAddressedCache cache = new ContentAddressedCache(root);
+        ContentAddressedCache cache = new ContentAddressedCache(root, Long.MAX_VALUE);
         String sha = Sha256.hexOf("nội dung đúng");
 
         assertThatThrownBy(() -> cache.store(sha, "nội dung hỏng".getBytes(StandardCharsets.UTF_8)))
@@ -49,13 +49,13 @@ class ContentAddressedCacheTest {
     @Test
     @DisplayName("chưa có thì trả empty, không tự đi tải")
     void chuaCoThiEmpty() {
-        assertThat(new ContentAddressedCache(root).find(Sha256.hexOf("chưa từng thấy"))).isEmpty();
+        assertThat(new ContentAddressedCache(root, Long.MAX_VALUE).find(Sha256.hexOf("chưa từng thấy"))).isEmpty();
     }
 
     @Test
     @DisplayName("hash đổi thì cache tự miss — không cần cơ chế invalidate nào")
     void doiHashThiMiss() {
-        ContentAddressedCache cache = new ContentAddressedCache(root);
+        ContentAddressedCache cache = new ContentAddressedCache(root, Long.MAX_VALUE);
         byte[] cu = "1 2".getBytes(StandardCharsets.UTF_8);
         cache.store(Sha256.hexOf(cu), cu);
 

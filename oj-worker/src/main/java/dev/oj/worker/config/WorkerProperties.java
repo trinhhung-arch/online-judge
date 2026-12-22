@@ -134,7 +134,7 @@ public record WorkerProperties(
             }
         }
 
-        public record Cache(Path dir, int maxEntries) {
+        public record Cache(Path dir, DataSize maxSize) {
         }
 
         public record Benchmark(Duration interval, int samples, int referenceCpuMs,

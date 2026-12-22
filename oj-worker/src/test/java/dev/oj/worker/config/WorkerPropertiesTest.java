@@ -56,6 +56,6 @@ class WorkerPropertiesTest {
         Sandbox s = WorkerFixtures.sandbox(Path.of("/var/tmp/oj-worker"));
         return new Sandbox(enabled, s.isolateBinary(), s.boxRoot(), s.firstBoxId(),
                 s.watchdogSlack(), s.programPath(), s.compile(), s.run(),
-                new Sandbox.Cache(Path.of(cacheDir), s.cache().maxEntries()), s.benchmark());
+                new Sandbox.Cache(Path.of(cacheDir), s.cache().maxSize()), s.benchmark());
     }
 }
