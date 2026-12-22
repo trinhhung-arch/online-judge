@@ -3,6 +3,7 @@ package dev.oj.platform.error;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -13,8 +14,10 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.lang.reflect.Method;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -58,6 +61,27 @@ class GlobalExceptionHandlerTest {
                 .getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         assertThat(handler.handleTepQuaLon(new MaxUploadSizeExceededException(-1))
                 .getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
+    }
+
+    @Test
+    @DisplayName("★ NH-13 · Retry-After làm tròn LÊN, ít nhất 1 giây — làm tròn xuống thì khách quay lại đúng hẹn vẫn bị 429")
+    void retry_after_lam_tron_len() {
+        Map<Duration, Long> kyVong = Map.of(
+                Duration.ofMillis(9_200), 10L,
+                Duration.ofSeconds(9).plusNanos(1), 10L,
+                Duration.ofSeconds(10), 10L,
+                Duration.ofMillis(300), 1L,
+                Duration.ZERO, 1L);
+
+        kyVong.forEach((conLai, giay) -> {
+            var res = handler.handleDomain(new DomainException(DomainException.Kind.RATE_LIMITED,
+                    "ma.gia", "câu giả", "log giả", conLai, null) {
+            });
+            assertThat(res.getHeaders().getFirst(HttpHeaders.RETRY_AFTER))
+                    .as("còn %s", conLai).isEqualTo(String.valueOf(giay));
+            assertThat(res.getBody().details()).as("thân và header nói cùng một con số")
+                    .containsEntry("retryAfterSeconds", giay);
+        });
     }
 
     @Test
