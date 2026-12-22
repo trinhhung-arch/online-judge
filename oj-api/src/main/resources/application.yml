@@ -191,6 +191,7 @@ oj:
     drift-check-window: 7d
     penalty-minutes-max: 1440
     neighborhood-size: 2
+    max-duration: 7d
 
   request-body-max: 2MB
 
