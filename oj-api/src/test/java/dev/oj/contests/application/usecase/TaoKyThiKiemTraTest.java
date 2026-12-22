@@ -2,6 +2,7 @@ package dev.oj.contests.application.usecase;
 
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.platform.config.AppPropertiesGia;
+import dev.oj.platform.config.ContestProperties;
 import dev.oj.platform.error.DomainException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,8 +19,8 @@ class TaoKyThiKiemTraTest {
     private static final Instant BAY_GIO = Instant.parse("2026-11-07T10:00:00Z");
     private static final Instant BAT_DAU = BAY_GIO.plus(Duration.ofDays(1));
     private static final Instant KET_THUC = BAT_DAU.plus(Duration.ofHours(5));
-    private static final int PHUT_PHAT_TOI_DA =
-            AppPropertiesGia.macDinh().contest().penaltyMinutesMax();
+    private static final ContestProperties GIOI_HAN = AppPropertiesGia.macDinh().contest();
+    private static final int PHUT_PHAT_TOI_DA = GIOI_HAN.penaltyMinutesMax();
 
     private static AuthorContestUseCase.Lenh lenh(String slug, String title, Instant batDau,
                                                   Instant ketThuc, Instant dongBang) {
@@ -51,12 +52,12 @@ class TaoKyThiKiemTraTest {
     }
 
     private static void hopLe(AuthorContestUseCase.Lenh lenh) {
-        assertThatCode(() -> lenh.kiemTra(BAY_GIO, PHUT_PHAT_TOI_DA)).as(lenh.toString())
+        assertThatCode(() -> lenh.kiemTra(BAY_GIO, GIOI_HAN)).as(lenh.toString())
                 .doesNotThrowAnyException();
     }
 
     private static void loi(AuthorContestUseCase.Lenh lenh, String ma) {
-        assertThatThrownBy(() -> lenh.kiemTra(BAY_GIO, PHUT_PHAT_TOI_DA))
+        assertThatThrownBy(() -> lenh.kiemTra(BAY_GIO, GIOI_HAN))
                 .as(lenh.toString())
                 .isInstanceOf(ContestsException.class)
                 .hasFieldOrPropertyWithValue("kind", DomainException.Kind.INVALID)
@@ -103,6 +104,16 @@ class TaoKyThiKiemTraTest {
                 "contest.gio_dong_bang_khong_hop_le");
         loi(voiGio(BAY_GIO, KET_THUC, null), "contest.bat_dau_trong_qua_khu");
         hopLe(voiGio(BAY_GIO.plusSeconds(1), KET_THUC, null));
+    }
+
+    @Test
+    @DisplayName("★ kỳ thi dài đúng 7 ngày được; dài hơn một giây, hoặc mốc giờ xa nhất có thể gõ → 400, không tràn số contest.qua_dai")
+    void thoi_luong_co_tran() {
+        Instant tran = BAT_DAU.plus(Duration.ofDays(7));
+        hopLe(voiGio(BAT_DAU, tran, null));
+        loi(voiGio(BAT_DAU, tran.plusSeconds(1), null), "contest.qua_dai");
+        loi(voiGio(BAT_DAU, Instant.MAX, null), "contest.qua_dai");
+        hopLe(voiGio(Instant.MAX.minusSeconds(1), Instant.MAX, null));
     }
 
     @Test

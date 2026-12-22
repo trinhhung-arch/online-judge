@@ -392,6 +392,9 @@ CLAUDE.md §5.6, cần hỏi.
 
 #### N4 · 🟡 `AuditPartitionScheduler` hỏng ở MỌI lần chạy — partition tháng cạn vào 31/12/2026
 
+> ✅ **Đã sửa trong mã 2026-12-22**, theo đúng đề xuất dưới đây. **Vẫn phải deploy trước 31/12/2026**
+> — mã nằm trong kho không tạo được partition nào trên máy chủ.
+
 `jdbc.sql("SELECT create_audit_log_partition(...)").update()` — gọi `update()` cho một câu
 `SELECT` → PgJDBC: *"A result was returned when none was expected."* Hàm đã chạy xong (autocommit)
 nên tháng hiện tại không sao; nhưng vòng lặp `return` ngay ở lần lặp đầu, nên **tháng +1..+3

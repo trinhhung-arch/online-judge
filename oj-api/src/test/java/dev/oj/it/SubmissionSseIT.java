@@ -77,6 +77,28 @@ class SubmissionSseIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("★ SEC3 · đề mức NONE: lô tiến độ cuối dừng ở đúng test sai, nên luồng không gửi tiến độ nào")
+    void de_muc_none_khong_gui_tien_do() throws Exception {
+        jdbc.sql("UPDATE problems SET feedback_level = 'NONE' WHERE id = :id")
+                .param("id", PROBLEM_ID).update();
+        long id = submit();
+        try (LuongSse stream = open(id)) {
+            stream.awaitLineContaining("QUEUED");
+            int attempt = claim(id);
+            recordProgress.record(tienDo(id, attempt, 20));
+            recordProgress.record(tienDo(id, attempt, 37));
+            recordResult.record(new JudgeResultDto(id, attempt, Verdict.WA, 0, 100,
+                    37, 37, 99, 4096, null, "OK",
+                    "mac-m1max-host", new BigDecimal("1.000"), Instant.now(), List.of()));
+
+            assertThat(stream.awaitLineContaining("DONE")).contains("\"verdict\":\"WA\"");
+            assertThat(stream.everything())
+                    .as("đếm số sự kiện cũng ra được bài sai ở khối 20 test nào")
+                    .doesNotContain("JUDGING", "\"testsDone\":20", "\"testsDone\":37");
+        }
+    }
+
+    @Test
     @DisplayName("bài đã chấm xong thì luồng gửi một sự kiện rồi đóng ngay")
     void bai_da_xong_thi_dong_ngay() throws Exception {
         long id = submit();

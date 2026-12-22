@@ -10,7 +10,8 @@ public record ContestProperties(
         Duration driftCheckInterval,
         Duration driftCheckWindow,
         int penaltyMinutesMax,
-        int neighborhoodSize) {
+        int neighborhoodSize,
+        Duration maxDuration) {
 
 public ContestProperties {
         if (neighborhoodSize < 0 || neighborhoodSize > 10) {
@@ -18,6 +19,11 @@ public ContestProperties {
                     "oj.contest.neighborhood-size = " + neighborhoodSize
                             + " phải trong khoảng 0..10 — đây là số dòng mỗi phía quanh người xem, "
                             + "không phải cách để tải cả bảng");
+        }
+        if (maxDuration == null || maxDuration.toDays() < 1) {
+            throw new IllegalStateException("oj.contest.max-duration = " + maxDuration
+                    + " phải từ một ngày trở lên — kỳ thi đang chạy thì mọi job chấm lại "
+                    + "phải nghỉ, nên thời lượng cần có trần");
         }
         if (penaltyMinutesMax < 0 || penaltyMinutesMax > Short.MAX_VALUE) {
             throw new IllegalStateException(

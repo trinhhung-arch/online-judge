@@ -1,10 +1,13 @@
 package dev.oj.it;
 
+import dev.oj.platform.audit.infrastructure.AuditPartitionScheduler;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -16,6 +19,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -92,6 +98,27 @@ class AuditLogChiGhiThemIT {
                 assertThat(partitions(app)).contains(moi);
 
                 assertThat(duoc(app, "DELETE FROM " + moi)).isFalse();
+                khongQuyenNaoTrenPartition(app);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("★ job hằng ngày tạo đủ partition tháng này và 3 tháng tới, dưới đúng role oj_app")
+    void job_hang_ngay_tao_du_partition() throws SQLException {
+        try (PostgreSQLContainer pg = container()) {
+            pg.start();
+            flyway(pg).load().migrate();
+
+            new AuditPartitionScheduler(
+                    JdbcClient.create(new DriverManagerDataSource(
+                            pg.getJdbcUrl(), "oj_app", MAT_KHAU_OJ_APP)),
+                    Clock.fixed(Instant.parse("2031-11-20T03:15:00Z"), ZoneOffset.UTC))
+                    .baoDamPartition();
+
+            try (Connection app = ketApp(pg)) {
+                assertThat(partitions(app)).contains("audit_log_2031_11", "audit_log_2031_12",
+                        "audit_log_2032_01", "audit_log_2032_02");
                 khongQuyenNaoTrenPartition(app);
             }
         }

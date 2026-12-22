@@ -155,11 +155,11 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-PROB-04 | Đánh dấu từng testcase là **sample** (công khai) hoặc **hidden** | SEC3 | Must |
 | FR-PROB-05 | Chọn checker: `exact` · `token` · `float epsilon` | — | Must |
 | FR-PROB-06 | Chia subtask/batch, điểm theo nhóm, phụ thuộc giữa nhóm | — | Should |
-| FR-PROB-07 | **Đặt `feedback_level` cho đề**: `NONE` / `TEST_INDEX` / `SAMPLE_DETAIL` — xem mâu thuẫn #1. Ở `NONE`, bài `RE` cũng không nói tín hiệu nào (SIGSEGV, SIGFPE…) — tín hiệu là thứ chương trình tự chọn được (2026-11-15, BM-3) | **SEC3** | **Must** |
+| FR-PROB-07 | **Đặt `feedback_level` cho đề**: `NONE` / `TEST_INDEX` / `SAMPLE_DETAIL` — xem mâu thuẫn #1. Ở `NONE`, bài `RE` cũng không nói tín hiệu nào (SIGSEGV, SIGFPE…) — tín hiệu là thứ chương trình tự chọn được (2026-11-15, BM-3) — và luồng trực tiếp không gửi tiến độ: lô cuối dừng ở đúng test sai đầu tiên, nên con số "đã chạy N test" chính là số thứ tự đang phải giấu (2026-12-22) | **SEC3** | **Must** |
 | FR-PROB-08 | Xuất bản / gỡ đề. Đề chưa xuất bản chỉ tác giả và ADMIN thấy | SEC (Quy tắc 3) | Must |
 | FR-PROB-09 | Danh sách đề: lọc theo tag / độ khó / đã giải, **phân trang 50/trang** | P1, S3 | Must |
-| FR-PROB-10 | **Sửa testdata khi đã có bài nộp** → hệ thống cảnh báo, bắt buộc tạo job rejudge, ghi `audit_log` | R (toàn vẹn), Quy tắc 5 | Must |
-| FR-PROB-11 | **Cấm sửa đề đang nằm trong contest đang diễn ra** | Tính công bằng | Must |
+| FR-PROB-10 | **Sửa testdata khi đã có bài nộp** → hệ thống cảnh báo, bắt buộc tạo job rejudge, ghi `audit_log`. Bài chấm lại chạy bằng phiên bản testdata **hiện tại** của đề, không phải phiên bản lúc nộp (2026-12-22) | R (toàn vẹn), Quy tắc 5 | Must |
+| FR-PROB-11 | **Cấm sửa đề đang nằm trong contest đang diễn ra**. Với testdata thì kiểm hai lần, lúc nhận gói và ngay trước khi kích hoạt: kỳ thi khai mạc trong lúc đang nạp thì việc nạp hỏng và đề giữ bộ test cũ (2026-12-22) | Tính công bằng | Must |
 | FR-PROB-12 | Tải về testdata — chỉ SETTER của đề đó và ADMIN | SEC3 | Should |
 
 ### 2.3 — FR-SUB · Nộp bài và chấm bài  *(M1 — lõi của toàn dự án)*
@@ -183,7 +183,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
-| FR-CON-01 | Tạo contest: tên, thời gian bắt đầu/kết thúc, thể thức (`ICPC`/`IOI`), danh sách đề. Phút phạt từ 0 tới `oj.contest.penalty-minutes-max` (1440). Một đề không được nằm trong hai kỳ thi chồng khung giờ (`contest.de_trung_khung_gio`) | M4-nfr (thêm thể thức = 1 file) | Must |
+| FR-CON-01 | Tạo contest: tên, thời gian bắt đầu/kết thúc, thể thức (`ICPC`/`IOI`), danh sách đề. Phút phạt từ 0 tới `oj.contest.penalty-minutes-max` (1440). Dài tối đa `oj.contest.max-duration` (7 ngày, `contest.qua_dai`) — kỳ thi đang chạy thì mọi job chấm lại phải nghỉ. Một đề không được nằm trong hai kỳ thi chồng khung giờ (`contest.de_trung_khung_gio`) | M4-nfr (thêm thể thức = 1 file) | Must |
 | FR-CON-02 | Đăng ký tham gia trước giờ bắt đầu | — | Must |
 | FR-CON-03 | **Đề của contest chỉ truy cập được trong khung giờ** — kiểm ở tầng use-case, không phải ẩn nút. Trước giờ bắt đầu, trang kỳ thi ghi "Kỳ thi chưa bắt đầu" kèm giờ mở đề | SEC (Quy tắc 3) | Must |
 | FR-CON-04 | Bảng xếp hạng cập nhật **≤2s** sau verdict mới. Chỉ người có ít nhất một bài đã chấm mới có dòng — đăng ký mà không nộp thì không có điểm, không có dòng. Hiển thị **top 50 + vùng quanh mình** (2 dòng mỗi phía, `oj.contest.neighborhood-size`; hạng của mình lấy từ cùng câu), không tải toàn bộ. Sau giờ kết thúc vẫn cập nhật tới khi hết bài chờ chấm (ADR 021). Bài của người ra đề và ADMIN nộp trong giờ thi là bài luyện tập, không lên bảng | **P8, P1** | Must |
