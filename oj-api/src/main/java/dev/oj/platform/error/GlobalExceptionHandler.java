@@ -1,9 +1,11 @@
 package dev.oj.platform.error;
 
+import dev.oj.platform.error.infrastructure.GiaTriPostgresTuChoi;
 import dev.oj.platform.trace.TraceIdFilter;
 import dev.oj.platform.web.GioiHanThanRequestFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,6 +25,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -113,6 +116,17 @@ public class GlobalExceptionHandler {
         log.warn("Không đọc được thân request: {}", MoTaLoiAnToan.cua(e));
         return json(HttpStatus.BAD_REQUEST, ApiError.of(
                 "request.malformed", "Nội dung gửi lên không đọc được.", TraceIdFilter.current()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleGiaTriPostgresTuChoi(DataIntegrityViolationException e) {
+        Optional<String> lyDo = GiaTriPostgresTuChoi.lyDo(e);
+        if (lyDo.isEmpty()) {
+            return handleUnexpected(e);
+        }
+        log.warn("[request.invalid] 400 — Postgres từ chối giá trị gửi lên: {}", lyDo.get());
+        return json(HttpStatus.BAD_REQUEST, ApiError.of(
+                "request.invalid", "Dữ liệu gửi lên không hợp lệ.", TraceIdFilter.current()));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

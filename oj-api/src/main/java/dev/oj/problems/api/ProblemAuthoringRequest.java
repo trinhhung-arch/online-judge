@@ -4,8 +4,10 @@ import dev.oj.contract.CheckerType;
 import dev.oj.contract.ScoringMode;
 import dev.oj.problems.application.usecase.AuthorProblemUseCase;
 import dev.oj.problems.domain.FeedbackLevel;
+import dev.oj.problems.domain.ProblemsException;
 
 import java.math.BigDecimal;
+import java.util.function.Function;
 
 public record ProblemAuthoringRequest(
         String code,
@@ -24,12 +26,23 @@ public record ProblemAuthoringRequest(
                 code, title, statementMd,
                 timeLimitMs == null ? 1000 : timeLimitMs,
                 memoryLimitKb == null ? 262_144 : memoryLimitKb,
-                checkerType == null ? CheckerType.TOKEN : CheckerType.fromCode(checkerType),
+                luaChon("checkerType", checkerType, CheckerType.TOKEN, CheckerType::fromCode),
                 checkerEpsilon,
-                scoringMode == null ? ScoringMode.ALL_OR_NOTHING
-                        : ScoringMode.valueOf(scoringMode),
-                feedbackLevel == null ? FeedbackLevel.TEST_INDEX
-                        : FeedbackLevel.valueOf(feedbackLevel),
+                luaChon("scoringMode", scoringMode, ScoringMode.ALL_OR_NOTHING, ScoringMode::valueOf),
+                luaChon("feedbackLevel", feedbackLevel, FeedbackLevel.TEST_INDEX,
+                        FeedbackLevel::valueOf),
                 Boolean.TRUE.equals(allowPublicSolutions));
+    }
+
+    private static <T> T luaChon(String truong, String giaTri, T macDinh, Function<String, T> doi) {
+        if (giaTri == null) {
+            return macDinh;
+        }
+        try {
+            return doi.apply(giaTri);
+        } catch (IllegalArgumentException e) {
+            throw ProblemsException.khongHopLe("problem.lua_chon_khong_hop_le",
+                    "Giá trị của " + truong + " không có trong danh sách cho phép.");
+        }
     }
 }

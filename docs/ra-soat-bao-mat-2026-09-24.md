@@ -433,6 +433,11 @@ nền cho D(b) thì bỏ mount home.
 
 > ✅ **Đã sửa trong mã 2026-12-22** hai lỗi đầu: mọi lỗi 4xx của Spring giữ đúng mã, ghi một dòng
 > `WARN` không stack trace. **Còn lại:** `GET /error` vẫn 500, `api.log` vẫn chưa xoay vòng.
+>
+> ✅ **Bổ sung 2026-12-22 — giá trị hỏng cũng tạo được 500.** Bắn dữ liệu hỏng vào mọi API cho ra
+> 174 lượt 500, phần lớn không cần đăng nhập: ký tự NUL, số hoặc thời điểm vượt khoảng Postgres,
+> lựa chọn lạ khi soạn đề, thiếu phần đề. Mỗi lượt để lại 10,4KB log. Nay tất cả trả 400 kèm một
+> dòng `WARN`. Lỗi dữ liệu do chính hệ thống gây ra (chia cho 0, vỡ ràng buộc) vẫn là 500.
 
 - `POST /api/v1/auth/login` với `Content-Type: application/xml` → **500** `internal.error`
   (lẽ ra 415).
