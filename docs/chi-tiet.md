@@ -190,7 +190,7 @@ nào ra internet; mọi dịch vụ nghe `127.0.0.1`. Gập máy thì site đón
 | **oj-worker** | container `oj-worker`, ảnh `oj-worker:arm64` | Docker, `restart: unless-stopped` — [`scripts/trien-khai-mac.sh`](../scripts/trien-khai-mac.sh) |
 | Postgres · Redis · RabbitMQ · MinIO | `docker compose` | Docker, `restart: unless-stopped` |
 | cloudflared | tiến trình | launchd `dev.oj.cloudflared` — [`infra/launchd/`](../infra/launchd/) |
-| Sao lưu | `pg_dump` 15 phút · base backup 03:15 · WAL | launchd `dev.oj.sao-luu`, `dev.oj.sao-luu-goc` |
+| Sao lưu | `pg_dump` 15 phút · base backup 03:15 · WAL · testdata 03:45 | launchd `dev.oj.sao-luu`, `dev.oj.sao-luu-goc`, `dev.oj.sao-luu-testdata` |
 
 **Khởi động lại máy:** đăng nhập là đủ — mọi thứ ở bảng trên tự lên; API thử lại mỗi 30 giây
 cho tới khi Postgres sẵn sàng. Kiểm: `curl -s http://127.0.0.1:8080/api/v1/status` có
@@ -238,6 +238,19 @@ là chính container. Script **xoá container cũ, kể cả bài đang chấm d
 định của script là `ojdb` (DB dev), kể cả với `--that`. Script thoát khác 0 nghĩa
 là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác. Về đúng một thời điểm
 (PITR) là quy trình khác, hiện chỉ còn trong lịch sử git: `git show 80a949b^:scripts/khoi-phuc-db.sh`.
+
+**Sao lưu testdata** — [`scripts/sao-luu-testdata.sh`](../scripts/sao-luu-testdata.sh) chép mọi tệp test
+trên MinIO về `~/oj-backup/testdata` rồi đối chiếu mã băm từng tệp. `--kiem` báo lần đạt gần nhất,
+`--khoi-phuc` đưa bản sao trở lại MinIO (chỉ thêm và sửa tệp hỏng, không xoá gì). Cài job mỗi đêm
+03:45, làm một lần từ gốc repo:
+
+```bash
+mkdir -p ~/oj-backup/bin && cp scripts/sao-luu-testdata.sh ~/oj-backup/bin/
+sed "s|@HOME@|$HOME|g" infra/launchd/dev.oj.sao-luu-testdata.plist > ~/Library/LaunchAgents/dev.oj.sao-luu-testdata.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oj.sao-luu-testdata.plist
+launchctl kickstart gui/$(id -u)/dev.oj.sao-luu-testdata     # chạy ngay lần đầu
+~/oj-backup/bin/sao-luu-testdata.sh --kiem                   # vài phút sau: phải ra "Trong ngưỡng"
+```
 
 ## Trạng thái
 
