@@ -59,7 +59,6 @@ public class RejudgeJobHandler implements JobHandler {
         long viTri = ctx.viTriDaLuu().containsKey(VI_TRI)
                 ? soNguyen(ctx.viTriDaLuu(), VI_TRI) : 0L;
 
-        RejudgeProperties cauHinh = properties.judge().rejudge();
         int tong = rejudge.demBaiCuaDe(problemId);
         int daXong = ctx.viTriDaLuu().containsKey(DA_XONG)
                 ? (int) soNguyen(ctx.viTriDaLuu(), DA_XONG) : 0;
@@ -70,42 +69,46 @@ public class RejudgeJobHandler implements JobHandler {
             ctx.kiemHuy();
             kiemChotTungLo(ctx);
 
-            RejudgeJob.NhipHangDoi nhip = rejudge.doNhip();
-            if (nhip.liveDangChoLauHon(cauHinh.liveWaitBrake(), clock.instant())) {
-                ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
-                throw JobsException.tamNghi("Bài nộp trực tiếp đang phải chờ quá "
-                        + cauHinh.liveWaitBrake().toSeconds() + " giây — nhường chỗ cho họ. "
-                        + "Chấm lại sẽ tự chạy tiếp khi hàng đợi thông.");
-            }
-            int suat = RejudgeJob.suatConLai(nhip, cauHinh.maxInFlight(),
-                    cauHinh.liveWaitBrake(), clock.instant());
-            if (suat == 0) {
-                ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
-                throw JobsException.tamNghi("Đã đủ " + cauHinh.maxInFlight()
-                        + " bài chấm lại đang chờ (trần 30% năng lực). Chạy tiếp khi máy "
-                        + "chấm rút bớt — đây là nhịp bình thường, không phải sự cố.");
-            }
-
-            List<Long> lo = rejudge.baiCuaDe(problemId, viTri, Math.min(suat, cauHinh.batchSize()));
+            List<Long> lo = rejudge.baiCuaDe(problemId, viTri, soBaiLoKeTiep());
             if (lo.isEmpty()) {
                 ctx.ghiSuKien("INFO", "Đã duyệt hết bài nộp của đề " + problemId);
                 ctx.tienDo(tong, tong);
                 return;
             }
 
-            List<Long> vao = rejudge.dayVaoHangDoi(lo);
-            viTri = lo.get(lo.size() - 1);
-            daXong += lo.size();
-
-            for (Long id : vao) {
-                goCuaImLang(id);
+            for (Long id : lo) {
+                rejudge.dayVaoHangDoi(List.of(id)).forEach(this::goCuaImLang);
+                if (rejudge.conMangBoTestCu(id)) {
+                    ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
+                    throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test cũ. "
+                            + "Chấm lại sẽ tự chạy tiếp khi bài đó có kết quả.");
+                }
+                viTri = id;
+                daXong++;
             }
 
             ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
             ctx.tienDo(Math.min(daXong, tong), tong);
-            log.debug("Rejudge đề {}: đẩy {}/{} bài, tới id {}", problemId, vao.size(),
-                    lo.size(), viTri);
+            log.debug("Rejudge đề {}: xong lô {} bài, tới id {}", problemId, lo.size(), viTri);
         }
+    }
+
+    private int soBaiLoKeTiep() {
+        RejudgeProperties cauHinh = properties.judge().rejudge();
+        RejudgeJob.NhipHangDoi nhip = rejudge.doNhip();
+        if (nhip.liveDangChoLauHon(cauHinh.liveWaitBrake(), clock.instant())) {
+            throw JobsException.tamNghi("Bài nộp trực tiếp đang phải chờ quá "
+                    + cauHinh.liveWaitBrake().toSeconds() + " giây — nhường chỗ cho họ. "
+                    + "Chấm lại sẽ tự chạy tiếp khi hàng đợi thông.");
+        }
+        int suat = RejudgeJob.suatConLai(nhip, cauHinh.maxInFlight(),
+                cauHinh.liveWaitBrake(), clock.instant());
+        if (suat == 0) {
+            throw JobsException.tamNghi("Đã đủ " + cauHinh.maxInFlight()
+                    + " bài chấm lại đang chờ (trần 30% năng lực). Chạy tiếp khi máy "
+                    + "chấm rút bớt — đây là nhịp bình thường, không phải sự cố.");
+        }
+        return Math.min(suat, cauHinh.batchSize());
     }
 
     private void kiemChotTungLo(JobContext ctx) {
