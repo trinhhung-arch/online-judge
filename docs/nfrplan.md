@@ -310,6 +310,7 @@ Tuần 12: chạy worker đồng thời trên **Mac host + WSL của người A 
 | Giữ | 7 bản gần nhất theo giờ + 4 bản theo ngày |
 | Testdata | Content-addressed trên MinIO, chép mỗi đêm 03:45 và đối chiếu mã băm từng tệp — `scripts/sao-luu-testdata.sh` (từ 2026-12-22; trước đó dòng này ghi "theo tuần" mà chưa có script nào) |
 | Source bài nộp | Nằm trong Postgres (`source_blobs`), đã có trong bản sao DB |
+| **Khôi phục về đúng một thời điểm (PITR)** | `docs/khoi-phuc-pitr.md` — diễn tập từng lệnh trên container tạm 2026-12-22: mất volume thì ca xấu nhất đo được mất 59,4 giây dữ liệu, dựng lại cụm 31 giây (DB 13 MB). **Chưa chạy trên máy thật** |
 | **Diễn tập restore** | **Tuần 12, bắt buộc, có bấm giờ.** Mục tiêu RTO ≤ 30 phút |
 
 > **R1 và R4 KHÔNG mâu thuẫn — chúng đo hai vùng hỏng khác nhau** *(đối chiếu 2026-09-21)*.
