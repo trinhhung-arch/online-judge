@@ -22,6 +22,14 @@ class FeedbackPolicyTest {
     }
 
     @Test
+    @DisplayName("★ tiến độ chấm dừng ở đúng test sai đầu tiên, nên chỉ mức được xem số thứ tự mới được xem tiến độ")
+    void tien_do_theo_dung_luat_cua_so_thu_tu() {
+        assertThat(FeedbackPolicy.of(FeedbackLevel.NONE).revealsProgress()).isFalse();
+        assertThat(FeedbackPolicy.of(FeedbackLevel.TEST_INDEX).revealsProgress()).isTrue();
+        assertThat(FeedbackPolicy.of(FeedbackLevel.SAMPLE_DETAIL).revealsProgress()).isTrue();
+    }
+
+    @Test
     void khong_co_test_sai_thi_moi_muc_deu_tra_null() {
         for (FeedbackLevel level : FeedbackLevel.values()) {
             assertThat(FeedbackPolicy.of(level).failedTestOrdinal(null))

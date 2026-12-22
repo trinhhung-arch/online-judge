@@ -20,6 +20,10 @@ public record FeedbackPolicy(FeedbackLevel level) {
         return level.revealsFailedTestOrdinal();
     }
 
+    public boolean revealsProgress() {
+        return level.revealsFailedTestOrdinal();
+    }
+
     public boolean revealsSampleDetail() {
         return level.revealsSampleDetail();
     }
