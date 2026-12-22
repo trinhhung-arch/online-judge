@@ -1,7 +1,10 @@
 package dev.oj.platform.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.oj.contract.JudgeEndpoints;
 import dev.oj.platform.error.ApiError;
+import dev.oj.platform.security.AuthorizationException;
+import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.trace.TraceIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -19,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.util.StringUtils;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -34,28 +38,43 @@ public class GioiHanThanRequestFilter extends OncePerRequestFilter {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final long tran;
+    private final CurrentUserProvider currentUser;
 
-    public GioiHanThanRequestFilter(DataSize tran) {
+    public GioiHanThanRequestFilter(DataSize tran, CurrentUserProvider currentUser) {
         if (tran == null || tran.toBytes() <= 0) {
             throw new IllegalStateException("oj.request-body-max phải dương: " + tran);
         }
         this.tran = tran.toBytes();
+        this.currentUser = currentUser;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String loai = request.getContentType();
-        return loai != null && loai.toLowerCase().startsWith(MediaType.MULTIPART_FORM_DATA_VALUE);
+        return request.getServletPath().startsWith(JudgeEndpoints.BASE + "/");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        if (request.getContentLengthLong() > tran) {
+        boolean multipart = StringUtils.startsWithIgnoreCase(request.getContentType(), "multipart/");
+        if (multipart && duocSoanDe()) {
+            chain.doFilter(request, response);
+            return;
+        }
+        long doDai = request.getContentLengthLong();
+        if (doDai > tran || (multipart && doDai < 0)) {
             tuChoi(request, response);
             return;
         }
         chain.doFilter(new DemThan(request, tran), response);
+    }
+
+    private boolean duocSoanDe() {
+        try {
+            return currentUser.current().role().canAuthorProblems();
+        } catch (AuthorizationException e) {
+            return false;
+        }
     }
 
     private void tuChoi(HttpServletRequest request, HttpServletResponse response)
@@ -161,9 +180,10 @@ public class GioiHanThanRequestFilter extends OncePerRequestFilter {
 
         @Bean
         public FilterRegistrationBean<GioiHanThanRequestFilter> gioiHanThanRequestFilter(
-                @Value("${oj.request-body-max}") DataSize tran) {
-            var registration = new FilterRegistrationBean<>(new GioiHanThanRequestFilter(tran));
-            registration.addUrlPatterns("/api/v1/*");
+                @Value("${oj.request-body-max}") DataSize tran, CurrentUserProvider currentUser) {
+            var registration = new FilterRegistrationBean<>(
+                    new GioiHanThanRequestFilter(tran, currentUser));
+            registration.addUrlPatterns("/*");
             registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
             registration.setName("gioiHanThanRequestFilter");
             return registration;

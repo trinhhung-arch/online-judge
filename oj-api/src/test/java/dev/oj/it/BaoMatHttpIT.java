@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.ConsoleAppender;
 import ch.qos.logback.core.read.ListAppender;
+import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +73,7 @@ class BaoMatHttpIT extends HttpIT {
 
         assertThat(nghe.list).singleElement().satisfies(e -> assertThat(dongLog(e))
                 .containsOnlyOnce("\n")
-                .endsWith("trước ⏎ 12:00:00.000 ERROR [x] gia : sau ⏎ cuối\n"));
+                .endsWith("trước ⏎ 12:00:00.000 ERROR [x] gia : sau ⏎ cuối" + System.lineSeparator()));
     }
 
     @Test
@@ -140,12 +141,54 @@ class BaoMatHttpIT extends HttpIT {
         assertThat(res.body()).contains("submission.source_too_large");
     }
 
+    @Test
+    @DisplayName("★ gói tải lên quá trần của khách và USER → 413 ở mọi đường, trước khi ghi một byte xuống đĩa; khai hay không khai độ dài đều vậy")
+    void goi_tai_len_lon_chi_danh_cho_nguoi_ra_de() throws Exception {
+        byte[] goi = goiTaiLen((int) tranThan.toBytes() + (64 << 10));
+        for (String token : new String[]{null, bearerDev()}) {
+            for (String duong : List.of("/api/v1/problems/1/testdata", "/api/v1/submissions", "/")) {
+                for (var than : List.of(HttpRequest.BodyPublishers.ofByteArray(goi),
+                        HttpRequest.BodyPublishers.ofInputStream(
+                                () -> new java.io.ByteArrayInputStream(goi)))) {
+                    var res = gui(duong, token, "Multipart/Form-Data; boundary=x", than);
+
+                    assertThat(res.statusCode()).as("%s · token %s · dài %d", duong,
+                            token == null ? "không" : "USER", than.contentLength()).isEqualTo(413);
+                    assertThat(res.body()).contains("\"code\":\"request.body_too_large\"");
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("★ người ra đề vẫn nạp được gói lớn hơn trần chung — gói tới được use-case")
+    void nguoi_ra_de_nap_duoc_goi_lon() throws Exception {
+        var res = gui("/api/v1/problems/999999/testdata", bearer(SETTER_ID, "setter", Role.SETTER),
+                "multipart/form-data; boundary=x", HttpRequest.BodyPublishers.ofByteArray(
+                        goiTaiLen((int) tranThan.toBytes() + (64 << 10))));
+
+        assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(404);
+        assertThat(res.body()).as("404 của use-case, không phải của bộ lọc hay của Spring")
+                .contains("\"code\":\"problem.");
+    }
+
     private HttpResponse<String> gui(HttpRequest.BodyPublisher noiDung) throws Exception {
-        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + port + "/api/v1/submissions"))
-                .header("Authorization", "Bearer " + tokenCua("dev"))
-                .header("Content-Type", "application/json")
-                .POST(noiDung).build(), HttpResponse.BodyHandlers.ofString());
+        return gui("/api/v1/submissions", "Bearer " + tokenCua("dev"), "application/json", noiDung);
+    }
+
+    private HttpResponse<String> gui(String duong, String token, String loai,
+                                     HttpRequest.BodyPublisher noiDung) throws Exception {
+        var yeuCau = HttpRequest.newBuilder(URI.create("http://localhost:" + port + duong))
+                .header("Content-Type", loai).POST(noiDung);
+        if (token != null) {
+            yeuCau.header("Authorization", token);
+        }
+        return HttpClient.newHttpClient().send(yeuCau.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static byte[] goiTaiLen(int soByte) {
+        return ("--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"goi.zip\"\r\n\r\n"
+                + "a".repeat(soByte) + "\r\n--x--\r\n").getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] thanNopBai(int soByteNguon) {
