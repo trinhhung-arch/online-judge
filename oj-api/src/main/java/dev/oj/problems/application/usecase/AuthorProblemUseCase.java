@@ -142,6 +142,11 @@ public class AuthorProblemUseCase {
                 throw ProblemsException.khongHopLe("problem.thieu_truong",
                         "Thiếu kiểu checker, cách tính điểm hoặc mức phản hồi.");
             }
+            if (scoringMode == ScoringMode.SUBTASK) {
+                throw ProblemsException.khongHopLe("problem.chua_co_nhom_test",
+                        "Chưa có chỗ nhập nhóm test nên chưa dùng được SUBTASK. "
+                                + "Hãy chọn ALL_OR_NOTHING.");
+            }
         }
     }
 }

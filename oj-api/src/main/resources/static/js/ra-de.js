@@ -76,7 +76,6 @@ function doVaoForm(de) {
     form.checkerType.value = de.checkerType || 'token';
     form.checkerEpsilon.value = de.checkerEpsilon ?? '';
     form.allowPublicSolutions.checked = Boolean(de.allowPublicSolutions);
-    form.scoringMode.value = de.scoringMode || 'ALL_OR_NOTHING';
     form.feedbackLevel.value = de.feedbackLevel || 'TEST_INDEX';
     veGiaiThichPhanHoi();
 }
@@ -91,7 +90,6 @@ function docTuForm() {
         memoryLimitKb: Number(form.memoryLimitKb.value),
         checkerType: form.checkerType.value,
         checkerEpsilon: eps === '' ? null : eps,
-        scoringMode: form.scoringMode.value,
         feedbackLevel: form.feedbackLevel.value,
         allowPublicSolutions: form.allowPublicSolutions.checked,
     };
