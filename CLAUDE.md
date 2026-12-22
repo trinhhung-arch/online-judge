@@ -17,7 +17,7 @@ Ba thứ hệ thống này bán, xếp theo thứ tự không thể thoả hiệ
 
 Mọi quy tắc dưới đây phục vụ ba điều này. Tốc độ và trải nghiệm đứng sau.
 
-**Kiến trúc:** Java 21 · Spring Boot 4.1 · Postgres 16 (nguồn sự thật) · RabbitMQ (chỉ là đường dẫn) · Redis (cache + pub/sub) · `isolate` (sandbox) · modular monolith `oj-api` + worker rời `oj-worker` + `oj-contract` ở giữa.
+**Kiến trúc:** Java 21 · Spring Boot 4.2 · Postgres 16 (nguồn sự thật) · RabbitMQ (chỉ là đường dẫn) · Redis (cache + pub/sub) · `isolate` (sandbox) · modular monolith `oj-api` + worker rời `oj-worker` + `oj-contract` ở giữa.
 
 **Tài liệu nguồn:** `docs/build-order.md` (thứ tự viết code) · `docs/nfrplan.md` (chỉ số chất lượng, mã P/S/SEC/R/U/A/M/C/AI) · `docs/frplan.md` (chức năng, mã FR-*) · `docs/postgres-design.md` (schema) · `docs/cau-truc-source.md` (file nào ở đâu).
 

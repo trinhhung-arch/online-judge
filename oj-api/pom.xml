@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>4.2.1</version>
 		<relativePath />
 	</parent>
 	<groupId>com.oj</groupId>
@@ -35,12 +35,6 @@
 		<flyway.password>ojpass</flyway.password>
 
 		<flyway.locations>filesystem:${project.basedir}/src/main/resources/db/migration,filesystem:${project.basedir}/src/main/resources/db/dev-seed</flyway.locations>
-
-		<tomcat.version>11.0.29</tomcat.version>
-		<rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
-
-		<jackson-bom.version>3.1.7</jackson-bom.version>
-		<jackson-2-bom.version>2.21.7</jackson-2-bom.version>
 	</properties>
 
 	<dependencyManagement>
@@ -86,7 +80,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-amqp</artifactId>
+			<artifactId>spring-boot-starter-rabbitmq</artifactId>
 		</dependency>
 
 		<dependency>
@@ -175,7 +169,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-amqp-test</artifactId>
+			<artifactId>spring-boot-starter-rabbitmq-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
