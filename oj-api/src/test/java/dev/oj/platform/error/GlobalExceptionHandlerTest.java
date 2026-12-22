@@ -2,11 +2,17 @@ package dev.oj.platform.error;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -35,6 +41,21 @@ class GlobalExceptionHandlerTest {
         assertThatCode(() -> handler.handleClientDaNgatKetNoi(
                 new AsyncRequestNotUsableException("client đã đóng")))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("★ lỗi 4xx của Spring giữ đúng mã và header — 500 giả làm người trực đi tìm một sự cố không có")
+    void loi_cua_nguoi_goi_giu_dung_ma() {
+        var saiPhuongThuc = handler.handleUnexpected(
+                new HttpRequestMethodNotSupportedException("PUT", List.of("GET")));
+
+        assertThat(saiPhuongThuc.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(saiPhuongThuc.getHeaders().getAllow()).containsExactly(HttpMethod.GET);
+        assertThat(saiPhuongThuc.getBody()).extracting("code").isEqualTo("request.rejected");
+        assertThat(handler.handleUnexpected(new HttpMediaTypeNotSupportedException("xml"))
+                .getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(handler.handleTepQuaLon(new MaxUploadSizeExceededException(-1))
+                .getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
     }
 
     @Test

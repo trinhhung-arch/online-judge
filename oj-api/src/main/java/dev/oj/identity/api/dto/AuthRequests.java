@@ -22,6 +22,14 @@ public final class AuthRequests {
         }
     }
 
+    public record BatDauHaiLop(String password) {
+
+        @Override
+        public String toString() {
+            return "BatDauHaiLop[]";
+        }
+    }
+
     public record XacNhanHaiLop(String ma) {
 
         @Override

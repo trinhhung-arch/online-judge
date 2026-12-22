@@ -118,6 +118,7 @@ oj:
   sse:
     timeout: 5m
     heartbeat: 15s
+    max-per-user: 10
 
   page:
     default-size: 20
@@ -161,6 +162,8 @@ oj:
 
     totp-max-failures: 10
     totp-lockout: 15m
+    password-check-max: 10
+    password-check-window: 15m
 
     turnstile:
       enabled: ${OJ_TURNSTILE_ENABLED:false}

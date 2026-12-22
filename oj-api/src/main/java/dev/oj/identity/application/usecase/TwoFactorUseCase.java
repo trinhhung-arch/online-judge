@@ -1,10 +1,9 @@
 package dev.oj.identity.application.usecase;
 
+import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.TotpChecker;
-import dev.oj.identity.application.port.PasswordHasher;
 import dev.oj.identity.application.port.SecretCipher;
 import dev.oj.identity.application.port.TwoFactorRepository;
-import dev.oj.identity.application.port.UserRepository;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.MaDuPhong;
 import dev.oj.identity.domain.Totp;
@@ -25,24 +24,21 @@ public class TwoFactorUseCase {
     private static final int SO_MA_DU_PHONG = 10;
 
     private final CurrentUserProvider currentUser;
-    private final UserRepository users;
     private final TwoFactorRepository repository;
     private final SecretCipher cipher;
-    private final PasswordHasher hasher;
+    private final PasswordChecker matKhauDung;
     private final TotpChecker checker;
     private final AuditLog auditLog;
     private final java.time.Clock clock;
     private final String issuer;
 
-    public TwoFactorUseCase(CurrentUserProvider currentUser, UserRepository users,
-                            TwoFactorRepository repository,
-                            SecretCipher cipher, PasswordHasher hasher, TotpChecker checker,
+    public TwoFactorUseCase(CurrentUserProvider currentUser, TwoFactorRepository repository,
+                            SecretCipher cipher, PasswordChecker matKhauDung, TotpChecker checker,
                             AuditLog auditLog, java.time.Clock clock) {
         this.currentUser = currentUser;
-        this.users = users;
         this.repository = repository;
         this.cipher = cipher;
-        this.hasher = hasher;
+        this.matKhauDung = matKhauDung;
         this.checker = checker;
         this.auditLog = auditLog;
         this.clock = clock;
@@ -54,8 +50,9 @@ public class TwoFactorUseCase {
     }
 
     @Transactional
-    public BanNhap batDau() {
+    public BanNhap batDau(String matKhau) {
         var nguoi = currentUser.current();
+        matKhauDung.kiem(nguoi.id(), matKhau);
         String biMat = Totp.sinhBiMat();
         if (!repository.luuBanNhap(nguoi.id(), cipher.maHoa(biMat))) {
             throw IdentityException.daBatHaiLop();
@@ -90,19 +87,11 @@ public class TwoFactorUseCase {
         if (!checker.dangBat(nguoi.id())) {
             throw IdentityException.chuaBatHaiLop();
         }
-        xacMinhMatKhau(nguoi.id(), matKhau);
+        matKhauDung.kiem(nguoi.id(), matKhau);
         checker.kiem(nguoi.id(), ma);
 
         repository.xoa(nguoi.id());
         auditLog.ghi("TWO_FACTOR_DISABLED", "user", nguoi.id(), Map.of());
-    }
-
-    private void xacMinhMatKhau(long userId, String matKhau) {
-        var c = users.timCredentialsTheoId(userId)
-                .orElseThrow(IdentityException::khongTimThayNguoiDung);
-        if (!hasher.khop(matKhau == null ? "" : matKhau, c.passwordHash())) {
-            throw IdentityException.saiMatKhauCu();
-        }
     }
 
     private static List<String> sinhMaDuPhong() {

@@ -420,7 +420,7 @@ có một lần thử mỗi 10 giây.
 |---|---|---|---|
 | ★ **Tiến trình `oj-worker` chưa từng khởi động được** — không bean `RestClient.Builder` | M1 | mọi test của `oj-worker` dựng đối tượng bằng `new`; **không test nào dựng Spring context** | `JudgeApiClientConfig` + `WorkerContextSmokeTest` |
 | ★ `LocalDirectoryTestdataSource` không bao giờ được đăng ký — `@ConditionalOnMissingBean` trên một `@Component` | M2 | như trên. Annotation ấy **chỉ đáng tin trong auto-configuration** | gỡ annotation; xung đột hai hiện thực giờ hỏng ồn ào, đúng ý định ban đầu |
-| `JobRunner` chạy job **đồng bộ trên luồng lập lịch chung** với reaper | M4 | pool `spring.task.scheduling` mặc định có **một** luồng; một job nạp 200MB chặn reaper suốt thời gian đó → bài kẹt `JUDGING` quá 120s mà không ai thu hồi (R1) | executor riêng, cùng cách `SseHeartbeat` đã làm ở M3 |
+| `JobRunner` chạy job **đồng bộ trên luồng lập lịch chung** với reaper | M4 | pool `spring.task.scheduling` mặc định có **một** luồng; một job nạp 200MB chặn reaper suốt thời gian đó → bài kẹt `JUDGING` quá 120s mà không ai thu hồi (R1) | executor riêng, cùng cách `SseStreams` (lúc đó tên là `SseHeartbeat`) đã làm ở M3 |
 | Con trỏ phân trang `audit_log` cắt xuống **mili** giây | M6 | `timestamptz` có độ chính xác **micro** giây → trang hai thiếu dòng, và chỉ thiếu khi các bản ghi rơi vào cùng một mili giây | ca `cung_mili_khac_micro_khong_bo_sot`, đã kiểm chứng bằng cách trả lại lỗi cũ |
 | Cache `system_settings` nhớ **mặc định của người gọi đầu tiên** | M6 | khoá vắng mặt + hai người gọi có hai mặc định khác nhau → mượn mặc định của nhau. `ai_review.enabled` mặc định `false`, `submissions.accepting` mặc định `true` | cache giữ ba trạng thái: `true` · `false` · *không có* |
 
