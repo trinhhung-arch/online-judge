@@ -36,7 +36,7 @@
 
 		<flyway.locations>filesystem:${project.basedir}/src/main/resources/db/migration,filesystem:${project.basedir}/src/main/resources/db/dev-seed</flyway.locations>
 
-		<tomcat.version>11.0.26</tomcat.version>
+		<tomcat.version>11.0.29</tomcat.version>
 		<rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
 
 		<jackson-bom.version>3.1.7</jackson-bom.version>
