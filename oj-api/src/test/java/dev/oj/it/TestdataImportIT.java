@@ -1,6 +1,7 @@
 package dev.oj.it;
 
 import dev.oj.platform.audit.AuditLog;
+import dev.oj.platform.contest.ContestWindowQuery;
 import dev.oj.platform.jobs.JobParams;
 import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
@@ -8,6 +9,7 @@ import dev.oj.problems.application.NghiaVuChamLai;
 import dev.oj.problems.application.TestdataImportJob;
 import dev.oj.problems.application.ZipTestdataValidator;
 import dev.oj.problems.application.port.TestdataRepository;
+import dev.oj.problems.domain.ProblemsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,7 @@ class TestdataImportIT extends PostgresIT {
     @Autowired ZipTestdataValidator validator;
     @Autowired TestdataRepository testdata;
     @Autowired AuditLog auditLog;
+    @Autowired ContestWindowQuery lichThi;
 
     private KhoTestdataTrongBoNho kho;
     private TestdataImportJob job;
@@ -45,7 +48,8 @@ class TestdataImportIT extends PostgresIT {
     @BeforeEach
     void dungJob() {
         kho = new KhoTestdataTrongBoNho();
-        job = new TestdataImportJob(validator, kho, testdata, auditLog, new NghiaVuChamLai(jobs));
+        job = new TestdataImportJob(validator, kho, testdata, auditLog,
+                new NghiaVuChamLai(jobs), lichThi);
     }
 
     @Test
@@ -170,6 +174,35 @@ class TestdataImportIT extends PostgresIT {
                 .param("id", PROBLEM_ID).query(Integer.class).single())
                 .describedAs("không một bài nộp nào được chấm bằng nửa bộ test")
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("★ FR-PROB-11 · kỳ thi khai mạc sau lúc nhận gói → job hỏng, đề giữ bộ test cũ, không sinh job chấm lại")
+    void ky_thi_khai_mac_thi_khong_doi_bo_test() {
+        datVaoKyThiDangChay();
+
+        assertThatThrownBy(() -> chay(goiChuan()))
+                .isInstanceOf(ProblemsException.class)
+                .hasFieldOrPropertyWithValue("code", "problem.dang_trong_ky_thi");
+
+        assertThat(jdbc.sql("SELECT current_testdata_version FROM problems WHERE id = :id")
+                .param("id", PROBLEM_ID).query(Integer.class).single())
+                .describedAs("hai thí sinh nộp cùng một bài phải được chấm bằng cùng bộ test")
+                .isEqualTo(1);
+        assertThat(soJobChamLaiDangSong()).isZero();
+    }
+
+    private void datVaoKyThiDangChay() {
+        long contestId = jdbc.sql("""
+                INSERT INTO contests (slug, title, format, starts_at, ends_at, created_by)
+                VALUES ('dang-thi', 'Đang thi', 'ICPC', now() - interval '1 minute',
+                        now() + interval '1 hour', :u)
+                RETURNING id
+                """).param("u", SETTER_ID).query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO contest_problems (contest_id, problem_id, label)
+                VALUES (:c, :p, 'A')
+                """).param("c", contestId).param("p", PROBLEM_ID).update();
     }
 
     @Test
