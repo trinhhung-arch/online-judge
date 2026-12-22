@@ -9,6 +9,8 @@ import dev.oj.judging.domain.SubmissionStatus;
 import dev.oj.platform.security.RequiresRole;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 @RequiresRole
 @Service
 public class WatchSubmissionUseCase {
@@ -27,14 +29,25 @@ public class WatchSubmissionUseCase {
             return new Watch(eventOf(authorized.submission()), null);
         }
 
-        AutoCloseable subscription = bus.subscribe(submissionId,
-                authorized.progressVisible() ? listener : withoutProgress(listener));
+        AutoCloseable subscription = bus.subscribe(submissionId, withoutOlderAttempts(
+                authorized.submission().attempt(),
+                authorized.progressVisible() ? listener : withoutProgress(listener)));
         try {
             return new Watch(eventOf(getSubmission.byId(submissionId)), subscription);
         } catch (RuntimeException e) {
             closeQuietly(subscription);
             throw e;
         }
+    }
+
+    private static SubmissionEventListener withoutOlderAttempts(int attemptSeen,
+                                                                SubmissionEventListener listener) {
+        AtomicInteger latest = new AtomicInteger(attemptSeen);
+        return event -> {
+            if (event.attempt() >= latest.accumulateAndGet(event.attempt(), Math::max)) {
+                listener.onEvent(event);
+            }
+        };
     }
 
     private static SubmissionEventListener withoutProgress(SubmissionEventListener listener) {
