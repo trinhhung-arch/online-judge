@@ -42,6 +42,39 @@ class GiaTriHongHttpIT extends HttpIT {
     }
 
     @Test
+    @DisplayName("★ NH-05 · thân bài nộp hỏng → 400, không ghi gì và không tiêu lượt 10 giây của người nộp")
+    void than_bai_nop_hong() {
+        String dev = bearer(USER_ID, "dev", Role.USER);
+        String nop = "/api/v1/submissions";
+
+        la400(gui(HttpMethod.POST, nop, dev, "{\"problemId\":1,\"languageCode\":"),
+                "request.malformed");
+        la400(gui(HttpMethod.POST, nop, dev,
+                "{\"problemId\":\"abc\",\"languageCode\":\"cpp20\",\"source\":\"x\"}"),
+                "request.malformed");
+        for (String than : new String[]{
+                "{\"problemId\":0,\"languageCode\":\"cpp20\",\"source\":\"x\"}",
+                "{\"problemId\":1,\"languageCode\":\"\",\"source\":\"x\"}",
+                "{\"problemId\":1,\"languageCode\":\"cpp20\",\"source\":\"\"}",
+                "{\"problemId\":1}"}) {
+            la400(gui(HttpMethod.POST, nop, dev, than), "request.invalid");
+        }
+        assertThat(jdbc.sql("SELECT count(*) FROM submissions").query(Integer.class).single())
+                .isZero();
+
+        assertThat(goi(gui(HttpMethod.POST, nop, dev,
+                "{\"problemId\":1,\"languageCode\":\"cpp20\",\"source\":\"int main(){}\"}"))
+                .getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+    }
+
+    @Test
+    @DisplayName("★ LS-06 · lọc lịch sử theo verdict không tồn tại → 400, không 500")
+    void loc_theo_verdict_la() {
+        la400(gui(HttpMethod.GET, "/api/v1/submissions?verdict=XYZ",
+                bearer(USER_ID, "dev", Role.USER), null), "request.invalid_parameter");
+    }
+
+    @Test
     @DisplayName("★ soạn đề với lựa chọn lạ hoặc thiếu hẳn phần đề → 400, không 500")
     void soan_de_lua_chon_la() {
         for (String truong : new String[]{"checkerType", "scoringMode", "feedbackLevel"}) {

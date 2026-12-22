@@ -218,16 +218,7 @@ class AuthorizationIT extends PostgresIT {
         @Test
         @DisplayName("★ A8 · nộp vào đề CHƯA xuất bản → 404 y hệt đề không tồn tại, không tạo bài nộp")
         void de_chua_xuat_ban_khong_nop_duoc() {
-            long deNhap = jdbc.sql("""
-                    INSERT INTO problems (code, title, statement_md, statement_hash, time_limit_ms,
-                                          memory_limit_kb, output_limit_kb, checker_type,
-                                          scoring_mode, feedback_level, status, owner_id,
-                                          current_testdata_version)
-                    VALUES ('DE-NHAP', 'Đề nháp', 'x', :hash, 1000, 262144, 65536, 'token',
-                            'ALL_OR_NOTHING', 'TEST_INDEX', 'DRAFT', :owner, 1)
-                    RETURNING id
-                    """).param("hash", "c".repeat(64)).param("owner", SETTER_ID)
-                    .query(Long.class).single();
+            long deNhap = taoDe("DRAFT", 1);
 
             var loiDeNhap = catchThrowableOfType(DomainException.class, () -> nop(deNhap));
             var loiKhongTonTai = catchThrowableOfType(DomainException.class, () -> nop(999_999L));
@@ -238,6 +229,42 @@ class AuthorizationIT extends PostgresIT {
                     .hasFieldOrPropertyWithValue("code", loiKhongTonTai.code());
             assertThat(jdbc.sql("SELECT count(*) FROM submissions").query(Integer.class).single())
                     .isZero();
+        }
+
+        @Test
+        @DisplayName("★ NH-09 · chủ đề nộp vào đề nháp của mình, và đề đã xuất bản nhưng chưa có testdata → cùng 404 ấy")
+        void de_nhap_cua_minh_va_de_chua_co_testdata() {
+            long chuaCoTest = taoDe("PUBLISHED", 0);
+            String khongTonTai = catchThrowableOfType(DomainException.class,
+                    () -> nop(999_999L)).code();
+
+            assertThatThrownBy(() -> nop(chuaCoTest))
+                    .as("nhận bài này là để nó nằm chờ một bộ test không có")
+                    .hasFieldOrPropertyWithValue("code", khongTonTai);
+
+            long deNhap = taoDe("DRAFT", 1);
+            try (var chuDe = GiaLapDanhTinh.dongVai(SETTER_ID, "setter", Role.SETTER)) {
+                assertThatThrownBy(() -> nop(deNhap))
+                        .hasFieldOrPropertyWithValue("code", khongTonTai);
+                assertThat(chuDe).isNotNull();
+            }
+            assertThat(jdbc.sql("SELECT count(*) FROM submissions").query(Integer.class).single())
+                    .isZero();
+        }
+
+        private long taoDe(String trangThai, int phienBanTest) {
+            return jdbc.sql("""
+                    INSERT INTO problems (code, title, statement_md, statement_hash, time_limit_ms,
+                                          memory_limit_kb, output_limit_kb, checker_type,
+                                          scoring_mode, feedback_level, status, owner_id,
+                                          published_at, current_testdata_version)
+                    VALUES ('DE-' || :trangThai, 'Đề thử', 'x', :hash, 1000, 262144, 65536, 'token',
+                            'ALL_OR_NOTHING', 'TEST_INDEX', :trangThai, :owner,
+                            CASE WHEN :trangThai = 'PUBLISHED' THEN now() END, :phienBan)
+                    RETURNING id
+                    """).param("hash", "c".repeat(64)).param("owner", SETTER_ID)
+                    .param("trangThai", trangThai).param("phienBan", phienBanTest)
+                    .query(Long.class).single();
         }
 
         private void nop(long problemId) {

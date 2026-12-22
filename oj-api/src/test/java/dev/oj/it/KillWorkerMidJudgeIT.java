@@ -148,6 +148,30 @@ class KillWorkerMidJudgeIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("★ KQ-07 · IE liên tiếp: còn lượt thì bài quay lại hàng đợi và chưa có verdict nào, hết lượt mới ghi IE")
+    void ie_lien_tiep_het_luot_moi_ghi_IE() {
+        long id = submitSolution.submit(new SubmitSolutionUseCase.Command(
+                PROBLEM_ID, "cpp20", "// EXPECT: AC\nint main(){}")).submissionId();
+        int luotTuChamLai = properties.judge().maxIeRetries();
+
+        for (int lan = 1; lan <= luotTuChamLai; lan++) {
+            assertThat(claimJudgeJob.claim(REQUEST).orElseThrow().attempt()).isEqualTo(lan);
+            assertThat(recordJudgeResult.record(result(id, lan, Verdict.IE)))
+                    .as("IE lần %d", lan).isEqualTo(Outcome.IE_RETRY_SCHEDULED);
+            assertThat(ieRetryCount(id)).isEqualTo(lan);
+            assertThat(status(id)).isNotEqualTo("DONE");
+            assertThat(countJudgeRuns(id)).isZero();
+        }
+
+        int cuoi = claimJudgeJob.claim(REQUEST).orElseThrow().attempt();
+        assertThat(recordJudgeResult.record(result(id, cuoi, Verdict.IE))).isEqualTo(Outcome.RECORDED);
+        assertThat(status(id)).isEqualTo("DONE");
+        assertThat(verdict(id)).isEqualTo("IE");
+        assertThat(countJudgeRuns(id)).isEqualTo(1);
+        assertThat(queueDepth()).isZero();
+    }
+
+    @Test
     void traceId_duoc_ghi_lai_cung_ban_ghi_cham() {
         long id = submitSolution.submit(new SubmitSolutionUseCase.Command(
                 PROBLEM_ID, "cpp20", "// EXPECT: AC\nint main(){}")).submissionId();
