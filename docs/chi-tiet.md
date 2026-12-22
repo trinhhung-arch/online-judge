@@ -235,7 +235,9 @@ là chính container. Script **xoá container cũ, kể cả bài đang chấm d
 
 **Khôi phục DB** — [`scripts/khoi-phuc-db.sh`](../scripts/khoi-phuc-db.sh): mặc định là **diễn tập**
 (restore vào DB tạm, đối chiếu số dòng, xoá). Trên host luôn đặt `OJ_DB_NAME=ojdb_prod` — mặc
-định của script là `ojdb` (DB dev), kể cả với `--that`. Quy trình PITR nằm ở đầu chính file ấy.
+định của script là `ojdb` (DB dev), kể cả với `--that`. Script thoát khác 0 nghĩa
+là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác. Về đúng một thời điểm
+(PITR) là quy trình khác, hiện chỉ còn trong lịch sử git: `git show 80a949b^:scripts/khoi-phuc-db.sh`.
 
 ## Trạng thái
 
