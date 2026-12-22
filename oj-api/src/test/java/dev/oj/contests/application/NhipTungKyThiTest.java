@@ -130,6 +130,19 @@ class NhipTungKyThiTest {
     }
 
     @Test
+    @DisplayName("★ DB-15 · hai nhịp cùng đọc kỳ thi lúc chưa công bố → chỉ nhịp đổi được dòng mới ghi audit")
+    void hai_nhip_cung_cong_bo_thi_mot_audit() {
+        contests.danhSach = List.of(kyThiDongBangXong(1, true));
+        StandingsUpdater updater = updater(new JudgingGia());
+
+        updater.nhip();
+        updater.nhip();
+
+        assertThat(contests.loiGoi).containsExactly("congBo 1", "chot 1", "congBo 1", "chot 1");
+        assertThat(audit).containsExactly("CONTEST_STANDINGS_REVEALED");
+    }
+
+    @Test
     @DisplayName("DB-13 · revealAfterEnd = false → chỉ chốt, bảng chờ ADMIN công bố")
     void tat_tu_cong_bo_thi_chi_chot() {
         contests.danhSach = List.of(kyThiDongBangXong(1, false));
@@ -217,7 +230,11 @@ class NhipTungKyThiTest {
         @Override public boolean daDangKy(long c, long u) { throw chuaCan(); }
         @Override public void dangKy(long c, long u, Instant l) { throw chuaCan(); }
         @Override public List<Contest> danhSach(Long s, int g) { throw chuaCan(); }
-        @Override public void congBo(long c, Instant l) { loiGoi.add("congBo " + c); }
+        @Override public boolean congBo(long c, Instant l) {
+            boolean lanDau = !loiGoi.contains("congBo " + c);
+            loiGoi.add("congBo " + c);
+            return lanDau;
+        }
     }
 
     private static final class StandingsGia implements StandingsRepository {

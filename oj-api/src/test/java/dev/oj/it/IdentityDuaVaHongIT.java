@@ -1,5 +1,6 @@
 package dev.oj.it;
 
+import dev.oj.identity.application.EmailVerificationIssuer;
 import dev.oj.identity.application.port.EmailVerificationRepository;
 import dev.oj.identity.application.usecase.ConfirmEmailUseCase;
 import dev.oj.identity.application.usecase.LoginUseCase;
@@ -8,8 +9,11 @@ import dev.oj.identity.application.usecase.RegisterUserUseCase;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.MaXacMinhEmail;
 import dev.oj.identity.domain.RefreshTokenSecret;
+import dev.oj.platform.config.AppPropertiesGia;
+import dev.oj.platform.config.EmailVerificationProperties;
 import dev.oj.platform.error.DomainException;
 import dev.oj.platform.security.GiaLapDanhTinh;
+import dev.oj.platform.security.RedisDemTocDo;
 import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,12 +21,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -130,6 +138,28 @@ class IdentityDuaVaHongIT extends PostgresIT {
         assertThat(moi.refreshToken()).isNotEqualTo(cu);
         assertThat(daThuHoi(cu)).isTrue();
         assertThat(soDongAudit("REFRESH_TOKEN_REUSE_DETECTED")).isZero();
+    }
+
+    @Test
+    @DisplayName("★ nhiều lượt xin mã xác minh chen nhau → đúng MỘT thư ra khỏi hệ thống, các lượt kia 429")
+    void gui_ma_chen_nhau_chi_mot_thu() throws InterruptedException {
+        var hopThu = new ConcurrentLinkedQueue<String>();
+        var dongHo = Clock.fixed(Instant.now(), ZoneOffset.UTC);
+        var issuer = new EmailVerificationIssuer(maXacMinh, (den, ten, ma, phut) -> hopThu.add(ma),
+                AppPropertiesGia.voiXacMinhEmail(new EmailVerificationProperties(true, "oj@vi-du.test",
+                        Duration.ofMinutes(30), 5, Duration.ofSeconds(60))),
+                dongHo, new RedisDemTocDo(redis, dongHo));
+        var ketQua = Stream.generate(AtomicReference<Object>::new).limit(8).toList();
+
+        chayVaChoXong(ketQua.stream().map(kq -> luong("gui-ma", kq, () -> {
+            issuer.phatVaGui(USER_ID, "dev@oj.test", "Dev");
+            return XONG;
+        })).toArray(Thread[]::new));
+
+        assertThat(hopThu).hasSize(1);
+        assertThat(ketQua).extracting(AtomicReference::get).filteredOn(kq -> kq != XONG)
+                .hasSize(7).allSatisfy(kq -> assertThat(kq).hasFieldOrPropertyWithValue(
+                        "code", "identity.gui_lai_qua_nhanh"));
     }
 
     private Object xacNhanBangDev() {

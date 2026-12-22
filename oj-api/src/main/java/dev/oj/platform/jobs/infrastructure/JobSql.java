@@ -56,7 +56,7 @@ final class JobSql {
                    started_at = COALESCE(started_at, now())
              WHERE id = (SELECT id FROM jobs
                           WHERE status IN ('PENDING', 'PAUSED')
-                          ORDER BY id
+                          ORDER BY heartbeat_at NULLS FIRST, id
                           LIMIT 1
                           FOR UPDATE SKIP LOCKED)
             RETURNING id, type, status, params, cursor_state, total_items, done_items,

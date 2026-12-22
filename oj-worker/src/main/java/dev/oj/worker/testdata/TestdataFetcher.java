@@ -14,21 +14,18 @@ public class TestdataFetcher {
 
     private final ContentAddressedCache cache;
     private final TestdataSource source;
-    private final int maxEntries;
 
     public TestdataFetcher(TestdataSource source, WorkerProperties properties) {
         this.source = source;
         this.cache = new ContentAddressedCache(
-                properties.sandbox().cache().dir().resolve("testdata"));
-        this.maxEntries = properties.sandbox().cache().maxEntries();
+                properties.sandbox().cache().dir().resolve("testdata"),
+                properties.sandbox().cache().maxSize().toBytes());
     }
 
     public Path fetch(String sha256) {
         return cache.find(sha256).orElseGet(() -> {
             log.debug("cache miss testdata {}", sha256);
-            Path stored = cache.store(sha256, source.fetch(sha256));
-            cache.evictDownTo(maxEntries);
-            return stored;
+            return cache.store(sha256, source.fetch(sha256));
         });
     }
 }

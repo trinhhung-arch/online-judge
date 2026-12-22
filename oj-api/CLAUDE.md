@@ -68,6 +68,9 @@ Trước khi viết bất kỳ endpoint đọc dữ liệu nào, xác định ô
 - **Fan-out qua Redis pub/sub.** Worker báo kết quả → API ghi DB → publish lên Redis channel → mọi instance API đang giữ kết nối đều push được. Không giữ danh sách kết nối trong bộ nhớ của một instance.
 - **Fallback REST bắt buộc.** Kết nối *sẽ* đứt — Cloudflare Tunnel giới hạn thời gian sống. Client thấy khoảng trống thì gọi REST đồng bộ lại. Không có fallback = tính năng chưa xong.
 - Dùng **virtual threads**. 1000 kết nối SSE với thread nền tảng là không khả thi.
+- **Mở luồng qua `SseStreams.mo(...)`, không tự `new SseEmitter`.** Chỗ đó đòi đăng nhập, chặn trần
+  `oj.sse.max-per-user` và dọn listener khi luồng đóng. Nó giữ tập luồng đang mở chỉ để **đếm**, theo
+  từng tiến trình API; phát sự kiện vẫn đi qua Redis.
 
 ---
 
@@ -127,14 +130,17 @@ Trước khi viết bất kỳ endpoint đọc dữ liệu nào, xác định ô
 | Nộp bài | 1 bài / 10s / user | UI hiện đếm ngược, trả 429 kèm `Retry-After` |
 | Đăng nhập sai | 5 lần / phút / IP — IPv6 đếm theo **dải /64** | Khoá tạm 15 phút. Đếm theo dải vì một kết nối IPv6 tự đổi địa chỉ trong /64 của nó (`ClientIp.khoaGioiHan`) |
 | Mã hai lớp sai | 10 lần **liên tiếp** / **tài khoản** | Khoá bước 2FA 15 phút, 429 kèm `Retry-After`; đang khoá thì mã đúng cũng bị từ chối. Theo tài khoản mà không trao ai nút khoá người khác: tới bước này là đã có mật khẩu (V15) |
+| Thử mật khẩu trong phiên | 10 lần / 15 phút / **tài khoản** | 429 kèm `Retry-After`. Đổi mật khẩu, bật và tắt 2FA dùng **chung** một bộ đếm (`PasswordChecker`); đếm mọi lượt, quá trần thì mật khẩu đúng cũng bị từ chối. Không đếm thì cầm một token là dò được mật khẩu |
 | Đăng nhập **đúng** | 1 lượt / 2s / user | 429. Chỉ tính lượt thành công — tính lượt sai thì ai cũng khoá được người khác |
 | Băm BCrypt song song | 4 phép cùng lúc | 429 **ngay**, không xếp hàng. Xếp hàng là giữ luồng Tomcat và kéo mọi endpoint khác chết theo |
 | Đăng ký | 10 tài khoản / giờ / IP (IPv6: dải /64) | 429. Đếm cả lượt hỏng, nếu không thì dò handle là miễn phí |
 | Đăng ký · captcha | Cloudflare Turnstile | 400. Kiểm ở server, không tin widget. Cloudflare không trả lời thì TỪ CHỐI. Token giải trên tên miền ngoài `OJ_TURNSTILE_HOSTNAMES` cũng TỪ CHỐI |
-| Gửi lại mã xác minh email | 1 lượt / 60s / user | 429 kèm `Retry-After`. Bảo vệ **hộp thư người dùng**, không bảo vệ server — trần API chung không coi 100 lá thư/phút vào một địa chỉ là vấn đề |
+| Gửi lại mã xác minh email | 1 lượt / 60s / user | 429 kèm `Retry-After`. Bảo vệ **hộp thư người dùng**, không bảo vệ server — trần API chung không coi 100 lá thư/phút vào một địa chỉ là vấn đề. Đếm theo **người**, không theo mã đang sống: gõ sai cho mã chết không xin được thư mới sớm hơn |
 | Nhập mã xác minh email | 5 lần thử / mã · hạn 30 phút | Sai quá thì **mã chết**, phải xin mã mới. Ba con số này (5 · 30 phút · mã mới huỷ mã cũ) là thứ DUY NHẤT giữ cho một mã 6 chữ số an toàn — xem `V13__xac_minh_email.sql` |
 | API chung | 100 req / phút / user | 429 kèm `Retry-After`. Bộ lọc `GioiHanApiFilter`, không phải use-case |
 | API chung · ẩn danh | 600 req / phút / IP (IPv6: dải /64) | 429. Rộng hơn một bậc vì một IP là NHIỀU người (phòng thi sau NAT, 4G) |
+| Luồng trực tiếp (SSE) | 10 luồng / user / tiến trình API; khách không mở được | 429, khách 401. Trang tự chuyển sang hỏi lại qua REST |
+| Thân request | 2MB; gói multipart lớn hơn chỉ SETTER, ADMIN | 413, trước khi ghi byte nào xuống đĩa (`GioiHanThanRequestFilter`). Chưa nhận ra người gọi thì 401 đúng mã — `auth.token_het_han` là tín hiệu để trang tự làm mới phiên |
 | Kích thước source | 64KB | Từ chối ở tầng validate, thông báo rõ |
 | AI review | 5 lượt / ngày / user | UI hiện số lượt còn lại |
 

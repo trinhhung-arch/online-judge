@@ -88,7 +88,8 @@ class IdentityUseCasesTest {
         private RegisterUserUseCase useCase() {
             return new RegisterUserUseCase(users, hasher, nhatKy, chanDangKy, (t, ip) -> { },
                     new dev.oj.identity.application.EmailVerificationIssuer(
-                            maXacMinh, hopThu, props, Clock.fixed(BAY_GIO, ZoneOffset.UTC)));
+                            maXacMinh, hopThu, props, Clock.fixed(BAY_GIO, ZoneOffset.UTC),
+                            (khoa, cuaSo) -> 1L));
         }
 
         @Test

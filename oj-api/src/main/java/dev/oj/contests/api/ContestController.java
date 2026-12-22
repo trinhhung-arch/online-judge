@@ -9,6 +9,8 @@ import dev.oj.contests.application.usecase.RegisterForContestUseCase;
 import dev.oj.contests.application.usecase.RevealStandingsUseCase;
 import dev.oj.contests.application.usecase.StartStandingsRebuildUseCase;
 import dev.oj.platform.web.CursorPage;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -94,7 +96,7 @@ public class ContestController {
 
     @PostMapping("/{contestId}/problems/new")
     public ResponseEntity<Map<String, Object>> soanDeRieng(
-            @PathVariable long contestId, @RequestBody SoanDeRequest body) {
+            @PathVariable long contestId, @Valid @RequestBody SoanDeRequest body) {
         long problemId = author.soanDeRieng(contestId, body.de().toCommand(),
                 body.label(), body.points() == null ? 100 : body.points());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("problemId", problemId));
@@ -134,6 +136,7 @@ public class ContestController {
     public record ThemDeRequest(long problemId, String label, Integer points) {
     }
 
-    public record SoanDeRequest(ProblemAuthoringRequest de, String label, Integer points) {
+    public record SoanDeRequest(@NotNull ProblemAuthoringRequest de, String label,
+                                Integer points) {
     }
 }

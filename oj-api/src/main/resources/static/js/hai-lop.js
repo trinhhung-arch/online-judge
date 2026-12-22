@@ -1,4 +1,4 @@
-import { goi, LoiApi } from './api.js';
+import { goi, LoiApi, xoaPhien } from './api.js';
 import { chu, bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 
@@ -43,11 +43,16 @@ async function taiTrangThai() {
     }
 }
 
-document.getElementById('nut-bat-hai-lop').addEventListener('click', async (ev) => {
-    ev.target.disabled = true;
+document.getElementById('form-hai-lop-bat').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nut = ev.target.querySelector('button[type=submit]');
+    nut.disabled = true;
     bao(o, '');
     try {
-        const banNhap = await goi(DUONG.toi.haiLopBatDau, { method: 'POST' });
+        const banNhap = await goi(DUONG.toi.haiLopBatDau, {
+            method: 'POST',
+            body: { password: document.getElementById('hai-lop-bat-mat-khau').value },
+        });
         document.getElementById('hai-lop-bi-mat').textContent = banNhap.secretBase32;
         veQr(banNhap.otpauthUri);
         hien('dangKy', 'Chưa bật — hãy quét mã rồi nhập mã 6 chữ số để xác nhận.');
@@ -55,7 +60,8 @@ document.getElementById('nut-bat-hai-lop').addEventListener('click', async (ev) 
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không bắt đầu được.', 'loi');
     } finally {
-        ev.target.disabled = false;
+        nut.disabled = false;
+        ev.target.reset();
     }
 });
 
@@ -69,13 +75,14 @@ document.getElementById('form-hai-lop-xac-nhan').addEventListener('submit', asyn
             method: 'POST',
             body: { ma: document.getElementById('hai-lop-ma').value.trim() },
         });
+        xoaPhien();
         const ds = document.getElementById('hai-lop-danh-sach-ma');
         ds.replaceChildren(...kq.maDuPhong.map((m) => {
             const li = document.createElement('li');
             li.appendChild(chu('code', m));
             return li;
         }));
-        hien('maDuPhong', 'Đã BẬT. Hãy lưu mã dự phòng trước khi rời trang.');
+        hien('maDuPhong', 'Đã BẬT. Hãy lưu mã dự phòng, rồi đăng nhập lại.');
         document.getElementById('hai-lop-bi-mat').textContent = '';
         document.getElementById('hai-lop-qr').removeAttribute('src');
     } catch (e) {
@@ -87,8 +94,7 @@ document.getElementById('form-hai-lop-xac-nhan').addEventListener('submit', asyn
 });
 
 document.getElementById('nut-da-luu-ma').addEventListener('click', () => {
-    document.getElementById('hai-lop-danh-sach-ma').replaceChildren();
-    hien('bat', 'Đang BẬT. Mỗi lần đăng nhập sẽ cần mã từ ứng dụng xác thực.');
+    location.href = '/login.html?vi-sao=bat-hai-lop';
 });
 
 document.getElementById('form-hai-lop-tat').addEventListener('submit', async (ev) => {

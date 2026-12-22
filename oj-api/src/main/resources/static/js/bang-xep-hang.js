@@ -1,4 +1,4 @@
-import { goi, LoiApi, accessToken, phien } from './api.js';
+import { goi, LoiApi, accessToken, damBaoPhienConHan, phien } from './api.js';
 import { chu, bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 import { moLuong } from './sse.js';
@@ -110,8 +110,9 @@ export function gan(contestId, { o }) {
         nguon.textContent = 'Cập nhật trực tiếp.';
     }
 
-    taiRest().then((duoc) => {
+    taiRest().then(async (duoc) => {
         if (!duoc) return;
+        if (accessToken()) await damBaoPhienConHan().catch(() => {});
         if (accessToken()) {
             moSse();
         } else {

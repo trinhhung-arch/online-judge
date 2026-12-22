@@ -104,6 +104,32 @@ class ChongDoQuaIpv6HttpIT extends HttpIT {
                 .contains(true);
     }
 
+    @Test
+    @DisplayName("★ bật 2FA đòi mật khẩu; dò mật khẩu trong một phiên đang mở bị chặn 429, lúc ấy gõ đúng cũng không lọt")
+    void bat_hai_lop_doi_mat_khau_va_chan_do() {
+        assertThat(batDauHaiLop(Map.of()).getBody())
+                .containsEntry("code", "identity.sai_mat_khau_cu");
+
+        var lanCuoi = batDauHaiLop(Map.of("password", "doan-mo"));
+        for (int i = 0; i < 20 && lanCuoi.getStatusCode() == HttpStatus.BAD_REQUEST; i++) {
+            lanCuoi = batDauHaiLop(Map.of("password", "doan-mo-" + i));
+        }
+
+        assertThat(lanCuoi.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(lanCuoi.getBody()).containsEntry("code", "identity.thu_mat_khau_qua_nhieu");
+        assertThat(lanCuoi.getHeaders().getFirst("Retry-After")).isEqualTo("900");
+        assertThat(batDauHaiLop(Map.of("password", MAT_KHAU_DEV)).getStatusCode())
+                .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(jdbc.sql("SELECT count(*) FROM user_two_factor WHERE user_id = :id")
+                .param("id", USER_ID).query(Integer.class).single())
+                .as("không lượt nào để lại bí mật 2FA").isZero();
+    }
+
+    private ResponseEntity<Map<String, Object>> batDauHaiLop(Map<String, String> than) {
+        return goi(http.post().uri("/api/v1/me/2fa/bat-dau")
+                .header("Authorization", bearerDev()).body(than));
+    }
+
     private void batHaiLopChoDev() {
         jdbc.sql("""
                 INSERT INTO user_two_factor (user_id, secret_enc, enabled, confirmed_at)

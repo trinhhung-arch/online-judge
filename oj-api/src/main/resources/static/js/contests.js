@@ -100,6 +100,7 @@ document.getElementById('form-tao').addEventListener('submit', async (ev) => {
         bao(o, e instanceof LoiApi ? e.message : 'Không tạo được kỳ thi.', 'loi');
         const oLoi = { 'contest.bat_dau_trong_qua_khu': 'bat-dau',
                        'contest.khung_gio_khong_hop_le': 'ket-thuc',
+                       'contest.qua_dai': 'ket-thuc',
                        'contest.gio_dong_bang_khong_hop_le': 'dong-bang' }[e?.code];
         if (oLoi) {
             const el = document.getElementById(oLoi);

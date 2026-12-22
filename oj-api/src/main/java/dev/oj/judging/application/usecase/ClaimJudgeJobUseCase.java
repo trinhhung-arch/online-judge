@@ -48,17 +48,21 @@ public class ClaimJudgeJobUseCase {
 
         submissions.markJudging(job.submissionId(), job.attempt());
 
-        Optional<JudgeSpec> spec = judgeSpecs.findJudgeSpec(job.problemId(), job.testdataVersion());
-        if (spec.isEmpty()) {
-            return skipBrokenJob(job);
+        try {
+            Optional<JudgeSpec> spec =
+                    judgeSpecs.findJudgeSpec(job.problemId(), job.testdataVersion());
+            return spec.isPresent()
+                    ? Optional.of(buildJob(job, spec.get()))
+                    : skipBrokenJob(job, "không có testdata version " + job.testdataVersion());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return skipBrokenJob(job, e.getMessage());
         }
-        return Optional.of(buildJob(job, spec.get()));
     }
 
-    private Optional<JudgeJobDto> skipBrokenJob(ClaimedJob job) {
-        log.error("Không dựng được job cho submission {}: đề {} không có testdata version {}. "
+    private Optional<JudgeJobDto> skipBrokenJob(ClaimedJob job, String lyDo) {
+        log.error("Không dựng được job cho submission {}: đề {} — {}. "
                         + "Bài giữ lease tới khi reaper thu hồi. SETTER cần kiểm tra lại đề này.",
-                job.submissionId(), job.problemId(), job.testdataVersion());
+                job.submissionId(), job.problemId(), lyDo);
         return Optional.empty();
     }
 

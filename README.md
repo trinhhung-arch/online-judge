@@ -9,7 +9,7 @@ người lạ.
 ## Tính năng
 
 - **Nộp bài và chấm** C++, Python, Java; xem tiến độ và verdict theo thời gian thực.
-- **Đề bài:** soạn đề Markdown, nạp testdata bằng ZIP, subtask, nhiều kiểu checker, chấm lại.
+- **Đề bài:** soạn đề Markdown, nạp testdata bằng ZIP, nhiều kiểu checker, chấm lại.
 - **Kỳ thi** ICPC và IOI: bảng xếp hạng thời gian thực, đóng băng bảng cuối giờ.
 - **Tài khoản:** đăng nhập JWT, phân quyền USER / SETTER / ADMIN, xác thực hai lớp cho ADMIN.
 - **Vận hành:** trang trạng thái, nhật ký kiểm toán, chế độ bảo trì.

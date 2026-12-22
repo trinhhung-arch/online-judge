@@ -313,7 +313,9 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
   chạy qua launchd (exit 0, 12M, file `600`); `kiem-wal.sh` xanh toàn bộ — R4 = 1 phút.
 - **F9 · 🟡 Xác minh mật khẩu trong phiên không có trần**: `TwoFactorUseCase.tat` và đổi mật khẩu
   kiểm mật khẩu cũ mà không đếm lần sai. Cần một phiên hợp lệ (token đã bị lấy) mới khai thác; trần
-  BCrypt toàn cục (~16/giây) là giới hạn duy nhất. Nên đếm như FR-AUTH-08 — chưa làm.
+  BCrypt toàn cục (~16/giây) là giới hạn duy nhất. Nên đếm như FR-AUTH-08.
+  ✅ **Đã sửa trong mã 2026-12-22**: 10 lần thử / 15 phút / tài khoản (`PasswordChecker`), và **bật** 2FA
+  nay cũng đòi mật khẩu.
 
 ### Việc còn lại cho anh
 
@@ -325,7 +327,7 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
 | A4 | Đăng ký thử một tài khoản (xác nhận hostname Turnstile) |
 | A5 | Dọn jar cũ `~/oj-release`, ảnh `oj-worker:truoc-cve-20260924` |
 | Deploy | ✅ 2026-09-24 12:34 — `oj-api-8e78041` lên sau 5s, V15 áp dụng trong 8ms (schema 14 → 15), profile `prod` qua chốt F-7. Sao lưu ngay trước đó: `ojdb_prod/gio/oj-20260924-1234.dump`. Sau deploy: `kiem-tunnel.sh` 36/36, CSP mới không còn jsdelivr, 67/67 tệp vendor qua Cloudflare khớp SHA-256, Turnstile hiện đúng, worker nối lại sau 5s. Jar lùi: `oj-api-52727b6-20260924.jar` (chạy được trên schema 15 — `MigrationTrenDuLieuCoSanIT.v15_…`) |
-| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · bundle CodeMirror · F9 |
+| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · bundle CodeMirror |
 
 ---
 
@@ -392,6 +394,9 @@ CLAUDE.md §5.6, cần hỏi.
 
 #### N4 · 🟡 `AuditPartitionScheduler` hỏng ở MỌI lần chạy — partition tháng cạn vào 31/12/2026
 
+> ✅ **Đã sửa trong mã 2026-12-22**, theo đúng đề xuất dưới đây. **Vẫn phải deploy trước 31/12/2026**
+> — mã nằm trong kho không tạo được partition nào trên máy chủ.
+
 `jdbc.sql("SELECT create_audit_log_partition(...)").update()` — gọi `update()` cho một câu
 `SELECT` → PgJDBC: *"A result was returned when none was expected."* Hàm đã chạy xong (autocommit)
 nên tháng hiện tại không sao; nhưng vòng lặp `return` ngay ở lần lặp đầu, nên **tháng +1..+3
@@ -425,6 +430,15 @@ dùng nó. Nhưng đó là một máy đọc được mọi secret mà không ai
 nền cho D(b) thì bỏ mount home.
 
 #### N6 · 🟢 Người lạ tạo được 500 + stack trace theo ý muốn
+
+> ✅ **Đã sửa trong mã 2026-12-22** hai lỗi đầu: mọi lỗi 4xx của Spring giữ đúng mã, ghi một dòng
+> `WARN` không stack trace. **Còn lại:** `GET /error` vẫn 500.
+>
+> ✅ **Bổ sung 2026-12-22 — giá trị hỏng cũng tạo được 500.** Bắn dữ liệu hỏng vào mọi API cho ra
+> 174 lượt 500, phần lớn không cần đăng nhập: ký tự NUL, số hoặc thời điểm vượt khoảng Postgres,
+> lựa chọn lạ khi soạn đề, thiếu phần đề. Mỗi lượt để lại 10,4KB log. Nay tất cả trả 400 kèm một
+> dòng `WARN`. Lỗi dữ liệu do chính hệ thống gây ra (chia cho 0, vỡ ràng buộc) vẫn là 500.
+> Nhật ký prod nay là `~/oj-release/nhat-ky/api.log`, xoay vòng, tổng tối đa 1GB.
 
 - `POST /api/v1/auth/login` với `Content-Type: application/xml` → **500** `internal.error`
   (lẽ ra 415).

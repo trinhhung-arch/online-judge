@@ -1,10 +1,10 @@
 package dev.oj.identity.application.usecase;
 
+import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.TotpChecker;
-import dev.oj.identity.application.port.PasswordHasher;
+import dev.oj.identity.application.port.RefreshTokenRepository;
 import dev.oj.identity.application.port.SecretCipher;
 import dev.oj.identity.application.port.TwoFactorRepository;
-import dev.oj.identity.application.port.UserRepository;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.MaDuPhong;
 import dev.oj.identity.domain.Totp;
@@ -25,25 +25,25 @@ public class TwoFactorUseCase {
     private static final int SO_MA_DU_PHONG = 10;
 
     private final CurrentUserProvider currentUser;
-    private final UserRepository users;
     private final TwoFactorRepository repository;
     private final SecretCipher cipher;
-    private final PasswordHasher hasher;
+    private final PasswordChecker matKhauDung;
     private final TotpChecker checker;
+    private final RefreshTokenRepository refreshTokens;
     private final AuditLog auditLog;
     private final java.time.Clock clock;
     private final String issuer;
 
-    public TwoFactorUseCase(CurrentUserProvider currentUser, UserRepository users,
-                            TwoFactorRepository repository,
-                            SecretCipher cipher, PasswordHasher hasher, TotpChecker checker,
-                            AuditLog auditLog, java.time.Clock clock) {
+    public TwoFactorUseCase(CurrentUserProvider currentUser, TwoFactorRepository repository,
+                            SecretCipher cipher, PasswordChecker matKhauDung, TotpChecker checker,
+                            RefreshTokenRepository refreshTokens, AuditLog auditLog,
+                            java.time.Clock clock) {
         this.currentUser = currentUser;
-        this.users = users;
         this.repository = repository;
         this.cipher = cipher;
-        this.hasher = hasher;
+        this.matKhauDung = matKhauDung;
         this.checker = checker;
+        this.refreshTokens = refreshTokens;
         this.auditLog = auditLog;
         this.clock = clock;
         this.issuer = "Online Judge";
@@ -54,8 +54,9 @@ public class TwoFactorUseCase {
     }
 
     @Transactional
-    public BanNhap batDau() {
+    public BanNhap batDau(String matKhau) {
         var nguoi = currentUser.current();
+        matKhauDung.kiem(nguoi.id(), matKhau);
         String biMat = Totp.sinhBiMat();
         if (!repository.luuBanNhap(nguoi.id(), cipher.maHoa(biMat))) {
             throw IdentityException.daBatHaiLop();
@@ -76,11 +77,13 @@ public class TwoFactorUseCase {
             throw IdentityException.totpSai();
         }
         repository.bat(nguoi.id(), buoc);
+        int daThuHoi = refreshTokens.thuHoiTatCa(nguoi.id(), "bật xác thực hai lớp (FR-AUTH-10)");
 
         List<String> maDuPhong = sinhMaDuPhong();
         repository.thayMaDuPhong(nguoi.id(),
                 maDuPhong.stream().map(MaDuPhong::bam).toList());
-        auditLog.ghi("TWO_FACTOR_ENABLED", "user", nguoi.id(), Map.of());
+        auditLog.ghi("TWO_FACTOR_ENABLED", "user", nguoi.id(),
+                Map.of("soPhienDaThuHoi", daThuHoi));
         return maDuPhong;
     }
 
@@ -90,19 +93,11 @@ public class TwoFactorUseCase {
         if (!checker.dangBat(nguoi.id())) {
             throw IdentityException.chuaBatHaiLop();
         }
-        xacMinhMatKhau(nguoi.id(), matKhau);
+        matKhauDung.kiem(nguoi.id(), matKhau);
         checker.kiem(nguoi.id(), ma);
 
         repository.xoa(nguoi.id());
         auditLog.ghi("TWO_FACTOR_DISABLED", "user", nguoi.id(), Map.of());
-    }
-
-    private void xacMinhMatKhau(long userId, String matKhau) {
-        var c = users.timCredentialsTheoId(userId)
-                .orElseThrow(IdentityException::khongTimThayNguoiDung);
-        if (!hasher.khop(matKhau == null ? "" : matKhau, c.passwordHash())) {
-            throw IdentityException.saiMatKhauCu();
-        }
     }
 
     private static List<String> sinhMaDuPhong() {

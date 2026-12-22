@@ -5,6 +5,7 @@ PHAT_HANH=$HOME/oj-release
 ENV_CHEP=$PHAT_HANH/api.env
 JAR_HIEN_TAI=$PHAT_HANH/oj-api-hien-tai.jar
 LOG=$PHAT_HANH/api.log
+NHAT_KY=$PHAT_HANH/nhat-ky/api.log
 NHAN=dev.oj.api
 PLIST=$HOME/Library/LaunchAgents/$NHAN.plist
 MIEN=gui/$(id -u)
@@ -19,7 +20,7 @@ chay() {
     [ -r "$ENV_CHEP" ] || { echo "Không đọc được $ENV_CHEP — chạy: ./scripts/khoi-dong-api.sh cai" >&2; exit 78; }
     [ -e "$JAR_HIEN_TAI" ] || { echo "Không có $JAR_HIEN_TAI — chạy: ./scripts/khoi-dong-api.sh doi-jar <jar>" >&2; exit 78; }
     set -a; . "$ENV_CHEP"; set +a
-    export SPRING_PROFILES_ACTIVE=prod
+    export SPRING_PROFILES_ACTIVE=prod LOGGING_FILE_NAME="$NHAT_KY"
     echo "===== launchd khởi động $(readlink "$JAR_HIEN_TAI") lúc $(date '+%F %T') ====="
     exec "$JAVA" -jar "$JAR_HIEN_TAI"
 }
@@ -34,6 +35,11 @@ chep_ra_ngoai() {
     ok "api.env (600) và script đã chép sang $PHAT_HANH"
 }
 
+lan_khoi_dong_cuoi() {
+    tail -n 3000 "$NHAT_KY" 2>/dev/null \
+        | awk '/ : Starting OjApiApplication / { n = 0 } { d[n++] = $0 } END { for (i = 0; i < n; i++) print d[i] }'
+}
+
 cho_len() {
     local tu=$1 i
     for i in $(seq 1 120); do
@@ -44,7 +50,8 @@ cho_len() {
         sleep 1
     done
     echo "  Dòng đáng chú ý trong log:" >&2
-    tail -n +"$((tu + 1))" "$LOG" | grep -E "ERROR|Error:|Caused by|APPLICATION FAILED|Không đọc được" \
+    { tail -n +"$((tu + 1))" "$LOG"; lan_khoi_dong_cuoi; } \
+        | grep -E "ERROR|Error:|Caused by|APPLICATION FAILED|Không đọc được" \
         | sort | uniq -c | sort -rn | head -8 >&2 || true
     return 1
 }
@@ -96,7 +103,7 @@ cai() {
     dung_ban_chay_tay
     local tu; tu=$(wc -l < "$LOG" 2>/dev/null || echo 0)
     launchctl bootstrap "$MIEN" "$PLIST"
-    cho_len "$tu" || loi "Job đã nạp nhưng API chưa lên — đọc $LOG"
+    cho_len "$tu" || loi "Job đã nạp nhưng API chưa lên — đọc $NHAT_KY và $LOG"
 }
 
 doi_jar() {

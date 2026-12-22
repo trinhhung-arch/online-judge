@@ -89,6 +89,11 @@ management:
 logging:
   level:
     org.springframework.security: DEBUG
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 90
+      total-size-cap: 1GB
 
 oj:
   submission:
@@ -118,6 +123,7 @@ oj:
   sse:
     timeout: 5m
     heartbeat: 15s
+    max-per-user: 10
 
   page:
     default-size: 20
@@ -161,6 +167,8 @@ oj:
 
     totp-max-failures: 10
     totp-lockout: 15m
+    password-check-max: 10
+    password-check-window: 15m
 
     turnstile:
       enabled: ${OJ_TURNSTILE_ENABLED:false}
@@ -191,6 +199,7 @@ oj:
     drift-check-window: 7d
     penalty-minutes-max: 1440
     neighborhood-size: 2
+    max-duration: 7d
 
   request-body-max: 2MB
 

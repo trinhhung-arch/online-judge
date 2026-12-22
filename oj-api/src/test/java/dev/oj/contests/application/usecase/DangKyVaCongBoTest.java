@@ -98,9 +98,22 @@ class DangKyVaCongBoTest {
         assertThat(audit).containsExactly("CONTEST_STANDINGS_REVEALED");
     }
 
+    @Test
+    @DisplayName("★ DB-15 · lượt khác công bố xen vào giữa lúc đọc và lúc ghi → không báo, không audit")
+    void db15_luot_khac_cong_bo_xen_vao() {
+        kyThi.luotKhacXenVao = true;
+
+        congBoLuc(KET_THUC).thucHien(KY_THI);
+
+        assertThat(kyThi.loiGoi).containsExactly("congBo 5 lúc " + KET_THUC);
+        assertThat(suKien).isEmpty();
+        assertThat(audit).isEmpty();
+    }
+
     private static final class KyThiGia implements ContestRepository {
 
         final List<String> loiGoi = new ArrayList<>();
+        boolean luotKhacXenVao;
         Contest contest = new Contest(KY_THI, "thu", "Thi thử", ContestFormats.tuMa("ICPC"),
                 BAT_DAU, KET_THUC, KET_THUC.minus(Duration.ofHours(1)), null, 20, true, true, 1L);
 
@@ -115,12 +128,13 @@ class DangKyVaCongBoTest {
         }
 
         @Override
-        public void congBo(long contestId, Instant luc) {
+        public boolean congBo(long contestId, Instant luc) {
             loiGoi.add("congBo " + contestId + " lúc " + luc);
             contest = new Contest(contest.id(), contest.slug(), contest.title(), contest.format(),
                     contest.startsAt(), contest.endsAt(), contest.freezeAt(), luc,
                     contest.penaltyMinutes(), contest.registrationRequired(),
                     contest.revealAfterEnd(), contest.createdBy());
+            return !luotKhacXenVao;
         }
 
         @Override public Optional<Contest> timTheoSlug(String slug) { throw chuaCan(); }

@@ -1,5 +1,6 @@
 package dev.oj.identity.application.usecase;
 
+import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.SessionIssuer;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.RefreshTokenSecret;
@@ -60,6 +61,10 @@ class AccountManagementUseCasesTest {
                 Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), (id) -> { });
     }
 
+    private PasswordChecker matKhauDung() {
+        return new PasswordChecker(users, hasher, (khoa, cuaSo) -> 1L, props);
+    }
+
     private long themNguoiDung(String handle, Role role) {
         return users.them(handle, handle + "@oj.test", role, UserStatus.ACTIVE,
                 hasher.bam("matkhau-tot-123"));
@@ -77,7 +82,7 @@ class AccountManagementUseCasesTest {
             var hai = dangNhap().thucHien("nguoi-f", "matkhau-tot-123", "firefox", IP, null);
 
             new ChangePasswordUseCase(IdentityFakes.nguoiGoi(id, Role.USER), users, hasher,
-                    tokens, nhatKy).thucHien("matkhau-tot-123", "mat-khau-moi-456");
+                    matKhauDung(), tokens, nhatKy).thucHien("matkhau-tot-123", "mat-khau-moi-456");
 
             for (var phien : new SessionIssuer.Session[]{mot, hai}) {
                 assertThat(tokens.timTheoBam(RefreshTokenSecret.bam(phien.refreshToken())))
@@ -93,7 +98,7 @@ class AccountManagementUseCasesTest {
             long id = themNguoiDung("nguoi-g", Role.USER);
 
             assertThatThrownBy(() -> new ChangePasswordUseCase(
-                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, tokens, nhatKy)
+                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy)
                     .thucHien("khong-phai-mat-khau-cu", "mat-khau-moi-456"))
                     .isInstanceOf(IdentityException.class)
                     .hasFieldOrPropertyWithValue("code", "identity.sai_mat_khau_cu");
@@ -107,7 +112,7 @@ class AccountManagementUseCasesTest {
             long id = themNguoiDung("nguoi-h", Role.USER);
 
             assertThatThrownBy(() -> new ChangePasswordUseCase(
-                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, tokens, nhatKy)
+                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy)
                     .thucHien("matkhau-tot-123", "ngan"))
                     .hasFieldOrPropertyWithValue("code", "identity.mat_khau_qua_ngan");
         }

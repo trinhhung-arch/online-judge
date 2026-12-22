@@ -19,6 +19,8 @@ public record AuthProperties(
         Duration loginMinInterval,
         int totpMaxFailures,
         Duration totpLockout,
+        int passwordCheckMax,
+        Duration passwordCheckWindow,
         TurnstileProperties turnstile,
         EmailVerificationProperties emailVerification) {
 
@@ -96,6 +98,14 @@ public AuthProperties {
                     "oj.auth: trần mã hai lớp chốt 10 mã sai liên tiếp / tài khoản, khoá 15 phút. "
                             + "Nhận được " + totpMaxFailures + " / " + totpLockout + ". Đây là một "
                             + "dòng trong bảng giới hạn của oj-api/CLAUDE.md mục 8 — đổi là phải hỏi người");
+        }
+        if (passwordCheckMax != 10 || passwordCheckWindow == null
+                || passwordCheckWindow.toMinutes() != 15) {
+            throw new IllegalStateException(
+                    "oj.auth: trần thử mật khẩu trong phiên chốt 10 lượt / 15 phút / tài khoản. "
+                            + "Nhận được " + passwordCheckMax + " / " + passwordCheckWindow
+                            + ". Đây là một dòng trong bảng giới hạn của oj-api/CLAUDE.md mục 8 "
+                            + "— đổi là phải hỏi người");
         }
         if (turnstile == null) {
             throw new IllegalStateException("Thiếu khối oj.auth.turnstile");

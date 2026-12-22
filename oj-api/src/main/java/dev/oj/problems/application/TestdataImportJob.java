@@ -1,6 +1,7 @@
 package dev.oj.problems.application;
 
 import dev.oj.platform.audit.AuditLog;
+import dev.oj.platform.contest.ContestWindowQuery;
 import dev.oj.platform.jobs.JobContext;
 import dev.oj.platform.jobs.JobHandler;
 import dev.oj.platform.jobs.JobType;
@@ -32,15 +33,17 @@ public class TestdataImportJob implements JobHandler {
     private final AuditLog auditLog;
 
     private final NghiaVuChamLai chamLai;
+    private final ContestWindowQuery lichThi;
 
     public TestdataImportJob(ZipTestdataValidator validator, TestdataStore store,
                              TestdataRepository testdata, AuditLog auditLog,
-                             NghiaVuChamLai chamLai) {
+                             NghiaVuChamLai chamLai, ContestWindowQuery lichThi) {
         this.validator = validator;
         this.store = store;
         this.testdata = testdata;
         this.auditLog = auditLog;
         this.chamLai = chamLai;
+        this.lichThi = lichThi;
     }
 
     @Override
@@ -73,6 +76,9 @@ public class TestdataImportJob implements JobHandler {
         Map<String, NoiDung> theoTen = docVaLuu(ctx, zipSha, cacTest);
         ghiMetadata(ctx, problemId, version, cacTest, theoTen);
 
+        if (lichThi.deDangTrongContestDangChay(problemId)) {
+            throw ProblemsException.dangTrongKyThi();
+        }
         testdata.kichHoatPhienBan(problemId, version);
         Long rejudgeJobId = chamLai.thucHien(ctx, problemId, version, nguoiTao);
         auditLog.ghi("PROBLEM_TESTDATA_IMPORTED", "problem", problemId,

@@ -39,7 +39,9 @@ public class RevealStandingsUseCase {
             return;
         }
 
-        contests.congBo(contestId, clock.instant());
+        if (!contests.congBo(contestId, clock.instant())) {
+            return;
+        }
         bus.bangDaDoi(contestId);
         auditLog.ghi("CONTEST_STANDINGS_REVEALED", "contest", contestId,
                 Map.of("slug", contest.slug()));

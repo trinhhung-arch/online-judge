@@ -3,6 +3,7 @@ package dev.oj.judging.application.usecase;
 import dev.oj.judging.application.port.SubmissionEventBus;
 import dev.oj.judging.application.port.SubmissionEventBus.SubmissionEvent;
 import dev.oj.judging.application.port.SubmissionEventBus.SubmissionEventListener;
+import dev.oj.judging.application.usecase.GetSubmissionUseCase.VisibleSubmission;
 import dev.oj.judging.domain.Submission;
 import dev.oj.judging.domain.SubmissionStatus;
 import dev.oj.platform.security.RequiresRole;
@@ -21,18 +22,27 @@ public class WatchSubmissionUseCase {
     }
 
     public Watch start(long submissionId, SubmissionEventListener listener) {
-        Submission authorized = getSubmission.byId(submissionId);
-        if (authorized.status() == SubmissionStatus.DONE) {
-            return new Watch(eventOf(authorized), null);
+        VisibleSubmission authorized = getSubmission.detailById(submissionId);
+        if (authorized.submission().status() == SubmissionStatus.DONE) {
+            return new Watch(eventOf(authorized.submission()), null);
         }
 
-        AutoCloseable subscription = bus.subscribe(submissionId, listener);
+        AutoCloseable subscription = bus.subscribe(submissionId,
+                authorized.progressVisible() ? listener : withoutProgress(listener));
         try {
             return new Watch(eventOf(getSubmission.byId(submissionId)), subscription);
         } catch (RuntimeException e) {
             closeQuietly(subscription);
             throw e;
         }
+    }
+
+    private static SubmissionEventListener withoutProgress(SubmissionEventListener listener) {
+        return event -> {
+            if (event.testsDone() == null) {
+                listener.onEvent(event);
+            }
+        };
     }
 
     private static SubmissionEvent eventOf(Submission submission) {

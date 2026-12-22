@@ -2,14 +2,20 @@ package dev.oj.it;
 
 import dev.oj.contests.application.StandingsUpdater;
 import dev.oj.contests.application.port.ContestRepository;
+import dev.oj.contests.application.usecase.RevealStandingsUseCase;
 import dev.oj.contests.domain.Contest;
 import dev.oj.platform.security.GiaLapDanhTinh;
+import dev.oj.platform.security.Role;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,8 +23,14 @@ class CongBoTuDongIT extends PostgresIT {
 
     @Autowired ContestRepository contests;
     @Autowired StandingsUpdater updater;
+    @Autowired RevealStandingsUseCase reveal;
 
     private final Instant bayGio = Instant.now();
+
+    @AfterEach
+    void huyDiemHen() {
+        DiemHenSql.huyHet();
+    }
 
     private long kyThiDaXong(boolean tuCongBo) {
         return contests.tao(new ContestRepository.ContestMoi("cong-bo-" + System.nanoTime(),
@@ -34,6 +46,26 @@ class CongBoTuDongIT extends PostgresIT {
         }
     }
 
+    private void henMotNhipChenTruocCauCongBo() {
+        DiemHenSql.hen(Thread.currentThread(), "SET unfrozen_at", new CountDownLatch(1), () -> {
+            CompletableFuture.runAsync(updater::nhip).join();
+            return true;
+        });
+    }
+
+    private List<Long> nguoiCongBo(long contestId) {
+        return jdbc.sql("""
+                SELECT actor_id FROM audit_log
+                 WHERE action = 'CONTEST_STANDINGS_REVEALED' AND entity_id = :c
+                """).param("c", contestId).query(Long.class).list();
+    }
+
+    private void chiHeThongCongBoMotLan(long contestId) {
+        DiemHenSql.cho(() -> !nguoiCongBo(contestId).isEmpty());
+        assertThat(nguoiCongBo(contestId)).as("actor_id của từng dòng audit công bố")
+                .containsExactly((Long) null);
+    }
+
     @Test
     @DisplayName("★ DB-13 · revealAfterEnd bật: bảng chốt là tự công bố — hết đóng băng, audit ghi người làm là hệ thống")
     void tu_cong_bo_khi_chot_bang() {
@@ -45,11 +77,32 @@ class CongBoTuDongIT extends PostgresIT {
         assertThat(contest.daCongBo()).isTrue();
         assertThat(contest.dangDongBang(Instant.now())).isFalse();
         assertThat(contests.canCapNhat(Instant.now())).extracting(Contest::id).doesNotContain(id);
-        assertThat(jdbc.sql("""
-                SELECT count(*) FROM audit_log
-                 WHERE action = 'CONTEST_STANDINGS_REVEALED' AND entity_id = :c
-                   AND actor_id IS NULL
-                """).param("c", id).query(Integer.class).single()).isEqualTo(1);
+        chiHeThongCongBoMotLan(id);
+    }
+
+    @Test
+    @DisplayName("★ DB-15 · hai nhịp cùng công bố chen nhau → đúng MỘT dòng audit")
+    void hai_nhip_cung_cong_bo() {
+        long id = kyThiDaXong(true);
+        henMotNhipChenTruocCauCongBo();
+
+        nhipNhuBoLapLich();
+
+        chiHeThongCongBoMotLan(id);
+    }
+
+    @Test
+    @DisplayName("★ DB-15 · ADMIN bấm công bố đúng lúc nhịp nền công bố → đúng MỘT dòng audit")
+    void admin_cong_bo_dung_luc_nhip_nen() {
+        long id = kyThiDaXong(true);
+        henMotNhipChenTruocCauCongBo();
+
+        try (var phien = GiaLapDanhTinh.dongVai(ADMIN_ID, "admin", Role.ADMIN)) {
+            reveal.thucHien(id);
+            assertThat(phien).isNotNull();
+        }
+
+        chiHeThongCongBoMotLan(id);
     }
 
     @Test

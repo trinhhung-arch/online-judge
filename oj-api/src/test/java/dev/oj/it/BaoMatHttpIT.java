@@ -1,9 +1,14 @@
 package dev.oj.it;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.ConsoleAppender;
 import ch.qos.logback.core.read.ListAppender;
+import dev.oj.platform.config.AppProperties;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
+import dev.oj.platform.security.JwtService;
+import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +22,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +34,9 @@ class BaoMatHttpIT extends HttpIT {
     private static final String KE_XAU = "https://ke-xau.example";
 
     private final ListAppender<ILoggingEvent> nghe = new ListAppender<>();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    AppProperties app;
 
     @org.springframework.beans.factory.annotation.Value("${oj.request-body-max}")
     org.springframework.util.unit.DataSize tranThan;
@@ -72,7 +82,7 @@ class BaoMatHttpIT extends HttpIT {
 
         assertThat(nghe.list).singleElement().satisfies(e -> assertThat(dongLog(e))
                 .containsOnlyOnce("\n")
-                .endsWith("trước ⏎ 12:00:00.000 ERROR [x] gia : sau ⏎ cuối\n"));
+                .endsWith("trước ⏎ 12:00:00.000 ERROR [x] gia : sau ⏎ cuối" + System.lineSeparator()));
     }
 
     @Test
@@ -140,12 +150,87 @@ class BaoMatHttpIT extends HttpIT {
         assertThat(res.body()).contains("submission.source_too_large");
     }
 
+    @Test
+    @DisplayName("★ gói tải lên quá trần: USER → 413, khách → 401 ở mọi đường, trước khi ghi một byte xuống đĩa; khai hay không khai độ dài đều vậy")
+    void goi_tai_len_lon_chi_danh_cho_nguoi_ra_de() throws Exception {
+        byte[] goi = goiTaiLen((int) tranThan.toBytes() + (64 << 10));
+        for (String token : new String[]{null, bearerDev()}) {
+            for (String duong : List.of("/api/v1/problems/1/testdata", "/api/v1/submissions", "/")) {
+                for (var than : List.of(HttpRequest.BodyPublishers.ofByteArray(goi),
+                        HttpRequest.BodyPublishers.ofInputStream(
+                                () -> new java.io.ByteArrayInputStream(goi)))) {
+                    var res = gui(duong, token, "Multipart/Form-Data; boundary=x", than);
+
+                    assertThat(res.statusCode()).as("%s · token %s · dài %d", duong,
+                            token == null ? "không" : "USER", than.contentLength())
+                            .isEqualTo(token == null ? 401 : 413);
+                    assertThat(res.body()).contains(token == null
+                            ? "\"code\":\"auth.chua_dang_nhap\"" : "\"code\":\"request.body_too_large\"");
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("★ người ra đề vẫn nạp được gói lớn hơn trần chung — gói tới được use-case")
+    void nguoi_ra_de_nap_duoc_goi_lon() throws Exception {
+        var res = gui("/api/v1/problems/999999/testdata", bearer(SETTER_ID, "setter", Role.SETTER),
+                "multipart/form-data; boundary=x", HttpRequest.BodyPublishers.ofByteArray(
+                        goiTaiLen((int) tranThan.toBytes() + (64 << 10))));
+
+        assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(404);
+        assertThat(res.body()).as("404 của use-case, không phải của bộ lọc hay của Spring")
+                .contains("\"code\":\"problem.");
+    }
+
+    @Test
+    @DisplayName("★ người ra đề nạp gói lớn đúng lúc phiên hết hạn → 401 token_het_han để trang tự làm mới rồi gửi lại, không phải 413")
+    void goi_lon_voi_phien_het_han_van_la_401() throws Exception {
+        String hetHan = "Bearer " + new JwtService(app, Clock.offset(Clock.systemUTC(), Duration.ofHours(-1)))
+                .phat(new CurrentUser(SETTER_ID, "setter", Role.SETTER));
+
+        var res = gui("/api/v1/problems/1/testdata", hetHan, "multipart/form-data; boundary=x",
+                HttpRequest.BodyPublishers.ofByteArray(
+                        goiTaiLen((int) tranThan.toBytes() + (64 << 10))));
+
+        assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(401);
+        assertThat(res.body()).contains("\"code\":\"auth.token_het_han\"");
+    }
+
+    @Test
+    @DisplayName("★ yêu cầu sai của người gọi trả đúng 4xx và một dòng WARN — không 500, không vết stack ở mức ERROR")
+    void yeu_cau_sai_tra_dung_4xx() throws Exception {
+        var trong = HttpRequest.BodyPublishers.ofString("<a/>");
+
+        assertThat(gui("/api/v1/auth/login", null, "application/xml", trong).statusCode())
+                .isEqualTo(415);
+        assertThat(gui("/api/v1/status", null, "application/json", trong).statusCode())
+                .isEqualTo(405);
+        assertThat(gui("/index.html", null, "application/json", trong).statusCode())
+                .isEqualTo(405);
+        assertThat(gui("/api/v1/problems/1/testdata", bearer(SETTER_ID, "setter", Role.SETTER),
+                "multipart/form-data", trong).statusCode()).as("thiếu boundary").isEqualTo(400);
+        assertThat(nghe.list).filteredOn(e -> e.getLoggerName().endsWith("GlobalExceptionHandler"))
+                .hasSize(4).allMatch(e -> e.getLevel() == Level.WARN && e.getThrowableProxy() == null);
+    }
+
     private HttpResponse<String> gui(HttpRequest.BodyPublisher noiDung) throws Exception {
-        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + port + "/api/v1/submissions"))
-                .header("Authorization", "Bearer " + tokenCua("dev"))
-                .header("Content-Type", "application/json")
-                .POST(noiDung).build(), HttpResponse.BodyHandlers.ofString());
+        return gui("/api/v1/submissions", "Bearer " + tokenCua("dev"), "application/json", noiDung);
+    }
+
+    private HttpResponse<String> gui(String duong, String token, String loai,
+                                     HttpRequest.BodyPublisher noiDung) throws Exception {
+        var yeuCau = HttpRequest.newBuilder(URI.create("http://localhost:" + port + duong))
+                .header("Content-Type", loai).POST(noiDung);
+        if (token != null) {
+            yeuCau.header("Authorization", token);
+        }
+        return HttpClient.newHttpClient().send(yeuCau.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static byte[] goiTaiLen(int soByte) {
+        return ("--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"goi.zip\"\r\n\r\n"
+                + "a".repeat(soByte) + "\r\n--x--\r\n").getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] thanNopBai(int soByteNguon) {
