@@ -14,7 +14,12 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpStatus;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,6 +50,28 @@ class SubmissionRateLimitIT extends HttpIT {
         assertThat(lanHai.getHeaders().getFirst("Retry-After")).isNotNull();
         assertThat((String) lanHai.getBody().get("message")).contains("giây");
 
+        assertThat(jdbc.sql("SELECT count(*) FROM submissions").query(Integer.class).single())
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("★ NH-14 · bấm đúp: hai request cùng lúc của một người → đúng một 202, một 429, một bài nộp")
+    void bam_dup() throws Exception {
+        String token = bearerDev();
+        var xuatPhat = new CountDownLatch(1);
+        List<Future<Integer>> hen = new ArrayList<>();
+        try (var luong = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < 2; i++) {
+                hen.add(luong.submit(() -> {
+                    xuatPhat.await();
+                    return goi(http.post().uri("/api/v1/submissions")
+                            .header("Authorization", token).body(BAI)).getStatusCode().value();
+                }));
+            }
+            xuatPhat.countDown();
+        }
+
+        assertThat(List.of(hen.get(0).get(), hen.get(1).get())).containsExactlyInAnyOrder(202, 429);
         assertThat(jdbc.sql("SELECT count(*) FROM submissions").query(Integer.class).single())
                 .isEqualTo(1);
     }

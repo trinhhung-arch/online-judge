@@ -3,7 +3,11 @@ package dev.oj.it;
 import dev.oj.contract.Verdict;
 import dev.oj.judging.application.port.SubmissionRepository.SubmissionFilter;
 import dev.oj.judging.application.port.SubmissionRepository.SubmissionListItem;
+import dev.oj.judging.application.usecase.GetSubmissionUseCase;
+import dev.oj.judging.application.usecase.HideSubmissionUseCase;
 import dev.oj.judging.application.usecase.ListMySubmissionsUseCase;
+import dev.oj.platform.security.GiaLapDanhTinh;
+import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,12 +19,15 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LocLichSuBaiNopIT extends PostgresIT {
 
     private static final int TRANG = 2;
 
     @Autowired ListMySubmissionsUseCase lichSu;
+    @Autowired GetSubmissionUseCase xemBai;
+    @Autowired HideSubmissionUseCase anBai;
 
     private record Bai(long id, long problemId, Verdict verdict, int languageId) {
     }
@@ -83,6 +90,28 @@ class LocLichSuBaiNopIT extends PostgresIT {
 
         assertThat(trang.items()).isEmpty();
         assertThat(trang.nextCursor()).isNull();
+    }
+
+    @Test
+    @DisplayName("★ XK-11 · ADMIN ẩn một bài: tác giả mất nó ở cả lịch sử lẫn trang chi tiết, ADMIN vẫn xem được; hiện lại thì trở về")
+    void an_roi_hien_lai() {
+        Bai bai = cuaDev.removeLast();
+
+        datAn(bai.id(), true);
+        kiem("đã ẩn", SubmissionFilter.none(), b -> true);
+        assertThatThrownBy(() -> xemBai.detailById(bai.id()))
+                .hasFieldOrPropertyWithValue("code", "submission.not_found");
+        assertThat(AdminHaiLop.lay(() -> xemBai.detailById(bai.id()))).isNotNull();
+
+        datAn(bai.id(), false);
+        cuaDev.add(bai);
+        kiem("đã hiện lại", SubmissionFilter.none(), b -> true);
+        assertThat(xemBai.detailById(bai.id())).isNotNull();
+    }
+
+    private void datAn(long id, boolean an) {
+        AdminHaiLop.lam(() -> anBai.dat(id, an));
+        GiaLapDanhTinh.dongVai(USER_ID, "dev", Role.USER);
     }
 
     private void kiem(String ca, SubmissionFilter loc, Predicate<Bai> khop) {

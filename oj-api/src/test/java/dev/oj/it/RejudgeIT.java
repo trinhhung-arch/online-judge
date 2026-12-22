@@ -1,9 +1,12 @@
 package dev.oj.it;
 
 import dev.oj.contract.ClaimRequestDto;
+import dev.oj.contract.JudgeResultDto;
+import dev.oj.contract.Verdict;
 import dev.oj.judging.application.RejudgeJobHandler;
 import dev.oj.judging.application.port.RejudgeRepository;
 import dev.oj.judging.application.usecase.ClaimJudgeJobUseCase;
+import dev.oj.judging.application.usecase.RecordJudgeResultUseCase;
 import dev.oj.judging.domain.DomainRules;
 import dev.oj.platform.jobs.JobsException;
 import dev.oj.platform.settings.SystemSettings;
@@ -12,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +35,9 @@ class RejudgeIT extends PostgresIT {
 
     @Autowired
     private ClaimJudgeJobUseCase claimJudgeJob;
+
+    @Autowired
+    private RecordJudgeResultUseCase recordResult;
 
     private JobContextGia ctx;
 
@@ -162,6 +170,30 @@ class RejudgeIT extends PostgresIT {
         assertThat(job.testdataVersion())
                 .as("chấm lại bằng bộ test cũ thì verdict sai vẫn y nguyên")
                 .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("★ CL-13 · judge_runs giữ phiên bản testdata của từng lượt: lượt chấm trước khi đổi vẫn ghi 1")
+    void lich_su_giu_phien_ban_tung_luot() {
+        long id = taoBaiDaCham(1).get(0);
+
+        chamLai(id);
+        doiSangPhienBan2();
+        chamLai(id);
+
+        assertThat(jdbc.sql("""
+                SELECT testdata_version FROM judge_runs
+                 WHERE submission_id = :id ORDER BY attempt
+                """).param("id", id).query(Integer.class).list()).containsExactly(1, 2);
+    }
+
+    private void chamLai(long id) {
+        rejudge.dayVaoHangDoi(List.of(id));
+        int attempt = claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64"))
+                .orElseThrow().attempt();
+        assertThat(recordResult.record(new JudgeResultDto(id, attempt, Verdict.AC, 100, 100, null,
+                3, 23, 8192, null, null, "mac-m1max-host", new BigDecimal("1.000"), Instant.now(),
+                List.of()))).isEqualTo(RecordJudgeResultUseCase.Outcome.RECORDED);
     }
 
     private void doiSangPhienBan2() {

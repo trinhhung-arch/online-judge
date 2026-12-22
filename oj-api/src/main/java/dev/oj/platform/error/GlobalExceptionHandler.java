@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> details = null;
         HttpHeaders headers = new HttpHeaders();
         if (e.kind() == DomainException.Kind.RATE_LIMITED && e.retryAfter() != null) {
-            long seconds = Math.max(1, e.retryAfter().toSeconds());
+            long seconds = Math.max(1, e.retryAfter().plusNanos(999_999_999).toSeconds());
             headers.add(HttpHeaders.RETRY_AFTER, String.valueOf(seconds));
             details = Map.of("retryAfterSeconds", seconds);
         }
