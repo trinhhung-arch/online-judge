@@ -197,8 +197,8 @@ public class JdbcContestRepository implements ContestRepository {
     }
 
     @Override
-    public void congBo(long contestId, Instant luc) {
-        jdbc.sql(CONG_BO).param("luc", luc(luc)).param("id", contestId).update();
+    public boolean congBo(long contestId, Instant luc) {
+        return jdbc.sql(CONG_BO).param("luc", luc(luc)).param("id", contestId).update() == 1;
     }
 
     private static OffsetDateTime luc(Instant instant) {

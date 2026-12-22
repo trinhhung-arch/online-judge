@@ -106,7 +106,7 @@ class StartStandingsRebuildUseCaseTest {
         @Override public List<Contest> canCapNhat(Instant t) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant bayGio) { throw chuaCan(); }
-        @Override public void congBo(long c, Instant l) { throw chuaCan(); }
+        @Override public boolean congBo(long c, Instant l) { throw chuaCan(); }
     }
 
     private static final class JobGia implements JobRepository {
