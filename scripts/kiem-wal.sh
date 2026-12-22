@@ -6,6 +6,7 @@ NGUOI_DUNG=${OJ_DB_DUMP_USER:-ojuser}
 DB=${OJ_DB_NAME:-ojdb}
 WAL_DIR=${OJ_WAL_ARCHIVE_DIR:-$HOME/oj-backup/wal}
 TRE_TOI_DA_PHUT=${OJ_WAL_LAG_MAX_MIN:-5}
+DOI_TOI_DA_GIAY=${OJ_WAL_WAIT_MAX_SEC:-90}
 PG_WAL_TRAN_MB=${OJ_PG_WAL_MAX_MB:-2048}
 
 loi()   { echo "✗ $*" >&2; }
@@ -39,12 +40,33 @@ else
     ok "/wal-archive ghi được từ trong container."
 fi
 
-doc=$(psql "SELECT archived_count, failed_count, coalesce(last_failed_wal,'-'),
-                   coalesce(to_char(last_failed_time,'YYYY-MM-DD HH24:MI:SS'),'-'),
-                   coalesce(extract(epoch from now()-last_archived_time)::bigint, -1),
-                   coalesce(last_failed_time > last_archived_time, last_failed_time IS NOT NULL)
-            FROM pg_stat_archiver")
-IFS='|' read -r da_luu da_hong wal_hong luc_hong tre_giay dang_hong <<< "$doc"
+doc_so_lieu() {
+    local doc
+    doc=$(psql "SELECT archived_count, failed_count, coalesce(last_failed_wal,'-'),
+                       coalesce(to_char(last_failed_time,'YYYY-MM-DD HH24:MI:SS'),'-'),
+                       CASE WHEN last_archived_time > pg_postmaster_start_time()
+                            THEN extract(epoch from now()-last_archived_time)::bigint ELSE -1 END,
+                       coalesce(last_failed_time > last_archived_time, last_failed_time IS NOT NULL)
+                FROM pg_stat_archiver")
+    IFS='|' read -r da_luu da_hong wal_hong luc_hong tre_giay dang_hong <<< "$doc"
+}
+
+chua_ro() {
+    [ "$dang_hong" != "t" ] &&
+        { [ "${tre_giay:--1}" -lt 0 ] || [ $(( tre_giay / 60 )) -gt "$TRE_TOI_DA_PHUT" ]; }
+}
+
+doc_so_lieu
+if chua_ro; then
+    luu_y "Không có segment mới: DB rảnh, Postgres vừa bật, hoặc đang hỏng."
+    luu_y "Ra lệnh CHECKPOINT rồi đợi một segment vào kho, tối đa ${DOI_TOI_DA_GIAY} giây."
+    psql "CHECKPOINT" >/dev/null
+    het=$(( SECONDS + DOI_TOI_DA_GIAY ))
+    while chua_ro && [ "$SECONDS" -lt "$het" ]; do
+        sleep 2
+        doc_so_lieu
+    done
+fi
 
 echo "  đã lưu: ${da_luu:-?} segment · hỏng: ${da_hong:-?}"
 
@@ -59,7 +81,8 @@ elif [ "${da_hong:-0}" -gt 0 ]; then
 fi
 
 if [ "${tre_giay:--1}" -lt 0 ]; then
-    luu_y "Chưa lưu được segment nào. Bình thường nếu vừa bật — chạy lại sau ${TRE_TOI_DA_PHUT} phút."
+    loi "Chưa có segment nào vào kho từ lúc Postgres bật."
+    hong=1
 else
     tre_phut=$(( tre_giay / 60 ))
     if [ "$tre_phut" -gt "$TRE_TOI_DA_PHUT" ]; then
