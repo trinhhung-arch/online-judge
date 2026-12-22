@@ -76,9 +76,8 @@ giay=$(( $(date +%s) - bat_dau ))
 
 echo
 if [ "$ma" -ne 0 ]; then
-    so_loi=$(grep -c 'error' "$log" 2>/dev/null || echo 0)
-    luu_y "pg_restore thoát $ma với $so_loi dòng lỗi — đọc kỹ, đừng bỏ qua:"
-    grep -i 'error' "$log" | head -5 | sed 's/^/     /'
+    luu_y "pg_restore thoát $ma với $(grep -ci 'error' "$log") dòng lỗi:"
+    { grep -i 'error' "$log" || cat "$log"; } | head -5 | sed 's/^/     /'
 fi
 rm -f "$log"
 
@@ -88,18 +87,20 @@ dem() {
 }
 
 echo "── Số dòng ──"
-lech=0
+hong=0
+[ "$ma" -eq 0 ] || hong=1
 printf "  %-16s %10s %10s\n" "bảng" "khôi phục" "đang chạy"
 for bang in users problems testcases submissions judge_runs judge_hosts; do
     a=$(dem "$dich" "$bang"); a=${a:-?}
-    if [ "$that" -eq 1 ]; then
-        printf "  %-16s %10s %10s\n" "$bang" "$a" "-"
-    else
-        b=$(dem "$DB" "$bang"); b=${b:-?}
-        dau=" "
-        [ "$a" = "0" ] && [ "$b" != "0" ] && { dau="✗"; lech=$((lech + 1)); }
-        printf "%s %-16s %10s %10s\n" "$dau" "$bang" "$a" "$b"
-    fi
+    b=-
+    [ "$that" -eq 1 ] || { b=$(dem "$DB" "$bang"); b=${b:-?}; }
+    dau=" "
+    case "$a:$b" in
+        "?:"*)       dau="✗"; hong=1 ;;
+        0:0 | 0:-)   ;;
+        0:*)         dau="✗"; hong=1 ;;
+    esac
+    printf "%s %-16s %10s %10s\n" "$dau" "$bang" "$a" "$b"
 done
 
 echo
@@ -110,6 +111,11 @@ fi
 
 if [ "$that" -eq 1 ]; then
     echo
+    if [ "$hong" -ne 0 ]; then
+        [ -f "$truoc" ] && luu_y "Dữ liệu trước khi khôi phục còn nguyên ở $truoc"
+        luu_y "Chạy lại với bản sao khác: $0 --that <file.dump>"
+        loi "KHÔI PHỤC KHÔNG TRỌN VẸN — ĐỪNG khởi động API và worker trên '$DB' lúc này."
+    fi
     ok "Đã khôi phục '$DB'."
     echo
     echo "  Ba việc còn lại, đúng thứ tự:"
@@ -120,7 +126,7 @@ if [ "$that" -eq 1 ]; then
 fi
 
 docker exec "$CONTAINER" dropdb -U "$NGUOI_DUNG" --if-exists --force "$DB_TAM" >/dev/null 2>&1
-if [ "$lech" -gt 0 ]; then
-    loi "$lech bảng rỗng sau khi khôi phục. BẢN SAO LƯU NÀY KHÔNG DÙNG ĐƯỢC."
+if [ "$hong" -ne 0 ]; then
+    loi "Diễn tập HỎNG. BẢN SAO LƯU NÀY KHÔNG KHÔI PHỤC TRỌN VẸN ĐƯỢC."
 fi
 ok "Diễn tập đạt. Bản sao lưu này khôi phục được, DB tạm đã dọn."
