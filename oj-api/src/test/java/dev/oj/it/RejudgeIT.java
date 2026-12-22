@@ -1,7 +1,9 @@
 package dev.oj.it;
 
+import dev.oj.contract.ClaimRequestDto;
 import dev.oj.judging.application.RejudgeJobHandler;
 import dev.oj.judging.application.port.RejudgeRepository;
+import dev.oj.judging.application.usecase.ClaimJudgeJobUseCase;
 import dev.oj.judging.domain.DomainRules;
 import dev.oj.platform.jobs.JobsException;
 import dev.oj.platform.settings.SystemSettings;
@@ -25,6 +27,9 @@ class RejudgeIT extends PostgresIT {
 
     @Autowired
     private RejudgeRepository rejudge;
+
+    @Autowired
+    private ClaimJudgeJobUseCase claimJudgeJob;
 
     private JobContextGia ctx;
 
@@ -141,6 +146,40 @@ class RejudgeIT extends PostgresIT {
         assertThat(sau.get(1)).as("verdict cũ vẫn còn để UI hiện 'WA · đang chấm lại'")
                 .isEqualTo("WA");
         assertThat(sau.get(2)).isEqualTo(attemptTruoc);
+    }
+
+    @Test
+    @DisplayName("★ FR-PROB-10 · đổi testdata rồi chấm lại thì worker nhận bộ test MỚI, không phải bộ test lúc nộp")
+    void cham_lai_bang_bo_test_hien_tai() {
+        long id = taoBaiDaCham(1).get(0);
+        doiSangPhienBan2();
+
+        rejudge.dayVaoHangDoi(List.of(id));
+
+        var job = claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64"))
+                .orElseThrow();
+        assertThat(job.submissionId()).isEqualTo(id);
+        assertThat(job.testdataVersion())
+                .as("chấm lại bằng bộ test cũ thì verdict sai vẫn y nguyên")
+                .isEqualTo(2);
+    }
+
+    private void doiSangPhienBan2() {
+        jdbc.sql("""
+                INSERT INTO testdata_versions (problem_id, version, manifest_sha256, test_count,
+                                               total_bytes, created_by)
+                SELECT problem_id, 2, manifest_sha256, test_count, total_bytes, created_by
+                  FROM testdata_versions WHERE problem_id = :p AND version = 1
+                """).param("p", PROBLEM_ID).update();
+        jdbc.sql("""
+                INSERT INTO testcases (problem_id, testdata_version, ordinal, is_sample,
+                                       input_sha256, output_sha256, input_bytes, output_bytes)
+                SELECT problem_id, 2, ordinal, is_sample, input_sha256, output_sha256,
+                       input_bytes, output_bytes
+                  FROM testcases WHERE problem_id = :p AND testdata_version = 1
+                """).param("p", PROBLEM_ID).update();
+        jdbc.sql("UPDATE problems SET current_testdata_version = 2 WHERE id = :p")
+                .param("p", PROBLEM_ID).update();
     }
 
     private void chayRoiDonHangDoi() {
