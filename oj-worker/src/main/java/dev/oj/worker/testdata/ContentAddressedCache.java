@@ -1,8 +1,7 @@
 package dev.oj.worker.testdata;
 
 import dev.oj.contract.Sha256;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import dev.oj.worker.cache.DiskLru;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,22 +11,17 @@ import java.util.Optional;
 
 public final class ContentAddressedCache {
 
-    private static final Logger log = LoggerFactory.getLogger(ContentAddressedCache.class);
-
     private final Path root;
+    private final DiskLru lru;
 
-    public ContentAddressedCache(Path root) {
+    public ContentAddressedCache(Path root, long maxBytes) {
         this.root = root;
-        try {
-            Files.createDirectories(root);
-        } catch (IOException e) {
-            throw new IllegalStateException("Không tạo được thư mục cache " + root, e);
-        }
+        this.lru = new DiskLru(root, maxBytes);
     }
 
     public Optional<Path> find(String sha256) {
         Path file = pathOf(sha256);
-        return Files.isRegularFile(file) ? Optional.of(file) : Optional.empty();
+        return lru.touch(file) ? Optional.of(file) : Optional.empty();
     }
 
     public Path store(String sha256, byte[] content) {
@@ -44,6 +38,7 @@ public final class ContentAddressedCache {
             Files.write(temporary, content);
             Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE);
+            lru.add(file, content.length);
             return file;
         } catch (IOException e) {
             throw new TestdataUnavailableException("Không ghi được cache cho " + sha256, e);
@@ -56,22 +51,5 @@ public final class ContentAddressedCache {
         }
         String hex = sha256.toLowerCase(java.util.Locale.ROOT);
         return root.resolve(hex.substring(0, 2)).resolve(hex);
-    }
-
-    public void evictDownTo(int maxFiles) {
-        try (var stream = Files.walk(root)) {
-            var files = stream.filter(Files::isRegularFile).sorted((a, b) -> {
-                try {
-                    return Files.getLastModifiedTime(a).compareTo(Files.getLastModifiedTime(b));
-                } catch (IOException e) {
-                    return 0;
-                }
-            }).toList();
-            for (int i = 0; i < files.size() - maxFiles; i++) {
-                Files.deleteIfExists(files.get(i));
-            }
-        } catch (IOException e) {
-            log.warn("Không dọn được cache {}: {}", root, e.toString());
-        }
     }
 }

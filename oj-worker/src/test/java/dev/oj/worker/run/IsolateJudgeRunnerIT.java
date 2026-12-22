@@ -50,7 +50,7 @@ class IsolateJudgeRunnerIT {
                 WorkerFixtures.sandbox(work, 910));
         WorkerFixtures.requireIsolate(properties.sandbox().isolateBinary());
 
-        var store = new ContentAddressedCache(work.resolve("testdata-store"));
+        var store = new ContentAddressedCache(work.resolve("testdata-store"), Long.MAX_VALUE);
         inputSha = Sha256.hexOf("3 4\n");
         outputSha = Sha256.hexOf("7\n");
         store.store(inputSha, "3 4\n".getBytes(StandardCharsets.UTF_8));

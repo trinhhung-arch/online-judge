@@ -31,7 +31,7 @@ public final class WorkerFixtures {
                 new Sandbox.Run(Duration.ofMillis(500), 1, 64,
                         DataSize.ofMegabytes(1), DataSize.ofKilobytes(8),
                         List.of("/proc", "/tmp")),
-                new Sandbox.Cache(cacheDir, 512),
+                new Sandbox.Cache(cacheDir, DataSize.ofGigabytes(2)),
                 new Sandbox.Benchmark(Duration.ofMinutes(15), 3, 0, 8.0));
     }
 

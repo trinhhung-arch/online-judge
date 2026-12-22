@@ -390,6 +390,9 @@ oj-worker/src/main/java/dev/oj/worker/
 │   ├── Compiler.java               biên dịch TRONG box (bất biến #4)
 │   └── CompileCache.java           sha256(source + lang + flags)
 │
+├── cache/
+│   └── DiskLru.java                trần theo byte, đầy thì xoá tệp lâu không dùng nhất
+│
 ├── run/
 │   ├── JudgeRunner.java            ★ seam: Scripted (M1) ⇄ Isolate (M2)
 │   ├── IsolateJudgeRunner.java     hiện thực M2 — bắt cả Throwable, mọi lối thoát là IE

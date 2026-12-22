@@ -27,7 +27,7 @@ public class Compiler {
         this.properties = properties;
         this.cache = new CompileCache(
                 properties.sandbox().cache().dir().resolve("binaries"),
-                properties.sandbox().cache().maxEntries());
+                properties.sandbox().cache().maxSize().toBytes());
     }
 
     public record Artifact(String name, byte[] content) {
