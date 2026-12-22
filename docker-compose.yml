@@ -14,7 +14,7 @@ services:
       - -c
       - archive_mode=on
       - -c
-      - archive_command=test ! -f /wal-archive/%f.gz && gzip -c %p > /wal-archive/%f.gz.tmp && mv /wal-archive/%f.gz.tmp /wal-archive/%f.gz
+      - archive_command=if [ -f /wal-archive/%f.gz ]; then gunzip -c /wal-archive/%f.gz | cmp -s - %p; else gzip -c %p > /wal-archive/%f.gz.tmp && sync /wal-archive/%f.gz.tmp && mv /wal-archive/%f.gz.tmp /wal-archive/%f.gz; fi
       - -c
       - archive_timeout=60s
       - -c

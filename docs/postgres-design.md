@@ -448,7 +448,7 @@ ngày 2026-09-20 trên schema thật (dựng lại từ V1→V13 trong một con
 | 3 | ✅ chọn (b) — khoá lạc quan trên `judge_queue`, đã ghi **ADR 009**, `CLAUDE.md` bất biến #7 đã sửa theo |
 | 4 | ✅ chọn (a) — bảng `source_blobs` có thật trong Postgres |
 | 5 | ✅ chọn (b) — `oj_app` / `oj_migrator`, V8 + `infra/postgres/init/01-roles.sql` + `.env.example` |
-| 6 | ✅ **ĐÃ LÀM 2026-09-21** — `archive_mode=on` · `archive_timeout=60s` trong `docker-compose.yml`, đích là `OJ_WAL_ARCHIVE_DIR` bind-mount ra host. Kèm hai mảnh không có thì WAL vô dụng: `scripts/sao-luu-goc.sh` (base backup **vật lý** — WAL không replay lên `pg_dump` logic được) và `scripts/kiem-wal.sh` (canh việc archive hỏng làm `pg_wal` phình tới khi đầy đĩa). **R4 đổi từ 15 phút xuống 1 phút** — số đã chốt, đổi có phép. Quy trình PITR ở đầu `scripts/khoi-phuc-db.sh` |
+| 6 | ✅ **ĐÃ LÀM 2026-09-21** — `archive_mode=on` · `archive_timeout=60s` trong `docker-compose.yml`, đích là `OJ_WAL_ARCHIVE_DIR` bind-mount ra host. Kèm hai mảnh không có thì WAL vô dụng: `scripts/sao-luu-goc.sh` (base backup **vật lý** — WAL không replay lên `pg_dump` logic được) và `scripts/kiem-wal.sh` (canh việc archive hỏng làm `pg_wal` phình tới khi đầy đĩa). **R4 đổi từ 15 phút xuống 1 phút** — số đã chốt, đổi có phép. Quy trình PITR: `docs/khoi-phuc-pitr.md` |
 
 
 | # | Vấn đề | Phương án | Khuyến nghị |

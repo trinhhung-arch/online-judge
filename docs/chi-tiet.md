@@ -240,8 +240,10 @@ khởi động và lỗi của chính JVM — `doi-jar` đợi dòng `Started` �
 **Khôi phục DB** — [`scripts/khoi-phuc-db.sh`](../scripts/khoi-phuc-db.sh): mặc định là **diễn tập**
 (restore vào DB tạm, đối chiếu số dòng, xoá). Trên host luôn đặt `OJ_DB_NAME=ojdb_prod` — mặc
 định của script là `ojdb` (DB dev), kể cả với `--that`. Script thoát khác 0 nghĩa
-là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác. Về đúng một thời điểm
-(PITR) là quy trình khác, hiện chỉ còn trong lịch sử git: `git show 80a949b^:scripts/khoi-phuc-db.sh`.
+là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác.
+
+**Khôi phục về đúng một thời điểm (PITR)** — [`khoi-phuc-pitr.md`](khoi-phuc-pitr.md): khi có người xoá
+hoặc sửa nhầm dữ liệu, hoặc mất cả volume. Mất tối đa khoảng 1 phút, thay vì 15 phút của bản `pg_dump`.
 
 **Sao lưu testdata** — [`scripts/sao-luu-testdata.sh`](../scripts/sao-luu-testdata.sh) chép mọi tệp test
 trên MinIO về `~/oj-backup/testdata` rồi đối chiếu mã băm từng tệp. `--kiem` báo lần đạt gần nhất,

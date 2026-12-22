@@ -58,6 +58,7 @@ online-judge/
 ├── docs/
 │   ├── frplan.md · nfrplan.md · postgres-design.md · build-order.md
 │   ├── giao-dien-plan.md · ai-review-plan.md
+│   ├── khoi-phuc-pitr.md           ← đưa DB về đúng một thời điểm, đã diễn tập từng lệnh
 │   ├── cau-truc-source.md          ← file này
 │   ├── adr/                        ← 001..016, xem nfrplan 8.3
 │   └── sql/
