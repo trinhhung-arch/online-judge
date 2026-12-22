@@ -35,6 +35,7 @@ class XacMinhEmailUseCaseTest {
     private IdentityFakes.ThuGia hopThu;
     private IdentityFakes.NhatKyGia nhatKy;
     private DongHo dongHo;
+    private IdentityFakes.DemGia dem;
     private AppProperties props;
     private long userId;
 
@@ -73,6 +74,7 @@ class XacMinhEmailUseCaseTest {
         hopThu = new IdentityFakes.ThuGia();
         nhatKy = new IdentityFakes.NhatKyGia();
         dongHo = new DongHo(BAY_GIO);
+        dem = new IdentityFakes.DemGia(dongHo);
         maXacMinh.bayGio = BAY_GIO;
         props = batXacMinh(TOI_DA);
         userId = users.them("nguoi", "nguoi@oj.test", Role.USER,
@@ -90,7 +92,7 @@ class XacMinhEmailUseCaseTest {
     }
 
     private EmailVerificationIssuer issuer() {
-        return new EmailVerificationIssuer(maXacMinh, hopThu, props, dongHo);
+        return new EmailVerificationIssuer(maXacMinh, hopThu, props, dongHo, dem);
     }
 
     private SendVerificationEmailUseCase gui() {

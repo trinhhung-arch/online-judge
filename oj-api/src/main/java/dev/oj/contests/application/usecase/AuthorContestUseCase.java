@@ -7,6 +7,7 @@ import dev.oj.contests.domain.ContestFormats;
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.config.AppProperties;
+import dev.oj.platform.config.ContestProperties;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
 import dev.oj.platform.security.RequiresRole;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -50,7 +52,7 @@ public class AuthorContestUseCase {
     }
 
     public long tao(Lenh lenh) {
-        lenh.kiemTra(clock.instant(), properties.contest().penaltyMinutesMax());
+        lenh.kiemTra(clock.instant(), properties.contest());
         long id = contests.tao(new ContestRepository.ContestMoi(
                 lenh.slug().trim(), lenh.title().trim(), lenh.format(),
                 lenh.startsAt(), lenh.endsAt(), lenh.freezeAt(),
@@ -125,7 +127,7 @@ public class AuthorContestUseCase {
                        int penaltyMinutes, boolean registrationRequired,
                        boolean revealAfterEnd) {
 
-        void kiemTra(Instant bayGio, int phutPhatToiDa) {
+        void kiemTra(Instant bayGio, ContestProperties gioiHan) {
             if (slug == null || !SLUG.matcher(slug.trim()).matches()) {
                 throw ContestsException.khongHopLe("contest.slug_khong_hop_le",
                         "Mã kỳ thi phải dài 2–64 ký tự, chỉ gồm chữ thường, số và gạch ngang.");
@@ -143,6 +145,10 @@ public class AuthorContestUseCase {
                 throw ContestsException.khongHopLe("contest.khung_gio_khong_hop_le",
                         "Giờ kết thúc phải sau giờ bắt đầu.");
             }
+            if (Duration.between(startsAt, endsAt).compareTo(gioiHan.maxDuration()) > 0) {
+                throw ContestsException.khongHopLe("contest.qua_dai",
+                        "Kỳ thi dài tối đa " + gioiHan.maxDuration().toDays() + " ngày.");
+            }
             if (freezeAt != null && (!freezeAt.isAfter(startsAt) || freezeAt.isAfter(endsAt))) {
                 throw ContestsException.khongHopLe("contest.gio_dong_bang_khong_hop_le",
                         "Giờ đóng băng phải nằm trong khung giờ thi.");
@@ -155,9 +161,9 @@ public class AuthorContestUseCase {
                 throw ContestsException.khongHopLe("contest.penalty_am",
                         "Số phút phạt không được âm.");
             }
-            if (penaltyMinutes > phutPhatToiDa) {
+            if (penaltyMinutes > gioiHan.penaltyMinutesMax()) {
                 throw ContestsException.khongHopLe("contest.penalty_qua_lon",
-                        "Số phút phạt tối đa là " + phutPhatToiDa + ".");
+                        "Số phút phạt tối đa là " + gioiHan.penaltyMinutesMax() + ".");
             }
         }
     }

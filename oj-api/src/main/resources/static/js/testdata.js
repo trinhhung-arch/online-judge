@@ -1,4 +1,4 @@
-import { goi, LoiApi, accessToken } from './api.js';
+import { goi, LoiApi, accessToken, damBaoPhienConHan } from './api.js';
 import { bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 import { theoDoi } from './tien-do-job.js';
@@ -31,6 +31,7 @@ async function nap(ev) {
     nutNap.disabled = true;
     bao(o(), '');
     try {
+        await damBaoPhienConHan();
         const than = new FormData();
         than.append('file', tep);
         const kq = await goi(DUONG.de.testdata(deHienTai), { method: 'POST', body: than });

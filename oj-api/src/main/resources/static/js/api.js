@@ -97,6 +97,10 @@ export async function goi(duongDan, tuyChon = {}) {
         res.headers.get('Retry-After'));
 }
 
+export function damBaoPhienConHan() {
+    return goi(DUONG.toi.hoSo);
+}
+
 export function accessToken() {
     return phien()?.accessToken || null;
 }

@@ -18,8 +18,11 @@ import dev.oj.identity.domain.UserStatus;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.security.CurrentUserProvider;
+import dev.oj.platform.security.DemTocDo;
 import dev.oj.platform.security.Role;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -252,6 +255,26 @@ final class IdentityFakes {
         @Override
         public void khoa(String clientIp, Instant toi, String lyDo) {
             khoaToi = toi;
+        }
+    }
+
+    static final class DemGia implements DemTocDo {
+
+        boolean hong;
+        private final Map<String, Long> luot = new HashMap<>();
+        private final Clock dongHo;
+
+        DemGia(Clock dongHo) {
+            this.dongHo = dongHo;
+        }
+
+        @Override
+        public long tang(String khoa, Duration cuaSo) {
+            if (hong) {
+                throw new IllegalStateException("Redis chết");
+            }
+            long o = dongHo.instant().getEpochSecond() / cuaSo.toSeconds();
+            return luot.merge(khoa + ':' + o, 1L, Long::sum);
         }
     }
 

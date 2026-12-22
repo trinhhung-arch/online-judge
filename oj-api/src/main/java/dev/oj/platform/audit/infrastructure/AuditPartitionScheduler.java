@@ -34,7 +34,7 @@ public class AuditPartitionScheduler {
         for (int i = 0; i <= SO_THANG_TRUOC; i++) {
             LocalDate m = thang.plusMonths(i);
             try {
-                jdbc.sql(TAO).param("thang", m).update();
+                jdbc.sql(TAO).param("thang", m).query(rs -> { });
             } catch (RuntimeException e) {
                 log.error("Không tạo được partition audit_log cho tháng {} — nếu tình trạng "
                         + "này kéo dài, dòng audit sẽ dồn vào audit_log_default và không gắn "

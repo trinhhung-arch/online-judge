@@ -34,7 +34,7 @@ function veTrangThai(e) {
     if (e.status === 'JUDGING' && e.totalTests) {
         oTienDo.textContent = `Đã chạy ${e.testsDone}/${e.totalTests} test.`;
     } else if (!xong(e.status)) {
-        oTienDo.textContent = 'Chưa có tiến độ — bài đang chờ một máy chấm rảnh.';
+        oTienDo.textContent = 'Chưa có kết quả. Trang tự cập nhật khi chấm xong.';
     } else {
         oTienDo.textContent = '';
     }

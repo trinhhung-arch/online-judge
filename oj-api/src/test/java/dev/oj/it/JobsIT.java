@@ -163,6 +163,23 @@ class JobsIT extends PostgresIT {
         }
 
         @Test
+        @DisplayName("★ job tạm nghỉ không chặn job khác: job chưa chạy đi trước, các job tạm nghỉ luân phiên nhau")
+        void job_tam_nghi_khong_chan_job_khac() {
+            Instant han = Instant.now().plus(Duration.ofSeconds(120));
+            long tamNghi = taoJob();
+            jobs.claim("A", han);
+            jobs.tamNghi(tamNghi, "đang có kỳ thi");
+            long moi = jobs.tao(JobType.REJUDGE, Map.of("problemId", PROBLEM_ID), USER_ID);
+
+            assertThat(jobs.claim("A", han).orElseThrow().id())
+                    .describedAs("kỳ thi kéo dài thì job chấm lại nghỉ mãi, và mọi việc sau nó kẹt theo")
+                    .isEqualTo(moi);
+            jobs.tamNghi(moi, "đang có kỳ thi");
+
+            assertThat(jobs.claim("A", han).orElseThrow().id()).isEqualTo(tamNghi);
+        }
+
+        @Test
         @DisplayName("started_at giữ mốc LẦN ĐẦU, không bị ghi đè khi chạy lại")
         void started_at_khong_bi_ghi_de() {
             taoJob();

@@ -72,6 +72,7 @@ nhận job → tải testdata theo sha256 (cache cục bộ) → biên dịch tr
 - **Gửi theo lô 20 test**, hoặc sớm hơn khi đã quá `oj.worker.progress-interval` (30s) kể từ lô trước — để đề ít test hay test chạy lâu vẫn gia hạn được lease (ADR 026). Không gửi từng test một. Từng test một là lỗi mà DMOJ đã mắc rồi phải thêm rate limit để cứu.
 - **Cache testdata theo `sha256`** nội dung, không theo id đề. Đề sửa testdata thì hash đổi, cache tự động miss — không cần cơ chế invalidate.
 - **Cache binary đã biên dịch** theo `sha256(source + lang + flags)`. Trong contest tỉ lệ trúng rất cao vì người ta nộp lại nhiều.
+- **Mỗi cache trần 2GB** (`cache.max-size`), đầy thì xoá tệp lâu không dùng nhất. Danh sách tệp nằm trong bộ nhớ (`DiskLru`): đừng quét thư mục cache lúc đang chấm — slot khác đang ghi cùng chỗ, và phép quét ấy từng làm hàng loạt bài ra `IE`.
 - **Box dir trên tmpfs.** Host có 64GB RAM, đừng ghi lên đĩa.
 - **Dọn box trong `finally`.** Box rò rỉ là hết slot, và hết slot là hệ thống ngừng chấm mà không báo lỗi.
 

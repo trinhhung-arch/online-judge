@@ -42,6 +42,12 @@ tới EOF**, phần thừa vứt ngay.
 Cùng chương trình đó với `--stdout` vào file thì `SIGXFSZ` ở đúng mốc trần — đúng như quảng
 cáo, nhưng file thì nằm trong box. Test tấn công 12.
 
+**Bổ sung 2026-12-22 — đọc ở luồng riêng, canh giờ ở luồng chấm.** Bản đầu đọc ống tới EOF rồi mới
+bắt đầu tính `watchdog-slack`, nên `isolate` treo mà còn giữ ống là treo luôn judge slot, không có
+hạn nào chặn lại. Nay `TienTrinhCoHan` đọc hai ống ở luồng phụ; hết hạn thì dừng tiến trình và trả
+**IE**. Dừng bằng SIGTERM trước: `isolate` 2.6 nhận SIGTERM mới kịp giết bài nộp bên trong, còn
+SIGKILL ngay thì bài nộp sống tiếp và lần `--init` sau của box đó hỏng.
+
 **Hệ quả:** output vượt trần cho verdict **WA**, không phải RE. Chương trình không hề đổ vỡ —
 nó chạy xong và in quá nhiều; và output dài hơn trần thì chắc chắn không khớp đáp án. Bộ
 verdict của dự án không có `OLE`, và thêm một verdict là đổi hợp đồng.

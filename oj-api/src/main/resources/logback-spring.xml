@@ -12,9 +12,25 @@
         </encoder>
     </appender>
 
-    <root level="INFO">
-        <appender-ref ref="CONSOLE"/>
-    </root>
+    <springProfile name="!prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="prod">
+        <property name="LOG_FILE" value="${LOG_FILE:-${java.io.tmpdir:-/tmp}/oj-api.log}"/>
+        <property name="FILE_LOG_PATTERN" value="${OJ_PATTERN}"/>
+        <include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+
+        <root level="INFO">
+            <appender-ref ref="FILE"/>
+        </root>
+
+        <logger name="dev.oj.OjApiApplication">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
+    </springProfile>
 
     <logger name="dev.oj" level="DEBUG"/>
     <logger name="org.springframework.jdbc.core" level="INFO"/>

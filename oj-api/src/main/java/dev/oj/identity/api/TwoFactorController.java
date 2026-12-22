@@ -30,8 +30,8 @@ public class TwoFactorController {
     }
 
     @PostMapping("/bat-dau")
-    public Map<String, String> batDau() {
-        var banNhap = useCase.batDau();
+    public Map<String, String> batDau(@RequestBody AuthRequests.BatDauHaiLop body) {
+        var banNhap = useCase.batDau(body.password());
         return Map.of("secretBase32", banNhap.secretBase32(),
                 "otpauthUri", banNhap.otpauthUri());
     }

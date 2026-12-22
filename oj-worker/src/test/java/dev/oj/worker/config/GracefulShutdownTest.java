@@ -16,6 +16,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -64,6 +66,23 @@ class GracefulShutdownTest {
         }
     }
 
+    @Test
+    @DisplayName("★ SC-03 · tắt đúng lúc đang gửi dở một kết quả: chờ API nhận xong rồi mới dừng")
+    void tat_dung_luc_dang_gui_thi_cho_api_nhan_xong() throws Exception {
+        var api = new ApiGia();
+        api.song = true;
+        api.treMs = 300;
+        var props = properties(Duration.ofSeconds(5));
+        try (var buffer = new ResultBuffer(api, props)) {
+            buffer.submit(ketQua(3L));
+            assertThat(api.dangGui.await(5, TimeUnit.SECONDS)).isTrue();
+
+            new GracefulShutdown(buffer, props).stop();
+
+            assertThat(api.daNhan).extracting(JudgeResultDto::submissionId).containsExactly(3L);
+        }
+    }
+
     private static WorkerProperties properties(Duration anHan) {
         Path cache = Path.of(System.getProperty("java.io.tmpdir"), "oj-worker-test");
         WorkerProperties goc = WorkerFixtures.properties(cache, Duration.ofMillis(5),
@@ -94,7 +113,9 @@ class GracefulShutdownTest {
     private static final class ApiGia extends JudgeApiClient {
 
         final List<JudgeResultDto> daNhan = new CopyOnWriteArrayList<>();
+        final CountDownLatch dangGui = new CountDownLatch(1);
         volatile boolean song;
+        volatile long treMs;
 
         ApiGia() {
             super(WorkerFixtures.properties(
@@ -107,6 +128,8 @@ class GracefulShutdownTest {
             if (!song) {
                 throw new JudgeApiException("503 SERVICE_UNAVAILABLE", true);
             }
+            dangGui.countDown();
+            ngu(treMs);
             daNhan.add(result);
         }
     }

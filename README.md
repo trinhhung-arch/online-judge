@@ -9,7 +9,7 @@ người lạ.
 ## Tính năng
 
 - **Nộp bài và chấm** C++, Python, Java; xem tiến độ và verdict theo thời gian thực.
-- **Đề bài:** soạn đề Markdown, nạp testdata bằng ZIP, subtask, nhiều kiểu checker, chấm lại.
+- **Đề bài:** soạn đề Markdown, nạp testdata bằng ZIP, nhiều kiểu checker, chấm lại.
 - **Kỳ thi** ICPC và IOI: bảng xếp hạng thời gian thực, đóng băng bảng cuối giờ.
 - **Tài khoản:** đăng nhập JWT, phân quyền USER / SETTER / ADMIN, xác thực hai lớp cho ADMIN.
 - **Vận hành:** trang trạng thái, nhật ký kiểm toán, chế độ bảo trì.
@@ -29,7 +29,7 @@ trình duyệt ──▶ oj-api ──▶ PostgreSQL (nguồn sự thật, kể 
 - **oj-worker** — máy chấm, không có database; nhận việc qua API, chạy bài trong `isolate`.
 - **oj-contract** — hợp đồng dữ liệu giữa API và worker.
 
-**Công nghệ:** Java 21 · Spring Boot 4.1 · PostgreSQL 16 · Redis · RabbitMQ · MinIO · isolate ·
+**Công nghệ:** Java 21 · Spring Boot 4.2 · PostgreSQL 16 · Redis · RabbitMQ · MinIO · isolate ·
 Testcontainers · ArchUnit.
 
 ## Chạy thử trên máy dev

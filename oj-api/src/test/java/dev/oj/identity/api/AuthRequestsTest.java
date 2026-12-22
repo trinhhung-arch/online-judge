@@ -20,6 +20,7 @@ class AuthRequestsTest {
         var records = List.of(
                 new AuthRequests.Register("nguoi", "a@oj.test", "Người", BI_MAT, BI_MAT),
                 new AuthRequests.Login("nguoi", BI_MAT, BI_MAT),
+                new AuthRequests.BatDauHaiLop(BI_MAT),
                 new AuthRequests.XacNhanHaiLop(BI_MAT),
                 new AuthRequests.TatHaiLop(BI_MAT, BI_MAT),
                 new AuthRequests.XacMinhEmail(BI_MAT),

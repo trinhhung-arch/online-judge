@@ -6,19 +6,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 public final class IsolateBox implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(IsolateBox.class);
+
+    private static final Duration HAN_LENH_DIEU_KHIEN = Duration.ofSeconds(30);
 
     private final Sandbox cfg;
     private final int boxId;
@@ -44,7 +43,7 @@ public final class IsolateBox implements AutoCloseable {
 
     public static void donDep(Sandbox cfg, int boxId) {
         try {
-            chayLenhDieuKhien(IsolateCommand.cleanup(cfg, boxId), "cleanup", boxId);
+            chayLenhDieuKhien(cfg, IsolateCommand.cleanup(cfg, boxId), "cleanup", boxId);
             log.debug("Đã dọn box {}", boxId);
         } catch (RuntimeException e) {
             log.error("KHÔNG DỌN ĐƯỢC box {} lúc tắt máy — cần xoá tay {}",
@@ -128,43 +127,15 @@ public final class IsolateBox implements AutoCloseable {
                 : ProcessBuilder.Redirect.from(new java.io.File("/dev/null")));
         builder.environment().clear();
 
-        Process process;
+        TienTrinhCoHan.KetQua ketQua;
         try {
-            process = builder.start();
+            ketQua = TienTrinhCoHan.chay(builder, "isolate box " + boxId, stdoutLimit, stderrLimit,
+                    watchdog, cfg.watchdogSlack());
         } catch (IOException e) {
             throw new SandboxException("Không chạy được " + cfg.isolateBinary()
                     + ". Chưa build sandbox? Xem scripts/build-isolate.sh", e);
         }
-
-        AtomicReference<OutputLimiter.Captured> stderr =
-                new AtomicReference<>(OutputLimiter.Captured.empty());
-        Thread errPump = new Thread(() -> {
-            try (InputStream in = process.getErrorStream()) {
-                stderr.set(OutputLimiter.drain(in, stderrLimit));
-            } catch (IOException ignored) {
-            }
-        }, "oj-stderr-box" + boxId);
-        errPump.setDaemon(true);
-        errPump.start();
-
-        OutputLimiter.Captured stdout;
-        try (InputStream in = process.getInputStream()) {
-            stdout = OutputLimiter.drain(in, stdoutLimit);
-            if (!process.waitFor(watchdog.toMillis(), TimeUnit.MILLISECONDS)) {
-                process.destroyForcibly();
-                throw new SandboxException("isolate box " + boxId + " không thoát sau "
-                        + watchdog + " — chính sandbox treo, không phải bài nộp");
-            }
-            errPump.join(1_000);
-        } catch (IOException e) {
-            throw new SandboxException("Lỗi đọc output của box " + boxId, e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            process.destroyForcibly();
-            throw new SandboxException("Bị ngắt khi đang chấm trong box " + boxId, e);
-        }
-
-        return new Execution(readMeta(), stdout, stderr.get());
+        return new Execution(readMeta(), ketQua.stdout(), ketQua.stderr());
     }
 
     private IsolateMeta readMeta() {
@@ -207,30 +178,28 @@ public final class IsolateBox implements AutoCloseable {
     }
 
     private String runControl(List<String> argv, String what) {
-        return chayLenhDieuKhien(argv, what, boxId);
+        return chayLenhDieuKhien(cfg, argv, what, boxId);
     }
 
-    private static String chayLenhDieuKhien(List<String> argv, String what, int boxId) {
+    private static String chayLenhDieuKhien(Sandbox cfg, List<String> argv, String what,
+                                            int boxId) {
+        boolean daNgat = Thread.interrupted();
         try {
-            Process process = new ProcessBuilder(argv).redirectErrorStream(true).start();
-            String output;
-            try (InputStream in = process.getInputStream()) {
-                output = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            }
-            if (!process.waitFor(30, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                throw new SandboxException("isolate --" + what + " treo quá 30 giây");
-            }
-            if (process.exitValue() != 0) {
+            TienTrinhCoHan.KetQua ketQua = TienTrinhCoHan.chay(
+                    new ProcessBuilder(argv).redirectErrorStream(true),
+                    "isolate --" + what + " box " + boxId, Integer.MAX_VALUE, 0,
+                    HAN_LENH_DIEU_KHIEN, cfg.watchdogSlack());
+            if (ketQua.maThoat() != 0) {
                 throw new SandboxException("isolate --" + what + " box " + boxId + " thất bại "
-                        + "(mã " + process.exitValue() + "): " + output.strip());
+                        + "(mã " + ketQua.maThoat() + "): " + ketQua.stdout().text().strip());
             }
-            return output;
+            return ketQua.stdout().text();
         } catch (IOException e) {
             throw new SandboxException("Không chạy được isolate --" + what, e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new SandboxException("Bị ngắt khi isolate --" + what, e);
+        } finally {
+            if (daNgat) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 

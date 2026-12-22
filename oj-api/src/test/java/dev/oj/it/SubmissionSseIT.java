@@ -9,21 +9,24 @@ import dev.oj.judging.application.usecase.ReapStaleJobsUseCase;
 import dev.oj.judging.application.usecase.RecordJudgeProgressUseCase;
 import dev.oj.judging.application.usecase.RecordJudgeResultUseCase;
 import dev.oj.judging.application.usecase.SubmitSolutionUseCase;
+import dev.oj.platform.security.GiaLapDanhTinh;
 import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SubmissionSseIT extends PostgresIT {
 
     @LocalServerPort int port;
+
+    @Value("${oj.sse.max-per-user}") int tranLuong;
 
     @Autowired SubmitSolutionUseCase submitSolution;
     @Autowired ClaimJudgeJobUseCase claimJudgeJob;
@@ -73,6 +78,28 @@ class SubmissionSseIT extends PostgresIT {
             assertThat(stream.everything())
                     .as("chi tiết đi qua GET /submissions/{id}, nơi có FeedbackPolicy")
                     .doesNotContain("failedTestOrdinal", "compileLog", "isolate");
+        }
+    }
+
+    @Test
+    @DisplayName("★ SEC3 · đề mức NONE: lô tiến độ cuối dừng ở đúng test sai, nên luồng không gửi tiến độ nào")
+    void de_muc_none_khong_gui_tien_do() throws Exception {
+        jdbc.sql("UPDATE problems SET feedback_level = 'NONE' WHERE id = :id")
+                .param("id", PROBLEM_ID).update();
+        long id = submit();
+        try (LuongSse stream = open(id)) {
+            stream.awaitLineContaining("QUEUED");
+            int attempt = claim(id);
+            recordProgress.record(tienDo(id, attempt, 20));
+            recordProgress.record(tienDo(id, attempt, 37));
+            recordResult.record(new JudgeResultDto(id, attempt, Verdict.WA, 0, 100,
+                    37, 37, 99, 4096, null, "OK",
+                    "mac-m1max-host", new BigDecimal("1.000"), Instant.now(), List.of()));
+
+            assertThat(stream.awaitLineContaining("DONE")).contains("\"verdict\":\"WA\"");
+            assertThat(stream.everything())
+                    .as("đếm số sự kiện cũng ra được bài sai ở khối 20 test nào")
+                    .doesNotContain("JUDGING", "\"testsDone\":20", "\"testsDone\":37");
         }
     }
 
@@ -204,13 +231,49 @@ class SubmissionSseIT extends PostgresIT {
                 .doesNotContain("QUEUED", "JUDGING", "verdict");
     }
 
+    @Test
+    @DisplayName("★ một người mở quá trần luồng → 429 có mã; bài chấm xong thì mọi chỗ được trả lại")
+    void tran_luong_moi_nguoi() throws Exception {
+        long nguoi = jdbc.sql("""
+                INSERT INTO users (handle, email, display_name)
+                VALUES ('nhieu-luong', 'nhieu-luong@oj.test', 'Nhiều luồng') RETURNING id
+                """).query(Long.class).single();
+        String token = bearer(nguoi, "nhieu-luong", Role.USER);
+        long id;
+        try (var vai = GiaLapDanhTinh.dongVai(nguoi, "nhieu-luong", Role.USER)) {
+            id = submit();
+        }
+        var cac = new ArrayList<LuongSse>();
+        try {
+            for (int i = 0; i < tranLuong; i++) {
+                cac.add(open(id, token));
+            }
+            var qua = moThang(id, token);
+            assertThat(qua.statusCode()).as("thân: %s", qua.body()).isEqualTo(429);
+            assertThat(qua.body()).contains("\"code\":\"sse.qua_nhieu_luong\"");
+
+            recordResult.record(accepted(id, claim(id)));
+            cac.forEach(LuongSse::awaitClosed);
+
+            int ma = 429;
+            for (int i = 0; i < 40 && ma == 429; i++) {
+                Thread.sleep(50);
+                ma = moThang(id, token).statusCode();
+            }
+            assertThat(ma).as("luồng đã đóng mà không trả chỗ là 10 bài nộp thì hết xem trực tiếp")
+                    .isEqualTo(200);
+        } finally {
+            cac.forEach(LuongSse::close);
+        }
+    }
+
     private HttpResponse<String> moThang(long submissionId, String authorization)
-            throws IOException, InterruptedException {
-        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
+            throws Exception {
+        return HttpClient.newHttpClient().sendAsync(HttpRequest.newBuilder(URI.create(
                         "http://localhost:" + port + "/api/v1/submissions/" + submissionId + "/stream"))
                 .header("Accept", "text/event-stream")
                 .header("Authorization", authorization)
-                .GET().build(), HttpResponse.BodyHandlers.ofString());
+                .GET().build(), HttpResponse.BodyHandlers.ofString()).get(20, TimeUnit.SECONDS);
     }
 
     private static String maLoi(String than) {
@@ -220,8 +283,12 @@ class SubmissionSseIT extends PostgresIT {
     }
 
     private LuongSse open(long submissionId) throws Exception {
+        return open(submissionId, bearerDev());
+    }
+
+    private LuongSse open(long submissionId, String bearer) throws Exception {
         return new LuongSse(URI.create(
                 "http://localhost:" + port + "/api/v1/submissions/" + submissionId + "/stream"),
-                bearerDev());
+                bearer);
     }
 }

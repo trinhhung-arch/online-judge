@@ -48,7 +48,8 @@ public class GetSubmissionUseCase {
                 detail.compileLog(),
                 anTinHieu ? null : detail.isolateStatus(),
                 detail.timeLimitMs(),
-                detail.memoryLimitKb());
+                detail.memoryLimitKb(),
+                policy.revealsProgress());
     }
 
     public record VisibleSubmission(
@@ -57,7 +58,8 @@ public class GetSubmissionUseCase {
             String compileLog,
             String isolateStatus,
             int timeLimitMs,
-            int memoryLimitKb) {
+            int memoryLimitKb,
+            boolean progressVisible) {
     }
 
 }

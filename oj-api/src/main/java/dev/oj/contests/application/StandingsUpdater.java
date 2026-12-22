@@ -93,7 +93,9 @@ public class StandingsUpdater {
         if (!contest.revealAfterEnd() || contest.freezeAt() == null || contest.daCongBo()) {
             return;
         }
-        contests.congBo(contest.id(), bayGio);
+        if (!contests.congBo(contest.id(), bayGio)) {
+            return;
+        }
         publisher.bangDaDoi(contest.id());
         auditLog.ghi("CONTEST_STANDINGS_REVEALED", "contest", contest.id(),
                 Map.of("slug", contest.slug(), "tuDong", true));

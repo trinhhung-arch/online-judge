@@ -63,7 +63,7 @@ oj:
 
       cache:
         dir: ${OJ_WORKER_CACHE_DIR:/var/tmp/oj-worker}
-        max-entries: 512
+        max-size: 2GB
 
       benchmark:
         interval: 15m

@@ -3,6 +3,7 @@ package dev.oj.it;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import dev.oj.identity.domain.Totp;
 import dev.oj.platform.config.AppProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -72,6 +73,38 @@ class SessionLifecycleHttpIT extends HttpIT {
 
             assertThat(login("dev", "mat-khau-hoan-toan-moi").getStatusCode())
                     .isEqualTo(HttpStatus.OK);
+        }
+
+        @Test
+        @DisplayName("★ FR-AUTH-10 · bật xác thực hai lớp thu hồi MỌI phiên có từ trước — chúng chưa qua bước mã")
+        void bat_hai_lop_thu_hoi_het() {
+            var phien = login("dev", MAT_KHAU_DEV).getBody();
+            String token = "Bearer " + phien.get("accessToken");
+
+            String biMat = (String) goi(http.post().uri("/api/v1/me/2fa/bat-dau")
+                    .header("Authorization", token)
+                    .body(Map.of("password", MAT_KHAU_DEV))).getBody().get("secretBase32");
+            var bat = goi(http.post().uri("/api/v1/me/2fa/xac-nhan")
+                    .header("Authorization", token)
+                    .body(Map.of("ma", maTotp(biMat))));
+            assertThat(bat.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            assertThat(lamMoi((String) phien.get("refreshToken")).getStatusCode())
+                    .isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(login("dev", MAT_KHAU_DEV).getBody()).containsEntry("code", "identity.can_totp");
+            assertThat(jdbc.sql("""
+                    SELECT detail ->> 'soPhienDaThuHoi' FROM audit_log WHERE action = 'TWO_FACTOR_ENABLED'
+                    """).query(String.class).single()).isEqualTo("1");
+        }
+
+        private static String maTotp(String biMat) {
+            long giay = java.time.Instant.now().getEpochSecond();
+            for (int i = 0; ; i++) {
+                String ma = "%06d".formatted(i);
+                if (Totp.kiem(biMat, ma, giay) != null && Totp.kiem(biMat, ma, giay + Totp.BUOC_GIAY) != null) {
+                    return ma;
+                }
+            }
         }
 
         @Test
