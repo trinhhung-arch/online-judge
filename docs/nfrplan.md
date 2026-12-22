@@ -468,7 +468,7 @@ Chi phí: 15 phút/file. Lợi ích: tháng sau không ai lôi ra bàn lại, v�
 | Logging | JSON có cấu trúc + `traceId` xuyên API → queue → worker → kết quả |
 | Config | Mọi giới hạn là hằng số có tên trong config, không có magic number rải rác |
 | Dependency | Dependabot hàng tuần, gộp update vào 1 PR mỗi thứ Hai |
-| CI | `./mvnw verify` mỗi push, phải xong < 10 phút. Chậm hơn thì người ta bắt đầu bỏ qua |
+| CI | `./mvnw verify` mỗi lần đẩy lên PR và mỗi lần merge vào `main`, phải xong < 10 phút. Chậm hơn thì người ta bắt đầu bỏ qua |
 | **Mở rộng không sửa core** | Thêm ngôn ngữ = 1 dòng bảng `languages`. Thêm thể thức contest = 1 file *(đã có)*. Thêm checker = 1 class |
 
 ---
