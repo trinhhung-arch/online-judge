@@ -154,7 +154,7 @@ class GetStandingsUseCaseTest {
         @Override public List<Contest> canCapNhat(Instant t) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant bayGio) { throw chuaCan(); }
-        @Override public void congBo(long contestId, Instant luc) { throw chuaCan(); }
+        @Override public boolean congBo(long contestId, Instant luc) { throw chuaCan(); }
     }
 
     private static final class StandingsGia implements StandingsReader {

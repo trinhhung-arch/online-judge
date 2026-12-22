@@ -28,7 +28,7 @@ public interface ContestRepository {
 
     List<Contest> canDongBang(Instant bayGio);
 
-    void congBo(long contestId, Instant luc);
+    boolean congBo(long contestId, Instant luc);
 
     record ContestMoi(String slug, String title, String format,
                       Instant startsAt, Instant endsAt, Instant freezeAt,
