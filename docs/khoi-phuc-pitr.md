@@ -184,35 +184,46 @@ Volume `$CU` thì giữ vài ngày rồi hãy xoá.
 
 ---
 
-## Kho WAL kẹt sau khi máy sập
+## Kho WAL kẹt
 
 **Dấu hiệu:** `kiem-wal.sh` báo `ĐANG HỎNG NGAY LÚC NÀY` dù `/wal-archive` vẫn ghi được, và
-`docker logs oj-postgres` lặp lại `archive command failed with exit code 1`.
+`docker logs oj-postgres` lặp lại `archive command failed with exit code 1`. Mọi segment sau xếp hàng
+chờ: **WAL thôi vào kho, và `pg_wal` phình tới khi đầy đĩa**.
 
-**Vì sao:** `archive_command` trong `docker-compose.yml` mở đầu bằng `test ! -f`. Postgres chép xong một
-segment rồi mới ghi nhận là đã chép. Sập đúng giữa hai việc ấy thì lúc bật lại nó chép lần nữa,
-`test ! -f` thấy tệp đã có nên báo hỏng, và cứ thế mãi. Mọi segment sau xếp hàng chờ: **WAL thôi vào
-kho, và `pg_wal` phình tới khi đầy đĩa**. Mất điện dễ gặp hơn chỉ sập tiến trình, vì Postgres cố ý
-không fsync bước ghi nhận
+**Vì sao:** Postgres chép xong một segment rồi mới ghi nhận là đã chép. Sập đúng giữa hai việc ấy thì
+lúc bật lại nó chép lần nữa. `archive_command` cũ (trước 2026-12-22) mở đầu bằng `test ! -f`: thấy tệp
+đã có là báo hỏng, và cứ thế mãi. Mất điện dễ gặp hơn chỉ sập tiến trình, vì Postgres cố ý không fsync
+bước ghi nhận
 ([tài liệu](https://www.postgresql.org/docs/16/continuous-archiving.html#BACKUP-ARCHIVING-WAL),
 [mã nguồn](https://github.com/postgres/postgres/blob/REL_16_STABLE/src/backend/postmaster/pgarch.c)).
 
-**Gỡ ngay:** lệnh dưới lấy segment đang kẹt, so bản trong kho với bản của Postgres, giống hệt thì đổi
-tên bản trong kho thành `.gz.trung`. Postgres tự chép lại trong vòng 1 phút.
+Lệnh hiện tại trong `docker-compose.yml` so nội dung: giống hệt thì coi như xong, khác thì báo hỏng và
+không ghi đè. `LuuWalIT` canh hành vi này.
+
+**Container đang chạy lệnh nào?** In ra `test ! -f` là lệnh cũ. Kéo mã mới về thôi chưa đủ, phải dựng
+lại container.
+
+```bash
+docker exec oj-postgres psql -U ojuser -d ojdb_prod -tAc "SHOW archive_command"
+```
+
+**Đổi sang lệnh mới:** làm ngoài giờ thi, vì Postgres vắng mặt vài giây. Kho đang kẹt thì tự thông.
+
+```bash
+docker compose up -d --wait postgres
+./scripts/kiem-wal.sh
+```
+
+**Đang thi mà kho kẹt vì lệnh cũ:** lệnh dưới thông kho mà không phải dừng gì. Nó so bản trong kho với
+bản của Postgres, giống hệt thì đổi tên bản trong kho thành `.gz.trung`. Postgres tự chép lại trong vòng
+1 phút.
 
 ```bash
 docker exec -u postgres oj-postgres sh -c 'cd "$PGDATA/pg_wal" && f=$(ls archive_status | sed -n "s/\.ready$//p" | head -1) && gunzip -c "/wal-archive/$f.gz" | cmp - "$f" && mv "/wal-archive/$f.gz" "/wal-archive/$f.gz.trung" && echo "da go $f"'
 ```
 
-`cmp` báo khác nhau thì lệnh dừng và không đổi gì: hai cụm Postgres đang ghi chung một kho, hoặc bản
-trong kho bị cụt. Cần người xem trước khi làm tiếp.
-
-**Sửa hẳn (chưa áp dụng, cần chủ dự án duyệt vì đổi `docker-compose.yml`):** tệp đã có thì so nội dung
-thay vì báo hỏng.
-
-```yaml
-- archive_command=if [ -f /wal-archive/%f.gz ]; then gunzip -c /wal-archive/%f.gz | cmp -s - %p; else gzip -c %p > /wal-archive/%f.gz.tmp && sync /wal-archive/%f.gz.tmp && mv /wal-archive/%f.gz.tmp /wal-archive/%f.gz; fi
-```
+**Đã là lệnh mới mà vẫn kẹt**, hoặc `cmp` ở lệnh trên báo khác nhau: hai cụm Postgres đang ghi chung một
+kho, hoặc bản trong kho bị cụt. Cần người xem trước khi làm tiếp.
 
 ---
 
@@ -235,9 +246,10 @@ lệnh ở trên được chạy nguyên văn, chỉ đổi tên container, tr�
   segment kế tiếp nằm trong kho là 60,6 giây, nên ca xấu nhất có thể quá một phút khoảng nửa giây.
 - **RTO (≤ 30 phút): dư nhiều.** Phát lại 242 segment gần như trống mất 37 giây, suy ra khoảng 4 phút
   cho trọn một ngày WAL. Ngày có kỳ thi sẽ lâu hơn.
-- **Kho WAL kẹt: có thật.** Giết Postgres ngay sau lúc chép xong một segment: bật lại thì 0 segment vào
-  kho, 9 lần báo hỏng. Lệnh "Gỡ ngay" thông kho sau 58 giây. Với lệnh ở mục "Sửa hẳn", cùng cú sập ấy
-  không kẹt, và tệp có sẵn mà khác nội dung vẫn không bị ghi đè.
+- **Kho WAL kẹt: có thật với lệnh cũ.** Giết Postgres ngay sau lúc chép xong một segment: bật lại thì 0
+  segment vào kho, 9 lần báo hỏng. Lệnh thông kho không dừng máy mất 58 giây.
+- **Lệnh mới qua đúng cú sập ấy mà không kẹt.** Tệp có sẵn mà khác nội dung hoặc bị cụt vẫn không bị ghi
+  đè. Đổi lệnh lúc kho đang kẹt: Postgres vắng mặt 2 giây, kho tự thông, không mất dòng nào.
 
 **Chưa diễn tập được ở đây:** hai lệnh `khoi-dong-api.sh` (cần launchd), OrbStack, chip arm64, zsh. Cần
 một lượt "Diễn tập" (bước 2 → 3 → 4 → 7) trên chính máy Mac; lượt ấy không đụng dữ liệu thật.
