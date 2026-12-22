@@ -1,5 +1,6 @@
 package dev.oj.it;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -85,8 +86,15 @@ final class ResetGiuaCacTest {
     }
 
     private static void rateLimit(StringRedisTemplate redis) {
-        xoaTheoMau(redis, "oj:ratelimit:*");
-        xoaTheoMau(redis, "oj:standings:*");
+        DiemHenSql.cho(() -> {
+            try {
+                xoaTheoMau(redis, "oj:ratelimit:*");
+                xoaTheoMau(redis, "oj:standings:*");
+                return true;
+            } catch (DataAccessException redisChuaKipTraLoi) {
+                return false;
+            }
+        });
     }
 
     private static void xoaTheoMau(StringRedisTemplate redis, String mau) {

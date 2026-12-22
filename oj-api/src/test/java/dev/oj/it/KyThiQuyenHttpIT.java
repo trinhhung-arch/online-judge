@@ -3,6 +3,7 @@ package dev.oj.it;
 import dev.oj.contests.application.port.ContestAuthoringRepository;
 import dev.oj.contests.application.port.ContestRepository;
 import dev.oj.contests.application.port.StandingsReader;
+import dev.oj.platform.jobs.JobRunner;
 import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ class KyThiQuyenHttpIT extends HttpIT {
     @Autowired ContestRepository contests;
     @Autowired ContestAuthoringRepository soanKyThi;
     @Autowired StandingsReader standings;
+    @Autowired JobRunner jobRunner;
 
     private final Instant bayGio = Instant.now();
 
@@ -90,6 +92,7 @@ class KyThiQuyenHttpIT extends HttpIT {
     }
 
     private String choJobKetThuc(long jobId, String token) throws InterruptedException {
+        batNhipNen(jobRunner);
         long han = System.nanoTime() + CHO_JOB.toNanos();
         String trangThai = null;
         while (System.nanoTime() < han) {
