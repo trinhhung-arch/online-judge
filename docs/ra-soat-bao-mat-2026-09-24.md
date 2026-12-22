@@ -313,7 +313,9 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
   chạy qua launchd (exit 0, 12M, file `600`); `kiem-wal.sh` xanh toàn bộ — R4 = 1 phút.
 - **F9 · 🟡 Xác minh mật khẩu trong phiên không có trần**: `TwoFactorUseCase.tat` và đổi mật khẩu
   kiểm mật khẩu cũ mà không đếm lần sai. Cần một phiên hợp lệ (token đã bị lấy) mới khai thác; trần
-  BCrypt toàn cục (~16/giây) là giới hạn duy nhất. Nên đếm như FR-AUTH-08 — chưa làm.
+  BCrypt toàn cục (~16/giây) là giới hạn duy nhất. Nên đếm như FR-AUTH-08.
+  ✅ **Đã sửa trong mã 2026-12-22**: 10 lần thử / 15 phút / tài khoản (`PasswordChecker`), và **bật** 2FA
+  nay cũng đòi mật khẩu.
 
 ### Việc còn lại cho anh
 
@@ -325,7 +327,7 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
 | A4 | Đăng ký thử một tài khoản (xác nhận hostname Turnstile) |
 | A5 | Dọn jar cũ `~/oj-release`, ảnh `oj-worker:truoc-cve-20260924` |
 | Deploy | ✅ 2026-09-24 12:34 — `oj-api-8e78041` lên sau 5s, V15 áp dụng trong 8ms (schema 14 → 15), profile `prod` qua chốt F-7. Sao lưu ngay trước đó: `ojdb_prod/gio/oj-20260924-1234.dump`. Sau deploy: `kiem-tunnel.sh` 36/36, CSP mới không còn jsdelivr, 67/67 tệp vendor qua Cloudflare khớp SHA-256, Turnstile hiện đúng, worker nối lại sau 5s. Jar lùi: `oj-api-52727b6-20260924.jar` (chạy được trên schema 15 — `MigrationTrenDuLieuCoSanIT.v15_…`) |
-| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · bundle CodeMirror · F9 |
+| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · bundle CodeMirror |
 
 ---
 
@@ -428,6 +430,9 @@ dùng nó. Nhưng đó là một máy đọc được mọi secret mà không ai
 nền cho D(b) thì bỏ mount home.
 
 #### N6 · 🟢 Người lạ tạo được 500 + stack trace theo ý muốn
+
+> ✅ **Đã sửa trong mã 2026-12-22** hai lỗi đầu: mọi lỗi 4xx của Spring giữ đúng mã, ghi một dòng
+> `WARN` không stack trace. **Còn lại:** `GET /error` vẫn 500, `api.log` vẫn chưa xoay vòng.
 
 - `POST /api/v1/auth/login` với `Content-Type: application/xml` → **500** `internal.error`
   (lẽ ra 415).
