@@ -43,11 +43,16 @@ async function taiTrangThai() {
     }
 }
 
-document.getElementById('nut-bat-hai-lop').addEventListener('click', async (ev) => {
-    ev.target.disabled = true;
+document.getElementById('form-hai-lop-bat').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nut = ev.target.querySelector('button[type=submit]');
+    nut.disabled = true;
     bao(o, '');
     try {
-        const banNhap = await goi(DUONG.toi.haiLopBatDau, { method: 'POST' });
+        const banNhap = await goi(DUONG.toi.haiLopBatDau, {
+            method: 'POST',
+            body: { password: document.getElementById('hai-lop-bat-mat-khau').value },
+        });
         document.getElementById('hai-lop-bi-mat').textContent = banNhap.secretBase32;
         veQr(banNhap.otpauthUri);
         hien('dangKy', 'Chưa bật — hãy quét mã rồi nhập mã 6 chữ số để xác nhận.');
@@ -55,7 +60,8 @@ document.getElementById('nut-bat-hai-lop').addEventListener('click', async (ev) 
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không bắt đầu được.', 'loi');
     } finally {
-        ev.target.disabled = false;
+        nut.disabled = false;
+        ev.target.reset();
     }
 });
 

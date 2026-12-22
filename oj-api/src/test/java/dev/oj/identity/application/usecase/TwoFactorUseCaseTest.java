@@ -1,5 +1,6 @@
 package dev.oj.identity.application.usecase;
 
+import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.TotpChecker;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.Totp;
@@ -47,9 +48,14 @@ class TwoFactorUseCaseTest {
                 Clock.fixed(BAY_GIO, ZoneOffset.UTC));
     }
 
+    private PasswordChecker matKhauDung() {
+        return new PasswordChecker(users, hasher, (khoa, cuaSo) -> 1L,
+                dev.oj.platform.config.AppPropertiesGia.macDinh());
+    }
+
     private TwoFactorUseCase useCase() {
-        return new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), users, haiLop,
-                maHoa, hasher, checker(), nhatKy, Clock.fixed(BAY_GIO, ZoneOffset.UTC));
+        return new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), haiLop,
+                maHoa, matKhauDung(), checker(), nhatKy, Clock.fixed(BAY_GIO, ZoneOffset.UTC));
     }
 
     private String maDung() {
@@ -71,7 +77,7 @@ class TwoFactorUseCaseTest {
         @Test
         @DisplayName("★ bước 1 KHÔNG bật gì — quét hụt mã QR không được khoá người dùng ra ngoài")
         void buoc_mot_chua_bat() {
-            var banNhap = useCase().batDau();
+            var banNhap = useCase().batDau(MAT_KHAU);
 
             assertThat(banNhap.secretBase32()).hasSize(32);
             assertThat(banNhap.otpauthUri()).contains("otpauth://totp/");
@@ -83,9 +89,23 @@ class TwoFactorUseCaseTest {
         }
 
         @Test
+        @DisplayName("★ sai hoặc thiếu mật khẩu thì không bắt đầu được — cầm phiên ADMIN chưa bật 2FA "
+                + "rồi tự bật là có quyền quản trị")
+        void thieu_mat_khau_khong_bat_dau_duoc() {
+            var uc = useCase();
+
+            for (String sai : new String[]{"sai-mat-khau", "", null}) {
+                assertThatThrownBy(() -> uc.batDau(sai))
+                        .isInstanceOf(IdentityException.class)
+                        .hasFieldOrPropertyWithValue("code", "identity.sai_mat_khau_cu");
+            }
+            assertThat(haiLop.tim(userId)).as("không để lại bản nháp nào để xác nhận").isEmpty();
+        }
+
+        @Test
         @DisplayName("bước 2 với mã đúng thì bật, và trả đúng 10 mã dự phòng")
         void buoc_hai_bat_va_tra_ma_du_phong() {
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
 
             List<String> duPhong = useCase().xacNhan(maDung());
 
@@ -97,7 +117,7 @@ class TwoFactorUseCaseTest {
         @Test
         @DisplayName("bước 2 với mã sai thì KHÔNG bật")
         void ma_sai_thi_khong_bat() {
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             var uc = useCase();
 
             assertThatThrownBy(() -> uc.xacNhan("000000"))
@@ -109,11 +129,11 @@ class TwoFactorUseCaseTest {
         @Test
         @DisplayName("★ đã bật rồi thì bắt đầu lại phải HỎNG — không âm thầm thay bí mật")
         void da_bat_thi_khong_ghi_de() {
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             useCase().xacNhan(maDung());
             var uc = useCase();
 
-            assertThatThrownBy(uc::batDau)
+            assertThatThrownBy(() -> uc.batDau(MAT_KHAU))
                     .as("ghi đè nghĩa là một request lạ thay được bí mật đang dùng thật "
                             + "và khoá chính chủ ra ngoài")
                     .isInstanceOf(IdentityException.class)
@@ -127,7 +147,7 @@ class TwoFactorUseCaseTest {
 
         @BeforeEach
         void batSan() {
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             useCase().xacNhan(maDung());
         }
 
@@ -159,7 +179,7 @@ class TwoFactorUseCaseTest {
         @DisplayName("★ mã dự phòng dùng được ĐÚNG MỘT LẦN")
         void ma_du_phong_dung_mot_lan() {
             haiLop.xoa(userId);
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             List<String> duPhong = useCase().xacNhan(maDung());
             String mot = duPhong.get(0);
             var c = checker();
@@ -176,7 +196,7 @@ class TwoFactorUseCaseTest {
         @DisplayName("★ mã đúng nhưng request song song đã tiêu nó trước → totp_sai, cả TOTP lẫn dự phòng")
         void request_khac_tieu_ma_truoc_thi_tu_choi() {
             haiLop.xoa(userId);
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             List<String> duPhong = useCase().xacNhan(maDung());
             haiLop.theoUser.computeIfPresent(userId,
                     (id, tf) -> new TwoFactor(id, tf.secretEnc(), true, null));
@@ -196,7 +216,7 @@ class TwoFactorUseCaseTest {
 
         @BeforeEach
         void batSan() {
-            useCase().batDau();
+            useCase().batDau(MAT_KHAU);
             useCase().xacNhan(maDung());
         }
 
@@ -218,8 +238,8 @@ class TwoFactorUseCaseTest {
         @Test
         @DisplayName("đủ mật khẩu và mã thì tắt, và xoá sạch cả mã dự phòng")
         void tat_thanh_cong() {
-            var ucSau = new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), users,
-                    haiLop, maHoa, hasher,
+            var ucSau = new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN),
+                    haiLop, maHoa, matKhauDung(),
                     new TotpChecker(haiLop, maHoa, dev.oj.platform.config.AppPropertiesGia.macDinh(), nhatKy,
                             Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC)),
                     nhatKy, Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC));

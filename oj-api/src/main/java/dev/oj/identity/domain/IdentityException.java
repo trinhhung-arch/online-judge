@@ -163,6 +163,12 @@ public class IdentityException extends DomainException {
                 "Mật khẩu hiện tại không đúng.");
     }
 
+    public static IdentityException thuMatKhauQuaNhieu(long userId, Duration cuaSo) {
+        return new IdentityException(Kind.RATE_LIMITED, "identity.thu_mat_khau_qua_nhieu",
+                "Bạn đã nhập mật khẩu quá nhiều lần. Thử lại sau " + cuaSo.toMinutes() + " phút.",
+                "User " + userId + " chạm oj.auth.password-check-max trong phiên đang mở", cuaSo);
+    }
+
     public static IdentityException khongTheAnDanhChinhMinh() {
         return new IdentityException(Kind.CONFLICT, "identity.tu_an_danh",
                 "Không thể ẩn danh hoá tài khoản đang dùng để thực hiện thao tác này.",

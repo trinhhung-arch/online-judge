@@ -161,6 +161,8 @@ oj:
 
     totp-max-failures: 10
     totp-lockout: 15m
+    password-check-max: 10
+    password-check-window: 15m
 
     turnstile:
       enabled: ${OJ_TURNSTILE_ENABLED:false}

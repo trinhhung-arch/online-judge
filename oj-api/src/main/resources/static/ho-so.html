@@ -93,7 +93,13 @@
             <p id="hai-lop-trang-thai" class="goi-y" role="status" aria-live="polite">Đang tải…</p>
 
             <div id="hai-lop-tat" hidden>
-                <p><button type="button" id="nut-bat-hai-lop">Bật xác thực hai lớp</button></p>
+                <form id="form-hai-lop-bat" novalidate>
+                    <label for="hai-lop-bat-mat-khau">Mật khẩu hiện tại</label>
+                    <input id="hai-lop-bat-mat-khau" name="password" type="password"
+                           autocomplete="current-password" required>
+
+                    <p><button type="submit">Bật xác thực hai lớp</button></p>
+                </form>
             </div>
 
             <div id="hai-lop-dang-ky" hidden>

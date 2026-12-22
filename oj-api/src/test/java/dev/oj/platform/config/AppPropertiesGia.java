@@ -29,6 +29,7 @@ public final class AppPropertiesGia {
                 12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
                 10, Duration.ofHours(1), "t".repeat(32), true,
                 soSuat, cho, Duration.ofSeconds(2), 10, Duration.ofMinutes(15),
+                10, Duration.ofMinutes(15),
                 new TurnstileProperties(false, "", "", List.of(),
                         "https://vi-du.test/siteverify", Duration.ofSeconds(3)),
                 xacMinhEmailMacDinh());
@@ -49,6 +50,7 @@ public final class AppPropertiesGia {
                 a.maxRegistrationsPerIp(), a.registrationWindow(), a.totpKey(),
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
+                a.passwordCheckMax(), a.passwordCheckWindow(),
                 turnstile, a.emailVerification());
         return voi(internalMacDinh(), auth, submissionMacDinh());
     }
@@ -65,6 +67,7 @@ public final class AppPropertiesGia {
                 a.maxRegistrationsPerIp(), a.registrationWindow(), a.totpKey(),
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
+                a.passwordCheckMax(), a.passwordCheckWindow(),
                 a.turnstile(), xacMinh);
         return voi(internalMacDinh(), auth, submissionMacDinh());
     }
@@ -76,6 +79,7 @@ public final class AppPropertiesGia {
                 a.maxRegistrationsPerIp(), a.registrationWindow(), khoa,
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
+                a.passwordCheckMax(), a.passwordCheckWindow(),
                 a.turnstile(), a.emailVerification());
         return voi(internalMacDinh(), auth, submissionMacDinh());
     }
@@ -85,6 +89,7 @@ public final class AppPropertiesGia {
                 12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
                 10, Duration.ofHours(1), "t".repeat(32), true,
                 4, Duration.ofMillis(150), Duration.ofSeconds(2), 10, Duration.ofMinutes(15),
+                10, Duration.ofMinutes(15),
                 new TurnstileProperties(false, "", "", List.of(),
                         "https://vi-du.test/siteverify", Duration.ofSeconds(3)),
                 xacMinhEmailMacDinh());

@@ -27,13 +27,16 @@ class AuthPropertiesTest {
         String totpKey = goc.totpKey();
         int totpMaxFailures = goc.totpMaxFailures();
         Duration totpLockout = goc.totpLockout();
+        int passwordCheckMax = goc.passwordCheckMax();
+        Duration passwordCheckWindow = goc.passwordCheckWindow();
 
         AuthProperties dung() {
             return new AuthProperties(jwtSecret, accessTtl, refreshTtl, bcryptCost,
                     maxLoginFailures, loginWindow, lockout, goc.maxRegistrationsPerIp(),
                     goc.registrationWindow(), totpKey, goc.requireAdminTwoFactor(),
                     goc.bcryptConcurrency(), goc.bcryptWait(), goc.loginMinInterval(),
-                    totpMaxFailures, totpLockout, goc.turnstile(), goc.emailVerification());
+                    totpMaxFailures, totpLockout, passwordCheckMax, passwordCheckWindow,
+                    goc.turnstile(), goc.emailVerification());
         }
     }
 
@@ -91,7 +94,7 @@ class AuthPropertiesTest {
     }
 
     @Test
-    @DisplayName("★ CH-03 · các con số đã chốt (BCrypt 12 · 5 lần / 60 s / khoá 15 phút · 2FA 10 / 15 phút) lệch → không khởi động")
+    @DisplayName("★ CH-03 · các con số đã chốt (BCrypt 12 · 5 lần / 60 s / khoá 15 phút · 2FA 10 / 15 phút · thử mật khẩu 10 / 15 phút) lệch → không khởi động")
     void so_da_chot_lech_thi_khong_khoi_dong() {
         for (Consumer<Ban> sua : List.<Consumer<Ban>>of(
                 ban -> ban.bcryptCost = 11, ban -> ban.bcryptCost = 13)) {
@@ -110,6 +113,12 @@ class AuthPropertiesTest {
                 ban -> ban.totpMaxFailures = 9, ban -> ban.totpMaxFailures = 11,
                 ban -> ban.totpLockout = Duration.ofMinutes(14))) {
             khongKhoiDong(sua, "hai lớp");
+        }
+        for (Consumer<Ban> sua : List.<Consumer<Ban>>of(
+                ban -> ban.passwordCheckMax = 9, ban -> ban.passwordCheckMax = 11,
+                ban -> ban.passwordCheckWindow = Duration.ofMinutes(14),
+                ban -> ban.passwordCheckWindow = null)) {
+            khongKhoiDong(sua, "thử mật khẩu");
         }
     }
 
