@@ -11,6 +11,7 @@ const mauHandle = new RegExp(oHandle.pattern);
 
 const LY_DO = {
     'doi-mat-khau': ['Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.', 'on'],
+    'bat-hai-lop': ['Đã bật xác thực hai lớp. Đăng nhập lại bằng mật khẩu và mã mới trong ứng dụng.', 'on'],
 };
 const viSao = LY_DO[thamSo('vi-sao')];
 if (viSao) bao(o, viSao[0], viSao[1]);

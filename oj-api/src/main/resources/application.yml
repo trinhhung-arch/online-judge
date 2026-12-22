@@ -89,6 +89,11 @@ management:
 logging:
   level:
     org.springframework.security: DEBUG
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 90
+      total-size-cap: 1GB
 
 oj:
   submission:

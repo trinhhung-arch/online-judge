@@ -230,8 +230,12 @@ là chính container. Script **xoá container cũ, kể cả bài đang chấm d
 120 giây) — đừng deploy worker trong giờ thi. Đổi `oj-contract` thì API và worker phải lên cùng lúc.
 
 **Kiểm sau deploy:** `./scripts/kiem-tunnel.sh <tên-miền>` (36 phép kiểm biên công khai) · log API
-`~/oj-release/api.log` · log worker `docker logs -f oj-worker` · log tunnel
+`~/oj-release/nhat-ky/api.log` · log worker `docker logs -f oj-worker` · log tunnel
 `~/Library/Logs/cloudflared-oj.log`.
+
+Log API xoay vòng mỗi ngày hoặc mỗi 50MB, bản cũ nén `.gz`, giữ tối đa 90 ngày và 1GB
+(`logging.logback.rollingpolicy` trong `application.yml`). `~/oj-release/api.log` chỉ còn dòng
+khởi động và lỗi của chính JVM — `doi-jar` đợi dòng `Started` ở đó.
 
 **Khôi phục DB** — [`scripts/khoi-phuc-db.sh`](../scripts/khoi-phuc-db.sh): mặc định là **diễn tập**
 (restore vào DB tạm, đối chiếu số dòng, xoá). Trên host luôn đặt `OJ_DB_NAME=ojdb_prod` — mặc
