@@ -1,6 +1,7 @@
 package dev.oj.platform.error;
 
 import dev.oj.platform.trace.TraceIdFilter;
+import dev.oj.platform.web.GioiHanThanRequestFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -9,12 +10,15 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
@@ -89,7 +93,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MissingServletRequestParameterException.class,
             org.springframework.web.multipart.support.MissingServletRequestPartException.class,
-            MethodArgumentTypeMismatchException.class})
+            MethodArgumentTypeMismatchException.class, MultipartException.class})
     public ResponseEntity<ApiError> handleBadParam(Exception e) {
         log.warn("Tham số không hợp lệ: {}", e.getMessage());
         return json(HttpStatus.BAD_REQUEST, ApiError.of(
@@ -99,16 +103,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) {
         for (Throwable c = e; c != null && c.getCause() != c; c = c.getCause()) {
-            if (c instanceof dev.oj.platform.web.GioiHanThanRequestFilter.ThanQuaLon quaLon) {
+            if (c instanceof GioiHanThanRequestFilter.ThanQuaLon quaLon) {
                 log.warn("[{}] 413 — thân request không khai độ dài, vượt {} byte",
-                        dev.oj.platform.web.GioiHanThanRequestFilter.MA_LOI, quaLon.tran());
+                        GioiHanThanRequestFilter.MA_LOI, quaLon.tran());
                 return json(HttpStatus.CONTENT_TOO_LARGE,
-                        dev.oj.platform.web.GioiHanThanRequestFilter.loi(quaLon.tran()));
+                        GioiHanThanRequestFilter.loi(quaLon.tran()));
             }
         }
         log.warn("Không đọc được thân request: {}", MoTaLoiAnToan.cua(e));
         return json(HttpStatus.BAD_REQUEST, ApiError.of(
                 "request.malformed", "Nội dung gửi lên không đọc được.", TraceIdFilter.current()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTepQuaLon(MaxUploadSizeExceededException e) {
+        log.warn("[{}] 413 — tệp tải lên vượt trần", GioiHanThanRequestFilter.MA_LOI);
+        return json(HttpStatus.CONTENT_TOO_LARGE, ApiError.of(
+                GioiHanThanRequestFilter.MA_LOI, "Tệp gửi lên quá lớn.", TraceIdFilter.current()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -125,6 +136,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception e) {
         String traceId = TraceIdFilter.current();
+        if (e instanceof ErrorResponse loiGoi && loiGoi.getStatusCode().is4xxClientError()) {
+            log.warn("[request.rejected] {} — {}", loiGoi.getStatusCode().value(), e.getMessage());
+            return ResponseEntity.status(loiGoi.getStatusCode())
+                    .headers(loiGoi.getHeaders())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(ApiError.of("request.rejected", "Yêu cầu không hợp lệ.", traceId));
+        }
         log.error("Lỗi ngoài dự kiến [traceId={}]", traceId, e);
         return json(HttpStatus.INTERNAL_SERVER_ERROR, ApiError.of(
                 "internal.error", GENERIC_MESSAGE, traceId));

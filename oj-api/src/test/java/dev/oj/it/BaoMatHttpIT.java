@@ -1,5 +1,6 @@
 package dev.oj.it;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.ConsoleAppender;
@@ -170,6 +171,23 @@ class BaoMatHttpIT extends HttpIT {
         assertThat(res.statusCode()).as("thân: %s", res.body()).isEqualTo(404);
         assertThat(res.body()).as("404 của use-case, không phải của bộ lọc hay của Spring")
                 .contains("\"code\":\"problem.");
+    }
+
+    @Test
+    @DisplayName("★ yêu cầu sai của người gọi trả đúng 4xx và một dòng WARN — không 500, không vết stack ở mức ERROR")
+    void yeu_cau_sai_tra_dung_4xx() throws Exception {
+        var trong = HttpRequest.BodyPublishers.ofString("<a/>");
+
+        assertThat(gui("/api/v1/auth/login", null, "application/xml", trong).statusCode())
+                .isEqualTo(415);
+        assertThat(gui("/api/v1/status", null, "application/json", trong).statusCode())
+                .isEqualTo(405);
+        assertThat(gui("/index.html", null, "application/json", trong).statusCode())
+                .isEqualTo(405);
+        assertThat(gui("/api/v1/problems/1/testdata", bearer(SETTER_ID, "setter", Role.SETTER),
+                "multipart/form-data", trong).statusCode()).as("thiếu boundary").isEqualTo(400);
+        assertThat(nghe.list).filteredOn(e -> e.getLoggerName().endsWith("GlobalExceptionHandler"))
+                .hasSize(4).allMatch(e -> e.getLevel() == Level.WARN && e.getThrowableProxy() == null);
     }
 
     private HttpResponse<String> gui(HttpRequest.BodyPublisher noiDung) throws Exception {
