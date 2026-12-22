@@ -190,7 +190,8 @@ nào ra internet; mọi dịch vụ nghe `127.0.0.1`. Gập máy thì site đón
 | **oj-worker** | container `oj-worker`, ảnh `oj-worker:arm64` | Docker, `restart: unless-stopped` — [`scripts/trien-khai-mac.sh`](../scripts/trien-khai-mac.sh) |
 | Postgres · Redis · RabbitMQ · MinIO | `docker compose` | Docker, `restart: unless-stopped` |
 | cloudflared | tiến trình | launchd `dev.oj.cloudflared` — [`infra/launchd/`](../infra/launchd/) |
-| Sao lưu | `pg_dump` 15 phút · base backup 03:15 · WAL | launchd `dev.oj.sao-luu`, `dev.oj.sao-luu-goc` |
+| Sao lưu | `pg_dump` 15 phút · base backup 03:15 · WAL · testdata 03:45 | launchd `dev.oj.sao-luu`, `dev.oj.sao-luu-goc`, `dev.oj.sao-luu-testdata` |
+| Canh sao lưu | bốn phép kiểm mỗi 5 phút, gửi nhịp tới healthchecks.io | launchd `dev.oj.canh-sao-luu` |
 
 **Khởi động lại máy:** đăng nhập là đủ — mọi thứ ở bảng trên tự lên; API thử lại mỗi 30 giây
 cho tới khi Postgres sẵn sàng. Kiểm: `curl -s http://127.0.0.1:8080/api/v1/status` có
@@ -235,7 +236,55 @@ là chính container. Script **xoá container cũ, kể cả bài đang chấm d
 
 **Khôi phục DB** — [`scripts/khoi-phuc-db.sh`](../scripts/khoi-phuc-db.sh): mặc định là **diễn tập**
 (restore vào DB tạm, đối chiếu số dòng, xoá). Trên host luôn đặt `OJ_DB_NAME=ojdb_prod` — mặc
-định của script là `ojdb` (DB dev), kể cả với `--that`. Quy trình PITR nằm ở đầu chính file ấy.
+định của script là `ojdb` (DB dev), kể cả với `--that`. Script thoát khác 0 nghĩa
+là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác.
+
+**Khôi phục về đúng một thời điểm (PITR)** — [`khoi-phuc-pitr.md`](khoi-phuc-pitr.md): khi có người xoá
+hoặc sửa nhầm dữ liệu, hoặc mất cả volume. Mất tối đa khoảng 1 phút, thay vì 15 phút của bản `pg_dump`.
+
+**Sao lưu testdata** — [`scripts/sao-luu-testdata.sh`](../scripts/sao-luu-testdata.sh) chép mọi tệp test
+trên MinIO về `~/oj-backup/testdata` rồi đối chiếu mã băm từng tệp. `--kiem` báo lần đạt gần nhất,
+`--khoi-phuc` đưa bản sao trở lại MinIO (chỉ thêm và sửa tệp hỏng, không xoá gì). Cài job mỗi đêm
+03:45, làm một lần từ gốc repo:
+
+```bash
+mkdir -p ~/oj-backup/bin && cp scripts/sao-luu-testdata.sh ~/oj-backup/bin/
+sed "s|@HOME@|$HOME|g" infra/launchd/dev.oj.sao-luu-testdata.plist > ~/Library/LaunchAgents/dev.oj.sao-luu-testdata.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oj.sao-luu-testdata.plist
+launchctl kickstart gui/$(id -u)/dev.oj.sao-luu-testdata     # chạy ngay lần đầu
+~/oj-backup/bin/sao-luu-testdata.sh --kiem                   # vài phút sau: phải ra "Trong ngưỡng"
+```
+
+**Canh sao lưu** — [`scripts/canh-sao-luu.sh`](../scripts/canh-sao-luu.sh) chạy 5 phút một lần, gọi bốn
+phép kiểm: WAL vào kho, `pg_dump`, base backup, testdata. Cả bốn đạt thì nó gọi một URL của
+[healthchecks.io](https://healthchecks.io). Có phép hỏng, job chết hay máy tắt thì nhịp ngừng, và
+khoảng 20 phút sau healthchecks.io gửi thư. Cố ý gập máy lâu hơn thế cũng có thư; không muốn thì bấm
+**Pause** trên trang ngay trước khi gập, nhịp đầu tiên lúc mở máy tự bật lại.
+
+Nhận thư thì đọc `~/oj-backup/canh-sao-luu.log`: nó ghi phép nào hỏng và vì sao. Log không có dòng mới
+nghĩa là job không chạy, hoặc đang treo vì Docker không trả lời.
+
+Cài một lần, sau khi job testdata ở trên đã chạy xong lượt đầu:
+
+1. Trên healthchecks.io, tạo tài khoản rồi thêm một check: **Period** 5 phút, **Grace Time** 15 phút.
+   Chép ping URL của check ấy.
+2. Trên máy Mac, thêm vào `.env` dòng `OJ_BACKUP_PING_URL=<ping URL>`. Giữ kín URL này: ai có nó thì gửi
+   được nhịp giả.
+3. Từ gốc repo:
+
+```bash
+mkdir -p ~/oj-backup/bin
+cp scripts/{canh-sao-luu,kiem-wal,sao-luu-db,sao-luu-goc,sao-luu-testdata}.sh ~/oj-backup/bin/
+( . ./.env && sed -e "s|@HOME@|$HOME|g" -e "s|@OJ_BACKUP_PING_URL@|$OJ_BACKUP_PING_URL|g" infra/launchd/dev.oj.canh-sao-luu.plist > ~/Library/LaunchAgents/dev.oj.canh-sao-luu.plist )
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oj.canh-sao-luu.plist
+```
+
+4. Hai phút sau, `tail ~/oj-backup/canh-sao-luu.log` phải có dòng "đã gửi nhịp", và check trên trang phải
+   chuyển xanh.
+5. Thử báo động một lần: chạy `launchctl bootout gui/$(id -u)/dev.oj.canh-sao-luu`, đợi khoảng 20 phút
+   phải có thư, rồi chạy lại lệnh `launchctl bootstrap` ở bước 3.
+
+Đổi URL thì sửa `.env`, `bootout` như bước 5, rồi làm lại bước 3.
 
 ## Trạng thái
 
