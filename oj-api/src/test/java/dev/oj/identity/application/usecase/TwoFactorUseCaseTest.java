@@ -31,6 +31,7 @@ class TwoFactorUseCaseTest {
     private IdentityFakes.NhatKyGia nhatKy;
     private IdentityFakes.HaiLopGia haiLop;
     private IdentityFakes.MaHoaGia maHoa;
+    private IdentityFakes.TokensGia tokens;
     private long userId;
 
     @BeforeEach
@@ -40,6 +41,7 @@ class TwoFactorUseCaseTest {
         nhatKy = new IdentityFakes.NhatKyGia();
         haiLop = new IdentityFakes.HaiLopGia();
         maHoa = new IdentityFakes.MaHoaGia();
+        tokens = new IdentityFakes.TokensGia();
         userId = users.taoMoi("quan-tri", "qt@oj.test", "Quản trị", hasher.bam(MAT_KHAU));
     }
 
@@ -55,7 +57,8 @@ class TwoFactorUseCaseTest {
 
     private TwoFactorUseCase useCase() {
         return new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), haiLop,
-                maHoa, matKhauDung(), checker(), nhatKy, Clock.fixed(BAY_GIO, ZoneOffset.UTC));
+                maHoa, matKhauDung(), checker(), tokens, nhatKy,
+                Clock.fixed(BAY_GIO, ZoneOffset.UTC));
     }
 
     private String maDung() {
@@ -112,6 +115,22 @@ class TwoFactorUseCaseTest {
             assertThat(duPhong).hasSize(10).allMatch(m -> m.matches("[A-Z2-7]{10}"));
             assertThat(checker().dangBat(userId)).isTrue();
             assertThat(haiLop.maDuPhongChuaDung(userId)).hasSize(10);
+        }
+
+        @Test
+        @DisplayName("★ bật xong thì mọi phiên có từ trước bị thu hồi — chúng chưa từng qua bước mã; "
+                + "nhập sai mã thì không phiên nào mất")
+        void bat_thi_thu_hoi_phien_cu() {
+            long mayTinh = tokens.luu(userId, "bam-1", BAY_GIO, BAY_GIO.plusSeconds(60), null, null);
+            long dienThoai = tokens.luu(userId, "bam-2", BAY_GIO, BAY_GIO.plusSeconds(60), null, null);
+            tokens.luu(userId + 1, "bam-nguoi-khac", BAY_GIO, BAY_GIO.plusSeconds(60), null, null);
+            useCase().batDau(MAT_KHAU);
+
+            assertThatThrownBy(() -> useCase().xacNhan("000000")).isInstanceOf(IdentityException.class);
+            assertThat(tokens.lyDoThuHoi).isEmpty();
+
+            useCase().xacNhan(maDung());
+            assertThat(tokens.lyDoThuHoi).containsOnlyKeys(mayTinh, dienThoai);
         }
 
         @Test
@@ -242,7 +261,7 @@ class TwoFactorUseCaseTest {
                     haiLop, maHoa, matKhauDung(),
                     new TotpChecker(haiLop, maHoa, dev.oj.platform.config.AppPropertiesGia.macDinh(), nhatKy,
                             Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC)),
-                    nhatKy, Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC));
+                    tokens, nhatKy, Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC));
 
             String biMat = maHoa.giaiMa(haiLop.tim(userId).orElseThrow().secretEnc());
             long giay = BAY_GIO.plusSeconds(60).getEpochSecond();

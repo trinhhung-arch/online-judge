@@ -62,7 +62,8 @@ class ThuMatKhauTrongPhienTest {
         haiLop.bat(nan, 1L);
         var nguoiGoi = IdentityFakes.nguoiGoi(nan, Role.USER);
         var haiLopUc = new TwoFactorUseCase(nguoiGoi, haiLop, maHoa, checker,
-                new TotpChecker(haiLop, maHoa, props, nhatKy, DONG_HO), nhatKy, DONG_HO);
+                new TotpChecker(haiLop, maHoa, props, nhatKy, DONG_HO),
+                new IdentityFakes.TokensGia(), nhatKy, DONG_HO);
         var doiMatKhau = new ChangePasswordUseCase(nguoiGoi, users, hasher, checker,
                 new IdentityFakes.TokensGia(), nhatKy);
 

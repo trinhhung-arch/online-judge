@@ -2,6 +2,7 @@ package dev.oj.identity.application.usecase;
 
 import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.TotpChecker;
+import dev.oj.identity.application.port.RefreshTokenRepository;
 import dev.oj.identity.application.port.SecretCipher;
 import dev.oj.identity.application.port.TwoFactorRepository;
 import dev.oj.identity.domain.IdentityException;
@@ -28,18 +29,21 @@ public class TwoFactorUseCase {
     private final SecretCipher cipher;
     private final PasswordChecker matKhauDung;
     private final TotpChecker checker;
+    private final RefreshTokenRepository refreshTokens;
     private final AuditLog auditLog;
     private final java.time.Clock clock;
     private final String issuer;
 
     public TwoFactorUseCase(CurrentUserProvider currentUser, TwoFactorRepository repository,
                             SecretCipher cipher, PasswordChecker matKhauDung, TotpChecker checker,
-                            AuditLog auditLog, java.time.Clock clock) {
+                            RefreshTokenRepository refreshTokens, AuditLog auditLog,
+                            java.time.Clock clock) {
         this.currentUser = currentUser;
         this.repository = repository;
         this.cipher = cipher;
         this.matKhauDung = matKhauDung;
         this.checker = checker;
+        this.refreshTokens = refreshTokens;
         this.auditLog = auditLog;
         this.clock = clock;
         this.issuer = "Online Judge";
@@ -73,11 +77,13 @@ public class TwoFactorUseCase {
             throw IdentityException.totpSai();
         }
         repository.bat(nguoi.id(), buoc);
+        int daThuHoi = refreshTokens.thuHoiTatCa(nguoi.id(), "bật xác thực hai lớp (FR-AUTH-10)");
 
         List<String> maDuPhong = sinhMaDuPhong();
         repository.thayMaDuPhong(nguoi.id(),
                 maDuPhong.stream().map(MaDuPhong::bam).toList());
-        auditLog.ghi("TWO_FACTOR_ENABLED", "user", nguoi.id(), Map.of());
+        auditLog.ghi("TWO_FACTOR_ENABLED", "user", nguoi.id(),
+                Map.of("soPhienDaThuHoi", daThuHoi));
         return maDuPhong;
     }
 

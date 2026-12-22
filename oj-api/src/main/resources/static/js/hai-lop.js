@@ -1,4 +1,4 @@
-import { goi, LoiApi } from './api.js';
+import { goi, LoiApi, xoaPhien } from './api.js';
 import { chu, bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 
@@ -75,13 +75,14 @@ document.getElementById('form-hai-lop-xac-nhan').addEventListener('submit', asyn
             method: 'POST',
             body: { ma: document.getElementById('hai-lop-ma').value.trim() },
         });
+        xoaPhien();
         const ds = document.getElementById('hai-lop-danh-sach-ma');
         ds.replaceChildren(...kq.maDuPhong.map((m) => {
             const li = document.createElement('li');
             li.appendChild(chu('code', m));
             return li;
         }));
-        hien('maDuPhong', 'Đã BẬT. Hãy lưu mã dự phòng trước khi rời trang.');
+        hien('maDuPhong', 'Đã BẬT. Hãy lưu mã dự phòng, rồi đăng nhập lại.');
         document.getElementById('hai-lop-bi-mat').textContent = '';
         document.getElementById('hai-lop-qr').removeAttribute('src');
     } catch (e) {
@@ -93,8 +94,7 @@ document.getElementById('form-hai-lop-xac-nhan').addEventListener('submit', asyn
 });
 
 document.getElementById('nut-da-luu-ma').addEventListener('click', () => {
-    document.getElementById('hai-lop-danh-sach-ma').replaceChildren();
-    hien('bat', 'Đang BẬT. Mỗi lần đăng nhập sẽ cần mã từ ứng dụng xác thực.');
+    location.href = '/login.html?vi-sao=bat-hai-lop';
 });
 
 document.getElementById('form-hai-lop-tat').addEventListener('submit', async (ev) => {
