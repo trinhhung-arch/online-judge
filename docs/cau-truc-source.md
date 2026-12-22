@@ -45,12 +45,12 @@ online-judge/
 │   ├── postgres/init/01-roles.sql  ← tạo oj_app / oj_migrator (quyết định D)
 │   ├── isolate/Dockerfile          ← worker + isolate, build được cả amd64 lẫn arm64
 │   ├── cloudflared/config.yml      ← chỉ publish /api/v1/**, chặn /internal/judge/*
-│   └── launchd/*.plist             ← API, tunnel, ba job sao lưu: DB 15 phút (R4), base backup, testdata
+│   └── launchd/*.plist             ← API, tunnel, ba job sao lưu: DB 15 phút (R4), base backup, testdata; job canh chúng
 │
-├── scripts/                        ← 14 script + tai-trong/ (bộ k6). `ls scripts/` là nguồn
+├── scripts/                        ← 15 script + tai-trong/ (bộ k6). `ls scripts/` là nguồn
 │   ├── chay-dev.sh                   sự thật; liệt kê đủ ở đây là một danh sách sẽ lạc hậu
 │   ├── trien-khai-mac.sh
-│   ├── sao-luu-db.sh · khoi-phuc-db.sh · sao-luu-testdata.sh
+│   ├── sao-luu-db.sh · khoi-phuc-db.sh · sao-luu-testdata.sh · canh-sao-luu.sh
 │   ├── build-isolate.sh            ← build isolate TỪ NGUỒN trên chính máy chấm (Bước 2.1)
 │   ├── mount-box-tmpfs.sh          ← box dir lên tmpfs (Bước 2.8)
 │   └── tai-trong/                  ← k6: k6-tai · k6-dot-bien · k6-on-dinh · k6-ky-thi

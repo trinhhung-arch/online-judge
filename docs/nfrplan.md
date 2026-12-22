@@ -304,7 +304,7 @@ Tuần 12: chạy worker đồng thời trên **Mac host + WSL của người A 
 |---|---|
 | **WAL archiving** | `archive_mode=on` · `archive_timeout=60s` · nén gzip → `OJ_WAL_ARCHIVE_DIR` (**RPO ≤ 1 phút**) |
 | **Base backup vật lý** | `pg_basebackup` mỗi ngày 03:15 — `scripts/sao-luu-goc.sh`. **Không thừa**: WAL không replay lên một bản `pg_dump` logic được |
-| **Canh sự cố** | `scripts/kiem-wal.sh` — archive hỏng liên tục làm `pg_wal` phình tới khi **đầy đĩa và database dừng** |
+| **Canh sự cố** | `scripts/canh-sao-luu.sh` chạy mỗi 5 phút bằng launchd: WAL (`kiem-wal.sh` — archive hỏng liên tục làm `pg_wal` phình tới khi **đầy đĩa và database dừng**), `pg_dump`, base backup, testdata. Cả bốn đạt mới gửi nhịp tới healthchecks.io; nhịp ngừng khoảng 20 phút thì có thư. Có từ 2026-12-22, trước đó cả bốn phép kiểm phải chạy tay. **Chưa cài trên máy thật** — cách cài ở `docs/chi-tiet.md` |
 | Tần suất `pg_dump` | mỗi 15 phút — giữ nguyên, làm đường thoát khi bản vật lý không dùng được (khác phiên bản/kiến trúc, ADR 006) |
 | Nơi lưu | Ổ ngoài gắn Mac **+** cloud (rclone → Backblaze B2 hoặc Google Drive) |
 | Giữ | 7 bản gần nhất theo giờ + 4 bản theo ngày |
