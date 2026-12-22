@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -68,6 +69,9 @@ public abstract class PostgresIT {
     @Autowired
     protected dev.oj.platform.settings.SystemSettings congTac;
 
+    @Autowired
+    private ScheduledAnnotationBeanPostProcessor lichNen;
+
     private GiaLapDanhTinh phien;
 
     @BeforeEach
@@ -100,11 +104,16 @@ public abstract class PostgresIT {
 
     @BeforeEach
     void resetGiuaCacTest() {
+        lichNen.getScheduledTasks().forEach(nhip -> nhip.cancel(false));
         ResetGiuaCacTest.tatCa(jdbc, redis);
         congTac.dat(dev.oj.platform.settings.SystemSettings.NHAN_BAI_NOP, true, null);
         congTac.dat(dev.oj.platform.settings.SystemSettings.REJUDGE, true, null);
         congTac.dat(dev.oj.platform.settings.SystemSettings.AI_REVIEW, false, null);
         adminDaBatHaiLop();
+    }
+
+    protected void batNhipNen(Object bean) {
+        lichNen.postProcessAfterInitialization(bean, bean.getClass().getName());
     }
 
     protected void quenLuotNopVuaRoi(long userId) {

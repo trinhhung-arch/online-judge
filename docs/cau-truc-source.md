@@ -65,9 +65,10 @@ online-judge/
 │       ├── smoke_test.sql          ← 12 ca kiểm chứng schema
 │       └── migration-cho-moc-sau/  ← còn đúng migration của `ai` (xem README trong đó)
 │
-└── .github/workflows/
+└── .github/workflows/              ← cả bốn chạy trên PR vào main và sau khi merge vào main;
+    │                                 nhánh chưa mở PR thì không chạy
     ├── ci.yml                      ← mvnw verify + ArchUnit + kiem-noi-chuoi-sql, < 10 phút
-    ├── sandbox-attack.yml          ← 14 test tấn công, mỗi push (SEC1) — ĐÃ BẬT ở M2
+    ├── sandbox-attack.yml          ← 14 test tấn công (SEC1) — ĐÃ BẬT ở M2
     ├── quet-phu-thuoc.yml          ← Trivy, CRITICAL/HIGH có bản vá thì đỏ (SEC2) — 2026-09-21
     └── buildx.yml                  ← multi-arch amd64 + arm64 (C1)
 ```

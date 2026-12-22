@@ -257,6 +257,7 @@ class BangXepHangVanHanhIT extends PostgresIT {
         long id = kyThi(bayGio.minus(Duration.ofHours(1)), bayGio.plus(Duration.ofHours(2)), null);
         Duration nhip = props.contest().standingsInterval();
         List<Duration> doTre = new ArrayList<>();
+        batNhipNen(updater);
 
         for (int lan = 0; lan < 5; lan++) {
             Duration lechPhaSoVoiNhip = nhip.multipliedBy(lan).dividedBy(5);
