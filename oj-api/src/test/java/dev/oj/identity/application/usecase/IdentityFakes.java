@@ -257,6 +257,11 @@ final class IdentityFakes {
         public void khoa(String clientIp, Instant toi, String lyDo) {
             khoaToi = toi;
         }
+
+        @Override
+        public void xoaTheoDinhDanh(String dinhDanh) {
+            ghiNhan.removeIf(luot -> luot.startsWith(dinhDanh + ":"));
+        }
     }
 
     static final class DemGia implements DemTocDo {

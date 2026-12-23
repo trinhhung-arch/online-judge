@@ -310,7 +310,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 **NFR bị phá:** R1, `audit_log` append-only, và tính đúng đắn của mọi bảng xếp hạng lịch sử — xoá cứng một người từng đứng hạng 3 làm sai vĩnh viễn bảng xếp hạng contest đó.
 
-**— FR-AUTH-07:** **ẩn danh hoá, không xoá.** Tên hiển thị → `[đã xoá #1234]`, email và mật khẩu bị xoá thật, bài nộp và thứ hạng giữ nguyên. Ghi vào `audit_log`. Bảng xếp hạng giữ dòng nhưng **không trả `handle`** của người đã ẩn danh hoá (2026-11-14) — `handle` vẫn nằm trong `users`, và cache bảng có thể còn giữ tên cũ tối đa 60 giây.
+**— FR-AUTH-07:** **ẩn danh hoá, không xoá.** Tên hiển thị → `[đã xoá #1234]`, email và mật khẩu bị xoá thật, cùng bí mật hai lớp, mã dự phòng và các lượt đăng nhập đã gõ bằng email ấy (2026-12-24); bài nộp và thứ hạng giữ nguyên. Ghi vào `audit_log`. Bảng xếp hạng giữ dòng nhưng **không trả `handle`** của người đã ẩn danh hoá (2026-11-14) — `handle` vẫn nằm trong `users`, và cache bảng có thể còn giữ tên cũ tối đa 60 giây.
 ### 3.6 — Hiển thị thời gian chạy chính xác ↔ P7 (độ lệch <5%) và C (ARM vs x86)
 
 **FR bản năng:** *"Hiển thị thời gian chạy của bài nộp, ví dụ 0.023s."*
