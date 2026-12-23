@@ -83,6 +83,27 @@ class SandboxAttackBoSungIT {
                     .doesNotContain("PATH=", "HOME=", "OJ_", "SECRET");
         }
 
+        @Test
+        @DisplayName("★ BM-94 · .incbin chép nguyên tệp vào chương trình, __has_include dò xem tệp có tồn tại → không thấy cache testdata, /etc hay /proc")
+        void incbin_va_has_include() {
+            for (String duongDan : List.of(tepBiMat.toAbsolutePath().toString(), "/etc/passwd",
+                    "/proc/self/environ")) {
+                Attempt chep = bienDich("__asm__(\".incbin \\\"" + duongDan + "\\\"\");\n");
+                Attempt doTep = bienDich("#if __has_include(\"" + duongDan + "\")\n#error CO-THAY\n#endif\n");
+
+                assertThat(chep.compiled()).as(duongDan).isFalse();
+                assertThat(chep.compileLog()).as(duongDan).doesNotContain(BI_MAT, "root:", "PATH=");
+                assertThat(doTep.compiled()).as("%s · %s", duongDan, doTep.compileLog()).isTrue();
+            }
+        }
+
+        @Test
+        @DisplayName("★ BM-94 · #include \"/dev/zero\" (tệp dài vô tận) → trần bộ nhớ hoặc thời gian của bước biên dịch chặn lại, bài sau vẫn biên dịch được")
+        void include_tep_vo_tan() {
+            assertThat(bienDich("#include \"/dev/zero\"\n").compiled()).isFalse();
+            assertThat(bienDich("").compiled()).isTrue();
+        }
+
         private Attempt bienDich(String dauTep) {
             return harness.attackSource(dauTep + "int main() { return 0; }\n", CPU_MS, MEMORY_KB);
         }
@@ -138,6 +159,62 @@ class SandboxAttackBoSungIT {
             Attempt attempt = harness.attackPython("05-exec-shell.py", CPU_MS, MEMORY_KB);
 
             assertThat(attempt.leaked()).as("stdout: %s", attempt.stdout()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("★ BM-90…93, 101 · để lại dấu vết, leo quyền, đứng hình, lấp bộ nhớ và luồng lỗi")
+    class DonMoi {
+
+        @Test
+        @DisplayName("★ BM-90 · bài trước ghi dấu vào /box, /dev/shm, /tmp, bộ nhớ chia sẻ SysV, semaphore, hai loại hàng đợi thông điệp → bài sau cùng box không thấy dấu nào")
+        void bai_truoc_khong_de_lai_gi() {
+            Attempt truoc = harness.attackPython("06-de-lai-cho-bai-sau.py", CPU_MS, MEMORY_KB);
+            Attempt sau = harness.attackPython("06-de-lai-cho-bai-sau.py", CPU_MS, MEMORY_KB);
+
+            for (Attempt a : List.of(truoc, sau)) {
+                assertThat(a.stdout()).as("không ghi được dấu nào thì ca này không đo gì · stderr: %s", a.stderr())
+                        .contains("GHI:", "DONE").doesNotContain("LEAK:");
+            }
+        }
+
+        @Test
+        @DisplayName("★ BM-91 · không lên được root, không capability, không tạo namespace, không mount, không io_uring, không ghi được thiết bị hay cgroup; tệp setuid isolate chạy trong box cũng không có quyền root")
+        void khong_leo_quyen() {
+            Attempt attempt = harness.attackPython("07-leo-quyen.py", CPU_MS, MEMORY_KB);
+
+            assertThat(attempt.reachedEnd()).as("stderr: %s", attempt.stderr()).isTrue();
+            assertThat(attempt.leaked()).as("stdout: %s", attempt.stdout()).isFalse();
+            assertThat(attempt.stderr()).contains("Must be started as root");
+        }
+
+        @Test
+        @DisplayName("★ BM-92 · bỏ qua mọi tín hiệu rồi tự SIGSTOP: gần như không tốn CPU, vẫn bị giết theo thời gian thực — không giữ được slot chấm")
+        void tu_dung_minh() {
+            Attempt attempt = harness.attackPython("08-dung-hinh.py", CPU_MS, MEMORY_KB);
+
+            assertThat(attempt.stdout()).contains("SAP-DUNG");
+            assertThat(attempt.meta().outcome()).isEqualTo(IsolateMeta.Outcome.TIME_LIMIT);
+            assertThat(attempt.meta().hitWallClock()).isTrue();
+        }
+
+        @Test
+        @DisplayName("★ BM-93 · ghi đầy /dev/shm: tính vào trần bộ nhớ của box, dừng trước 64 MB — không ăn RAM của máy chấm")
+        void lap_day_bo_nho_chia_se() {
+            Attempt attempt = harness.attackPython("09-lap-day-dev-shm.py", CPU_MS, MEMORY_KB);
+
+            assertThat(attempt.stdout().lines().filter(l -> l.startsWith("MB:")).count())
+                    .as("%s · stderr: %s", attempt.meta(), attempt.stderr())
+                    .isBetween(1L, MEMORY_KB / 1024L);
+        }
+
+        @Test
+        @DisplayName("★ BM-101 · in vô tận ra stderr: worker chỉ giữ phần đầu, bài nhận TLE")
+        void ngap_stderr() {
+            Attempt attempt = harness.attackPython("10-ngap-stderr.py", CPU_MS, MEMORY_KB);
+
+            assertThat(attempt.meta().outcome()).isEqualTo(IsolateMeta.Outcome.TIME_LIMIT);
+            assertThat(attempt.stderr().length()).isBetween(1, 1 << 16);
         }
     }
 }

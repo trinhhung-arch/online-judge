@@ -4,6 +4,8 @@ import dev.oj.contract.Sha256;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,6 +46,21 @@ class ContentAddressedCacheTest {
                 .as("một byte hỏng lọt vào cache làm MỌI bài của đề đó sai mãi mãi, và triệu "
                         + "chứng là 'đề này ai nộp cũng WA' — không ai nghĩ tới cache")
                 .isEmpty();
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-84 · 'hash' là đường dẫn, ngắn, dài, viết hoa hay có ký tự lạ → từ chối trước khi chạm đĩa: không đọc được tệp ngoài cache")
+    @ValueSource(strings = {"../../../../etc/passwd", "/etc/passwd", "..", "", "ab/../../../../../../../../../../../../../etc/passwd-0000000000000",
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"})
+    void hash_la_duong_dan(String hash) {
+        ContentAddressedCache cache = new ContentAddressedCache(root, Long.MAX_VALUE);
+
+        assertThatThrownBy(() -> cache.find(hash)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cache.store(hash, "x".getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOf(TestdataUnavailableException.class);
+        assertThat(root).isEmptyDirectory();
     }
 
     @Test

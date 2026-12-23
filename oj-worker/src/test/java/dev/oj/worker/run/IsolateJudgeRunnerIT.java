@@ -240,6 +240,17 @@ class IsolateJudgeRunnerIT {
         }
     }
 
+    @Test
+    @DisplayName("★ BM-90 · bài cất input của test trước vào /box và /dev/shm: sang test sau không còn gì")
+    void khongMangDuocGiSangTestSau() {
+        assertThat(judge("""
+                #include <bits/stdc++.h>
+                int main(){int a,b;std::cin>>a>>b;bool thay=false;
+                for(const char* t:{"/box/nho","/dev/shm/nho"}){thay|=std::ifstream(t).good();std::ofstream(t)<<a;}
+                std::cout<<(thay?a+b+1:a+b)<<"\\n";}
+                """, 3).verdict()).isEqualTo(Verdict.AC);
+    }
+
     private JudgeResultDto judge(String source, String ngonNgu, String bienDich, String chay,
                                  String tep) {
         return runner.run(JudgeJobDto.builder()
