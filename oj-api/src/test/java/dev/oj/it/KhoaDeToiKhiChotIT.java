@@ -64,8 +64,7 @@ class KhoaDeToiKhiChotIT extends PostgresIT {
     @DisplayName("★ hết giờ đã lâu mà còn một bài chưa chấm → đề vẫn khoá; chấm xong thì bảng tự chốt và đề mở khoá")
     void con_bai_cho_thi_con_khoa() {
         long id = kyThiDangChay();
-        long bai = submitSolution.submit(new SubmitSolutionUseCase.Command(
-                PROBLEM_ID, "cpp20", "// EXPECT: WA\nint main(){}")).submissionId();
+        long bai = nopBai();
         hetGio(id, "10 minutes");
         updater.nhip();
         vaiSetter(() -> biTuChoi(this::suaDe));
@@ -77,6 +76,45 @@ class KhoaDeToiKhiChotIT extends PostgresIT {
         updater.nhip();
 
         vaiSetter(this::suaDe);
+    }
+
+    @Test
+    @DisplayName("★ FR-PROB-08 · bảng chưa chốt thì chưa gỡ được đề; gỡ xuống rồi thì đề thôi nhận bài")
+    void go_xuong_phai_cho_chot_bang() {
+        long id = kyThiDangChay();
+        vaiSetter(() -> biTuChoi(() -> authorProblem.goXuong(PROBLEM_ID)));
+        hetGio(id, "1 minute");
+        vaiSetter(() -> {
+            biTuChoi(() -> authorProblem.goXuong(PROBLEM_ID));
+            contests.chotBangXepHang(id, Instant.now());
+            authorProblem.goXuong(PROBLEM_ID);
+        });
+
+        deThoiNhanBai();
+    }
+
+    @Test
+    @DisplayName("★ FR-PROB-08 · đề đã gỡ được mượn vào kỳ thi → trong giờ thi vẫn nhận bài, hết giờ thì thôi")
+    void de_da_go_van_nhan_bai_trong_ky_thi() {
+        vaiSetter(() -> authorProblem.goXuong(PROBLEM_ID));
+        long id = kyThiDangChay();
+
+        assertThat(nopBai()).isPositive();
+
+        hetGio(id, "1 minute");
+        quenLuotNopVuaRoi(USER_ID);
+        deThoiNhanBai();
+    }
+
+    private long nopBai() {
+        dongVaiNguoiDungDev();   // vaiSetter đóng vai xong là bỏ vai, không trả lại vai cũ
+        return submitSolution.submit(new SubmitSolutionUseCase.Command(
+                PROBLEM_ID, "cpp20", "// EXPECT: WA\nint main(){}")).submissionId();
+    }
+
+    private void deThoiNhanBai() {
+        assertThatThrownBy(this::nopBai)
+                .hasFieldOrPropertyWithValue("code", "submission.de_da_go_xuong");
     }
 
     private long kyThiDangChay() {

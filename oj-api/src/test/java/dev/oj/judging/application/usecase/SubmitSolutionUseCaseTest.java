@@ -219,6 +219,27 @@ class SubmitSolutionUseCaseTest {
     }
 
     @Test
+    @DisplayName("★ FR-PROB-08 · đề đã gỡ xuống → từ chối, không ghi gì, không tốn lượt 10 giây")
+    void de_da_go_xuong_thi_tu_choi() {
+        assertThatExceptionOfType(JudgingException.class)
+                .isThrownBy(() -> useCaseChoDeDaGo().submit(command()))
+                .satisfies(e -> assertThat(e.code()).isEqualTo("submission.de_da_go_xuong"));
+
+        assertThat(fakes.submissions.inserted).isNull();
+        assertThat(rateLimiter.soLanGoi).isZero();
+    }
+
+    @Test
+    @DisplayName("★ FR-PROB-08 · đề đã gỡ nhưng nằm trong kỳ thi đang chạy → vẫn nhận bài")
+    void de_da_go_trong_ky_thi_dang_chay_thi_van_nhan() {
+        lichThi.contestDangChay = 77L;
+
+        useCaseChoDeDaGo().submit(command());
+
+        assertThat(fakes.submissions.inserted.contestId()).isEqualTo(77L);
+    }
+
+    @Test
     void toString_cua_command_khong_chua_ma_nguon() {
         assertThat(command().toString()).doesNotContain("main", "return");
     }
@@ -229,10 +250,23 @@ class SubmitSolutionUseCaseTest {
                 JudgingFakes.userIs(9L, Role.ADMIN));
     }
 
+    private SubmitSolutionUseCase useCaseChoDeDaGo() {
+        return new SubmitSolutionUseCase(
+                JudgingFakes.userIs(7L, Role.USER),
+                new GetProblemUseCase(problemRepositoryReturning(deOTrangThai(ProblemStatus.RETIRED)),
+                        statements(), lichThi, JudgingFakes.userIs(7L, Role.USER)),
+                fakes.languages, fakes.sourceBlobs, fakes.submissions, rateLimiter,
+                lichThi, congTac, fakes.queue, fakes.publisher, fakes.txManager);
+    }
+
     private static Problem publishedProblem() {
+        return deOTrangThai(ProblemStatus.PUBLISHED);
+    }
+
+    private static Problem deOTrangThai(ProblemStatus trangThai) {
         return new Problem(42L, "A-PLUS-B", "A + B", "Cộng hai số.",
                 1000, 262_144, 65_536, CheckerType.TOKEN, null, ScoringMode.ALL_OR_NOTHING,
-                FeedbackLevel.TEST_INDEX, ProblemStatus.PUBLISHED, 5, 1L, false);
+                FeedbackLevel.TEST_INDEX, trangThai, 5, 1L, false);
     }
 
     private static ProblemRepository problemRepositoryReturning(Problem problem) {
