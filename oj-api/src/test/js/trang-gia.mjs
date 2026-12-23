@@ -51,6 +51,7 @@ export async function troi(ms) {
 }
 
 export async function moTrang(tep, diaChi, traLoi) {
+    mock.timers.reset();
     mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     globalThis.fetch = async (url, tuyChon = {}) => traLoi(String(url), tuyChon);
     const { pathname, search, href, origin } = new URL(diaChi, 'http://oj.test');

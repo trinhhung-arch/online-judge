@@ -175,7 +175,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026) | R1, R3 | Must |
 | FR-SUB-04 | Bảy verdict: `AC` `WA` `TLE` `MLE` `RE` `CE` `IE` | — | Must |
 | FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22) | U, A (tunnel ngắt) | Must |
-| FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan) | U3 | Must |
+| FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan), và luôn ghi rõ bài có tính vào kỳ thi hay chỉ là bài luyện tập: nộp sau giờ kết thúc là bài luyện tập (2026-12-24) | U3 | Must |
 | FR-SUB-07 | Lịch sử bài nộp của mình: **cursor-based, ≤50/trang**, lọc theo đề/verdict/ngôn ngữ | P1, S3 | Must |
 | FR-SUB-08 | **Rate limit 1 bài/10s/user** — là quy tắc nghiệp vụ, hiển thị đếm ngược trên UI | SEC2, P4 | Must |
 | FR-SUB-09 | **Không ai được xoá bài nộp.** ADMIN chỉ ẩn được, có ghi `audit_log`. Bài bị ẩn **không được tính điểm** trên bảng xếp hạng; ẩn hay hiện lại một bài trong kỳ thi thì dòng của người đó (bảng thật và bản chụp đóng băng) được tính lại ngay, kể cả khi bảng đã chốt; ẩn rồi hiện lại không làm mất điểm (ADR 027) | R1, audit | Must |

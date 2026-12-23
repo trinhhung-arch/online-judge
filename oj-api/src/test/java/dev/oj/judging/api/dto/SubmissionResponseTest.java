@@ -86,6 +86,13 @@ class SubmissionResponseTest {
     }
 
     @Test
+    @DisplayName("★ FR-SUB-06 · response nói rõ bài thuộc kỳ thi hay chỉ là bài luyện tập")
+    void noi_ro_bai_thuoc_ky_thi_hay_luyen_tap() {
+        assertThat(SubmissionDetailResponse.from(visible(trongKyThi(5L))).inContest()).isTrue();
+        assertThat(SubmissionDetailResponse.from(visible(trongKyThi(null))).inContest()).isFalse();
+    }
+
+    @Test
     void toString_cua_request_khong_chua_ma_nguon() {
         var request = new SubmitSolutionRequest(1L, "cpp20", "int main(){return 0;}");
 
@@ -94,12 +101,21 @@ class SubmissionResponseTest {
 
     private static dev.oj.judging.application.usecase.GetSubmissionUseCase.VisibleSubmission
             visible(SubmissionStatus status, JudgeOutcome outcome) {
-        return new dev.oj.judging.application.usecase.GetSubmissionUseCase.VisibleSubmission(
-                submission(status, outcome), null, null, null, 2000, 262_144, true);
+        return visible(submission(status, outcome, null));
     }
 
-    private static Submission submission(SubmissionStatus status, JudgeOutcome outcome) {
-        return new Submission(101L, 7L, 42L, null, 3, Sha256.hexOf("x"), 12, T0,
+    private static dev.oj.judging.application.usecase.GetSubmissionUseCase.VisibleSubmission
+            visible(Submission submission) {
+        return new dev.oj.judging.application.usecase.GetSubmissionUseCase.VisibleSubmission(
+                submission, null, null, null, 2000, 262_144, true);
+    }
+
+    private static Submission trongKyThi(Long contestId) {
+        return submission(SubmissionStatus.QUEUED, null, contestId);
+    }
+
+    private static Submission submission(SubmissionStatus status, JudgeOutcome outcome, Long contestId) {
+        return new Submission(101L, 7L, 42L, contestId, 3, Sha256.hexOf("x"), 12, T0,
                 status, outcome == null ? 0 : 1, 5,
                 outcome, outcome == null ? null : T0.plusSeconds(2), null, null);
     }

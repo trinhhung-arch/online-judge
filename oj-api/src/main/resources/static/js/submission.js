@@ -50,6 +50,9 @@ function hang(nhan, giaTri) {
 
 function veChiTiet(ct) {
     oGiaiThich.textContent = ct.explanation || '';
+    document.getElementById('tinh-cho').textContent = ct.inContest
+        ? 'Bài này tính vào kỳ thi.'
+        : 'Bài luyện tập, không tính vào kỳ thi nào.';
 
     const hangs = [];
     hangs.push(hang('Trạng thái', NHAN_TRANG_THAI[ct.status] || ct.status));
