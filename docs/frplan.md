@@ -108,7 +108,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
 | FR-AUTH-01 | Đăng ký bằng email + mật khẩu. Mật khẩu ≥ 8 ký tự, băm BCrypt cost 12. **Giới hạn 10 tài khoản/giờ/IP** (đếm cả lượt hỏng) + **Cloudflare Turnstile** — token phải được giải trên chính tên miền của ta (`hostname` của siteverify ∈ `OJ_TURNSTILE_HOSTNAMES`, từ 2026-09-24) | SEC2, A (chống tạo hàng loạt) | Must |
-| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory**. Trang chỉ xoá phiên khi máy chủ từ chối refresh token (401); quá tải, máy chủ lỗi hay mất mạng thì giữ phiên và báo đúng lý do (2026-12-23) | S2, S1 | Must |
+| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory**. Trang chỉ xoá phiên khi máy chủ từ chối refresh token (401); quá tải, máy chủ lỗi hay mất mạng thì giữ phiên và báo đúng lý do (2026-12-23). Chỉ refresh token đã đổi lấy token mới mà còn được gửi lại mới bị coi là lộ và làm chết mọi phiên; token chết vì đổi mật khẩu, đăng xuất hay đổi vai trò thì chỉ báo hết phiên (2026-12-24) | S2, S1 | Must |
 | FR-AUTH-03 | Đăng xuất — thu hồi refresh token | — | Must |
 | FR-AUTH-04 | Đổi mật khẩu (yêu cầu mật khẩu cũ), thu hồi mọi refresh token. **10 lần thử mật khẩu / 15 phút / tài khoản**, chung bộ đếm với bật và tắt 2FA (2026-12-22) | SEC2 | Must |
 | FR-AUTH-05 | Xem và sửa hồ sơ: tên hiển thị, ngôn ngữ ưa dùng | — | Must |

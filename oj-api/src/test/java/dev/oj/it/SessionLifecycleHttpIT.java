@@ -71,8 +71,14 @@ class SessionLifecycleHttpIT extends HttpIT {
 
             quenLuotDangNhapVuaRoi(USER_ID);
 
-            assertThat(login("dev", "mat-khau-hoan-toan-moi").getStatusCode())
-                    .isEqualTo(HttpStatus.OK);
+            var phienMoi = login("dev", "mat-khau-hoan-toan-moi");
+            assertThat(phienMoi.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            assertThat(lamMoi((String) phien.get("refreshToken")).getBody())
+                    .as("máy khác còn mở trang cũ: chỉ là hết phiên, không phải token bị trộm")
+                    .containsEntry("code", "identity.phien_khong_hop_le");
+            assertThat(lamMoi((String) phienMoi.getBody().get("refreshToken")).getStatusCode())
+                    .as("phiên mới không bị kéo theo").isEqualTo(HttpStatus.OK);
         }
 
         @Test

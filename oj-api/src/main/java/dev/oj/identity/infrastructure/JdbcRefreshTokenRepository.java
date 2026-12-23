@@ -25,7 +25,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
             """;
 
     private static final String TIM_THEO_BAM = """
-            SELECT id, user_id, issued_at, expires_at, revoked_at
+            SELECT id, user_id, issued_at, expires_at, revoked_at, replaced_by_id
               FROM refresh_tokens
              WHERE token_sha256 = :tokenSha256
             """;
@@ -102,7 +102,8 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
             rs.getLong("user_id"),
             rs.getObject("issued_at", OffsetDateTime.class).toInstant(),
             rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
-            thoiDiem(rs));
+            thoiDiem(rs),
+            rs.getObject("replaced_by_id", Long.class));
 
     private static Instant thoiDiem(ResultSet rs) throws SQLException {
         OffsetDateTime value = rs.getObject("revoked_at", OffsetDateTime.class);

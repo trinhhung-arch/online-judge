@@ -311,13 +311,43 @@ class IdentityUseCasesTest {
             themNguoiDung("bi-dua", Role.USER);
             SessionIssuer.Session mot = dangNhap().thucHien("bi-dua", "matkhau-tot-123", "curl", IP, null);
             int soTokenTruoc = tokens.theoBam.size();
-            tokens.requestKhacThuHoiTruoc = true;
+            tokens.chenGiua = () -> {
+                tokens.chenGiua = () -> { };
+                useCase().thucHien(mot.refreshToken(), "curl", IP);
+            };
 
             assertThatThrownBy(() -> useCase().thucHien(mot.refreshToken(), "curl", IP))
                     .isInstanceOf(IdentityException.class)
                     .hasFieldOrPropertyWithValue("code", "identity.phien_bi_dung_lai");
-            assertThat(tokens.theoBam).as("lượt thua không được sinh token nào").hasSize(soTokenTruoc);
+            assertThat(tokens.theoBam).as("chỉ lượt thắng được sinh token").hasSize(soTokenTruoc + 1);
             assertThat(nhatKy.hanhDong).contains("REFRESH_TOKEN_REUSE_DETECTED");
+        }
+
+        @Test
+        @DisplayName("★ token chết vì đổi mật khẩu mà được gửi lại → chỉ là hết phiên, phiên mới vẫn sống")
+        void token_chet_vi_doi_mat_khau_thi_chi_het_phien() {
+            long id = themNguoiDung("hai-may", Role.USER);
+            SessionIssuer.Session mayB = dangNhap().thucHien("hai-may", "matkhau-tot-123", "curl", IP, null);
+            tokens.thuHoiTatCa(id, "đổi mật khẩu ở máy A");
+            SessionIssuer.Session mayA = dangNhap().thucHien("hai-may", "matkhau-tot-123", "curl", IP, null);
+
+            assertThatThrownBy(() -> useCase().thucHien(mayB.refreshToken(), "curl", IP))
+                    .hasFieldOrPropertyWithValue("code", "identity.phien_khong_hop_le");
+
+            assertThat(useCase().thucHien(mayA.refreshToken(), "curl", IP).refreshToken()).isNotBlank();
+            assertThat(nhatKy.hanhDong).doesNotContain("REFRESH_TOKEN_REUSE_DETECTED");
+        }
+
+        @Test
+        @DisplayName("★ đổi mật khẩu chen đúng lúc đang làm mới → cũng chỉ là hết phiên")
+        void doi_mat_khau_chen_giua_thi_chi_het_phien() {
+            long id = themNguoiDung("chen-giua", Role.USER);
+            SessionIssuer.Session phien = dangNhap().thucHien("chen-giua", "matkhau-tot-123", "curl", IP, null);
+            tokens.chenGiua = () -> tokens.thuHoiTatCa(id, "đổi mật khẩu");
+
+            assertThatThrownBy(() -> useCase().thucHien(phien.refreshToken(), "curl", IP))
+                    .hasFieldOrPropertyWithValue("code", "identity.phien_khong_hop_le");
+            assertThat(nhatKy.hanhDong).doesNotContain("REFRESH_TOKEN_REUSE_DETECTED");
         }
 
         @Test

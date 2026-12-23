@@ -59,7 +59,7 @@ thì kỳ thi ấy hỏng vĩnh viễn. Thứ tự ưu tiên ở Phần 3 theo �
 | XSS — server | `escapeHtml(true)` + `sanitizeUrls(true)` trong `CommonMarkStatementRenderer`; `CommonMarkStatementRendererTest` có **3 ca tấn công + 1 ca chống hồi quy** trên tổng 10 |
 | XSS — header | `SecurityHeadersFilter` **5 header trên mọi response** + HSTS **có điều kiện** (tắt khi `hsts-max-age = 0`, và đó là mặc định localhost); CSP rỗng → **không khởi động được** |
 | JWT | `JwtTest` — bộ tấn công riêng: sửa payload tự thăng ADMIN thì chữ ký hỏng · `alg=none` (hai biến thể) · đổi thuật toán **với chữ ký hợp lệ** · hạn dùng · đầu vào dị dạng. Gỡ Bước 2 của `Jwt.moKhoa()` → đỏ 2 ca (Lỗ 1) |
-| Phiên | `IdentityUseCasesTest` — trình lại refresh token đã thu hồi thì **thu hồi TOÀN BỘ phiên**, kể cả phiên hợp lệ của chủ tài khoản, và ghi `REFRESH_TOKEN_REUSE_DETECTED` |
+| Phiên | `IdentityUseCasesTest` — trình lại refresh token **đã đổi lấy token mới** thì **thu hồi TOÀN BỘ phiên**, kể cả phiên hợp lệ của chủ tài khoản, và ghi `REFRESH_TOKEN_REUSE_DETECTED`. Token chết vì đổi mật khẩu, đăng xuất hay đổi vai trò mà được trình lại thì chỉ là hết phiên: đó là trang cũ còn mở ở máy khác |
 | Rate limit | `GioiHanApiFilterTest` · `GioiHanApiHttpIT` · `SubmissionRateLimitIT` · `XacMinhEmailUseCaseTest`; đếm theo `userId` khi đã đăng nhập (NAT không vạ lây), `/internal/**` không bị đếm. ⚠️ **Redis chết → CHO QUA**, có chủ ý: đây là lưới chống lạm dụng, không phải lưới chống xâm nhập |
 | Bề mặt HTTP | `HttpSurfaceTest` — `/internal/**` **ngoài** `/api/v1`, chỉ ở `api.internal`; mọi controller khai `@RequestMapping` mức class |
 | Đường ra testdata | `InternalJudgeHttpIT`: không secret → **401, không một byte nào**; hash dị dạng và hash không có đều 404 **cùng một câu** |
