@@ -154,7 +154,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-PROB-01 | SETTER tạo đề: mã đề, tiêu đề, mô tả Markdown + LaTeX, giới hạn thời gian, giới hạn bộ nhớ | — | Must |
 | FR-PROB-02 | Mô tả đề render server-side, **cache theo hash nội dung** | P1 | Must |
 | FR-PROB-03 | Upload testdata qua ZIP (`problem.yaml` + `tests/`). Giới hạn: **≤ 200MB, ≤ 1000 test, tỉ lệ nén ≤ 100:1** | SEC2 (zip bomb), R (disk) | Must |
-| FR-PROB-04 | Đánh dấu từng testcase là **sample** (công khai) hoặc **hidden** | SEC3 | Must |
+| FR-PROB-04 | Đánh dấu từng testcase là **sample** (công khai) hoặc **hidden**, bằng `samples: [1, 2]` trong `problem.yaml`. Test được đánh số theo thứ tự chữ cái của tên tệp. Chỉ nhận số nguyên viết thường: `010`, `1.9`, `1:30` bị từ chối, vì trước đó chúng bị hiểu thành test 8, 1, 90. Số nào chỉ hai tệp khác nhau tuỳ đếm theo chữ cái hay theo giá trị số (`tests/1` … `tests/10`) thì gói cũng bị từ chối, phải đặt tên `01`, `02`, … rồi nạp lại (2026-12-23) | SEC3 | Must |
 | FR-PROB-05 | Chọn checker: `exact` · `token` · `float epsilon` | — | Must |
 | FR-PROB-06 | Chia subtask/batch, điểm theo nhóm, phụ thuộc giữa nhóm | — | Should |
 | FR-PROB-07 | **Đặt `feedback_level` cho đề**: `NONE` / `TEST_INDEX` / `SAMPLE_DETAIL` — xem mâu thuẫn #1. Ở `NONE`, bài `RE` cũng không nói tín hiệu nào (SIGSEGV, SIGFPE…) — tín hiệu là thứ chương trình tự chọn được (2026-11-15, BM-3) — và luồng trực tiếp không gửi tiến độ: lô cuối dừng ở đúng test sai đầu tiên, nên con số "đã chạy N test" chính là số thứ tự đang phải giấu (2026-12-22). **v1.0:** `SAMPLE_DETAIL` chưa có phần input/expected/actual nên đang hiển thị y như `TEST_INDEX`; làm đủ cần mang output thật về qua `oj-contract` | **SEC3** | **Must** |

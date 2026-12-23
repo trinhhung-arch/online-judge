@@ -16,8 +16,10 @@ public final class TestdataLimits {
 
     public static final int MAX_MOT_FILE_BYTES = 64 * 1024 * 1024;
 
+    public static final int MAX_DAI_TEN_TEST = 64;
+
     public static final Pattern TEN_FILE_TEST =
-            Pattern.compile("^tests/[A-Za-z0-9_.-]{1,64}\\.(in|out)$");
+            Pattern.compile("^tests/[A-Za-z0-9_.-]{1," + MAX_DAI_TEN_TEST + "}\\.(in|out)$");
 
     public static final String MANIFEST = "problem.yaml";
 

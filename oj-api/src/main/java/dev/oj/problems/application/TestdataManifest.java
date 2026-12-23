@@ -5,8 +5,11 @@ import dev.oj.problems.domain.TestdataLimits;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.Tag;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,6 +28,21 @@ final class TestdataManifest {
 
     private static final Set<String> KHOA_VE_DANH_SACH_TEST =
             Set.of("tests", "test", "testcases", "cases", "testdata");
+
+    private static final class GiuCachVietSo extends SafeConstructor {
+
+        GiuCachVietSo(LoaderOptions options) {
+            super(options);
+            yamlConstructors.put(Tag.FLOAT, new ConstructYamlStr());
+            yamlConstructors.put(Tag.INT, new ConstructYamlStr() {
+                @Override
+                public Object construct(Node node) {
+                    String viet = (String) super.construct(node);
+                    return viet.matches("[1-9][0-9]{0,8}") ? Integer.valueOf(viet) : viet;
+                }
+            });
+        }
+    }
 
     private static void kiemKhoaLa(Map<?, ?> map) {
         for (Object khoaTho : map.keySet()) {
@@ -57,7 +75,7 @@ final class TestdataManifest {
 
         Object doc;
         try {
-            doc = new Yaml(new SafeConstructor(options))
+            doc = new Yaml(new GiuCachVietSo(options))
                     .load(new String(manifestTho, StandardCharsets.UTF_8));
         } catch (RuntimeException e) {
             throw loi("problem.manifest_hong",
@@ -83,15 +101,24 @@ final class TestdataManifest {
                     "Trường 'samples' phải là một danh sách số thứ tự test, ví dụ [1, 2].");
         }
         for (Object o : list) {
-            if (!(o instanceof Number n) || n.intValue() < 1
-                    || n.intValue() > TestdataLimits.MAX_TEST) {
+            if (!(o instanceof Integer n) || n > TestdataLimits.MAX_TEST) {
                 throw loi("problem.manifest_samples",
-                        "Trường 'samples' chỉ nhận số thứ tự test từ 1 tới "
-                                + TestdataLimits.MAX_TEST + ".");
+                        "Trường 'samples' không nhận giá trị " + trich(o)
+                                + ". Chỉ ghi số thứ tự test từ 1 tới " + TestdataLimits.MAX_TEST
+                                + " bằng chữ số thường, không dấu nháy, không có số 0 ở đầu, "
+                                + "ví dụ [1, 2].");
             }
-            sample.add(n.intValue());
+            sample.add(n);
         }
         return sample;
+    }
+
+    private static String trich(Object giaTri) {
+        if (giaTri instanceof Collection<?> || giaTri instanceof Map<?, ?>) {
+            return "lồng nhau";
+        }
+        String viet = String.valueOf(giaTri);
+        return "'" + viet.substring(0, Math.min(40, viet.length())).replaceAll("\\p{C}", "?") + "'";
     }
 
     private static ProblemsException loi(String code, String thongDiep) {

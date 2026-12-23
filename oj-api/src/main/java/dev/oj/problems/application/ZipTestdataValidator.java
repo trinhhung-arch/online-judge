@@ -9,16 +9,20 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 @Component
 public class ZipTestdataValidator {
+
+    private static final Pattern DAY_CHU_SO = Pattern.compile("[0-9]+");
 
     public record CapTest(int ordinal, String tenInput, String tenOutput, boolean laSample) {
     }
@@ -89,6 +93,8 @@ public class ZipTestdataValidator {
             throw quaNhieuTest();
         }
 
+        List<String> theoSo = goc.stream()
+                .sorted(Comparator.comparing(ZipTestdataValidator::demSoKhong)).toList();
         List<CapTest> ketQua = new ArrayList<>(goc.size());
         int ordinal = 1;
         for (String g : goc) {
@@ -99,10 +105,23 @@ public class ZipTestdataValidator {
                         "Test '" + g.substring(g.indexOf('/') + 1) + "' thiếu file "
                                 + (ten.contains(in) ? ".out" : ".in") + ".");
             }
-            ketQua.add(new CapTest(ordinal, in, out, sample.contains(ordinal)));
+            boolean laSample = sample.contains(ordinal);
+            if (laSample && !g.equals(theoSo.get(ordinal - 1))) {
+                throw loi("problem.samples_mo_ho",
+                        "Số " + ordinal + " trong 'samples' không rõ là test nào: theo thứ tự "
+                                + "chữ cái là " + g + ", theo thứ tự số là "
+                                + theoSo.get(ordinal - 1) + ". Đặt tên có số 0 ở đầu "
+                                + "(01, 02, … 10) rồi nạp lại.");
+            }
+            ketQua.add(new CapTest(ordinal, in, out, laSample));
             ordinal++;
         }
         return ketQua;
+    }
+
+    private static String demSoKhong(String ten) {
+        return DAY_CHU_SO.matcher(ten).replaceAll(so ->
+                "0".repeat(TestdataLimits.MAX_DAI_TEN_TEST - so.group().length()) + so.group());
     }
 
     private long demByte(ZipInputStream in) throws IOException {
