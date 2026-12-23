@@ -15,14 +15,13 @@ public final class IoiFormat implements ContestFormat {
     @Override
     public KetQuaDe apDung(KetQuaDe hienTai, BaiDaCham bai, Contest contest) {
         int diem = diemQuyDoi(bai);
-        boolean totHon = diem > hienTai.diemCaoNhat();
-        return new KetQuaDe(
-                hienTai.problemId(),
-                Math.max(hienTai.diemCaoNhat(), diem),
-                0,
-                totHon ? bai.nopLuc() : hienTai.datLuc(),
-                totHon ? bai.submissionId() : hienTai.baiDatId(),
-                Math.max(hienTai.baiCuoiDaTinh(), bai.submissionId()));
+        long baiCuoi = Math.max(hienTai.baiCuoiDaTinh(), bai.submissionId());
+        if (diem <= hienTai.diemCaoNhat()) {
+            return new KetQuaDe(hienTai.problemId(), hienTai.diemCaoNhat(), 0,
+                    hienTai.datLuc(), hienTai.baiDatId(), baiCuoi);
+        }
+        return new KetQuaDe(hienTai.problemId(), diem, 0, bai.nopLuc(), bai.submissionId(),
+                baiCuoi);
     }
 
     static int diemQuyDoi(BaiDaCham bai) {
@@ -34,7 +33,7 @@ public final class IoiFormat implements ContestFormat {
 
     @Override
     public TongKet tongHop(Collection<KetQuaDe> cacDe) {
-        int tongDiem = 0;
+        long tongDiem = 0;
         int soDeCoDiem = 0;
         Instant cuoi = null;
 
@@ -47,6 +46,6 @@ public final class IoiFormat implements ContestFormat {
                 }
             }
         }
-        return new TongKet(tongDiem, 0, soDeCoDiem, cuoi);
+        return new TongKet((int) Math.min(Integer.MAX_VALUE, tongDiem), 0, soDeCoDiem, cuoi);
     }
 }
