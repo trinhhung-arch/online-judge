@@ -9,6 +9,7 @@ import dev.oj.platform.security.PublicAccess;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 
 @PublicAccess("Trang kỳ thi là trang công khai — người ta phải xem được lịch để quyết định có "
@@ -43,16 +44,18 @@ public class GetContestUseCase {
 
         boolean duocSoan = laAdmin || contest.createdBy() == (userId == null ? -1L : userId);
 
-        boolean hienDe = duocSoan || !contest.chuaMo(clock.instant());
+        Instant bayGio = clock.instant();
+        boolean hienDe = duocSoan || !contest.chuaMo(bayGio);
 
         return new ChiTiet(
                 contest,
                 hienDe ? contests.deCua(contest.id()) : List.of(),
                 userId != null && contests.daDangKy(contest.id(), userId),
-                duocSoan);
+                duocSoan,
+                bayGio);
     }
 
     public record ChiTiet(Contest contest, List<ContestRepository.DeCuaContest> cacDe,
-                          boolean daDangKy, boolean duocSoan) {
+                          boolean daDangKy, boolean duocSoan, Instant bayGio) {
     }
 }

@@ -93,7 +93,7 @@ Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao d
 | `/ho-so.html` | hồ sơ · đổi mật khẩu · **xác minh email** · xác thực hai lớp | G2 · V11 · V13 |
 | `/trang-thai.html` | trạng thái công khai — hàng đợi, máy chấm, thời gian chờ ước tính | G3 |
 | `/contests.html` | danh sách kỳ thi | G4 |
-| `/contest.html?slug=…` | chi tiết kỳ thi · đăng ký · bảng xếp hạng (SSE) | G5, G6 |
+| `/contest.html?slug=…` | chi tiết kỳ thi · đăng ký · đề tự hiện khi tới giờ · bảng xếp hạng (SSE) | G5, G6 |
 | `/ra-de.html` | soạn/sửa/xuất bản đề · nạp testdata + tiến độ job | G9, G10 |
 | `/quan-tri.html` | bảng điều khiển vận hành · rejudge · người dùng · bảo trì | G11 |
 | `/nhat-ky.html` | `audit_log` (chỉ ADMIN) | G12 |

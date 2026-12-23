@@ -37,13 +37,11 @@ public class ContestController {
     private final AuthorContestUseCase author;
     private final RevealStandingsUseCase reveal;
     private final StartStandingsRebuildUseCase dungLai;
-    private final java.time.Clock clock;
 
     public ContestController(GetContestUseCase getContest, ListContestsUseCase listContests,
                              GetStandingsUseCase getStandings,
                              RegisterForContestUseCase register, AuthorContestUseCase author,
-                             RevealStandingsUseCase reveal, StartStandingsRebuildUseCase dungLai,
-                             java.time.Clock clock) {
+                             RevealStandingsUseCase reveal, StartStandingsRebuildUseCase dungLai) {
         this.getContest = getContest;
         this.listContests = listContests;
         this.getStandings = getStandings;
@@ -51,7 +49,6 @@ public class ContestController {
         this.author = author;
         this.reveal = reveal;
         this.dungLai = dungLai;
-        this.clock = clock;
     }
 
     @GetMapping
@@ -67,7 +64,7 @@ public class ContestController {
 
     @GetMapping("/{slug}")
     public ContestResponses.ChiTiet xem(@PathVariable String slug) {
-        return ContestResponses.ChiTiet.tu(getContest.theoSlug(slug), clock.instant());
+        return ContestResponses.ChiTiet.tu(getContest.theoSlug(slug));
     }
 
     @GetMapping("/{contestId}/standings")

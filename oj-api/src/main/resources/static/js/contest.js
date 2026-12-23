@@ -23,7 +23,12 @@ const NHAN_TRANG_THAI = {
     DA_KET_THUC: 'Đã kết thúc',
 };
 
+const NHIP_DO_GIO_MS = 5000;
+const CHO_TRA_LOI_MS = 30_000;
+
 let kyThi = null;
+let lechGio = 0;   // giờ máy chủ trừ giờ máy này
+let hoiLaiTu = 0;
 let laNguoiRaDe = false;
 let bangXepHang = null;
 
@@ -99,7 +104,7 @@ function veDanhSachDe() {
     viSaoTrong.hidden = false;
     viSaoTrong.className = 'thong-bao';
     viSaoTrong.textContent = kyThi.trangThai === 'SAP_DIEN_RA'
-        ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}.`
+        ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}. Trang tự hiện đề khi tới giờ.`
         : 'Kỳ thi này chưa có đề nào.';
 }
 
@@ -114,6 +119,7 @@ function veDangKy() {
 
 async function tai() {
     kyThi = await goi(DUONG.kyThi.theoSlug(slug));
+    lechGio = Date.parse(kyThi.bayGio) - Date.now();
 
     document.title = `${kyThi.title} · Online Judge`;
     tieuDe.textContent = kyThi.title;
@@ -214,6 +220,15 @@ document.getElementById('cong-bo').addEventListener('click', async () => {
         bao(o, e instanceof LoiApi ? e.message : 'Không công bố được.', 'loi');
     }
 });
+
+// Tới giờ thì tự tải lại. Mỗi máy mở trang một lúc khác nhau nên nhịp này cũng rải lượt tải ra vài giây.
+setInterval(() => {
+    const bayGio = Date.now();
+    if (kyThi?.trangThai !== 'SAP_DIEN_RA' || bayGio < hoiLaiTu
+            || bayGio + lechGio < Date.parse(kyThi.startsAt)) return;
+    hoiLaiTu = bayGio + CHO_TRA_LOI_MS;   // máy chủ đang chậm thì không hỏi dồn
+    tai().catch(() => {}).finally(() => { hoiLaiTu = 0; });
+}, NHIP_DO_GIO_MS);
 
 if (!slug) {
     bao(o, 'Thiếu tham số kỳ thi trên đường dẫn.', 'loi');
