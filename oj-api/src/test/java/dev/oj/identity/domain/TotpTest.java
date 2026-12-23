@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,6 +63,26 @@ class TotpTest {
         assertThat(Totp.kiem(HAT_GIONG, "1234567", 59L)).isNull();
         assertThat(Totp.kiem(HAT_GIONG, "abcdef", 59L)).isNull();
         assertThat(Totp.kiem(HAT_GIONG, "28708 ", 59L)).isNull();
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-34 · mã đúng viết bằng chữ số khác (toàn khổ, Ả Rập, Devanagari), có dấu, có khoảng trắng, hệ 16 → không khớp")
+    @ValueSource(strings = {"\uFF12\uFF18\uFF17\uFF10\uFF18\uFF12", "\u0662\u0668\u0667\u0660\u0668\u0662",
+            "\u0968\u096E\u096D\u0966\u096E\u0968", "+87082", "-87082", "28708\u0000", " 87082", "2870\n2",
+            "0x4616", "2.8e05", "28 082"})
+    void chu_so_la(String ma) {
+        assertThat(Totp.kiem(HAT_GIONG, ma, 59L)).isNull();
+        assertThat(MaXacMinhEmail.khop(MaXacMinhEmail.bam("287082"), ma)).isFalse();
+    }
+
+    @Test
+    @DisplayName("★ BM-34 · dò 1 triệu mã tại một thời điểm: chỉ 3 mã (bước trước, này, sau) khớp — cửa sổ không rộng hơn đã chốt")
+    void so_ma_khop_tai_mot_thoi_diem() {
+        long khop = java.util.stream.IntStream.range(0, 1_000_000).parallel()
+                .filter(i -> Totp.kiem(HAT_GIONG, "%06d".formatted(i), 1_234_567_890L) != null)
+                .count();
+
+        assertThat(khop).isBetween(1L, 3L);
     }
 
     @Test

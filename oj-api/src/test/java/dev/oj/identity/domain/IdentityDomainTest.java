@@ -4,6 +4,8 @@ import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -61,11 +63,51 @@ class IdentityDomainTest {
             }
         }
 
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ BM-30 · handle nhìn GIỐNG 'admin' (chữ Cyrillic, chữ toàn khổ, ký tự vô hình, đảo chiều) → từ chối, kể cả sau khi chuẩn hoá")
+        @ValueSource(strings = {"\u0430dmin", "adm\u0456n", "\uFF41\uFF44\uFF4D\uFF49\uFF4E", "admin\u200B",
+                "ad\u00ADmin", "\u202Enimda", "ad\u0000min", "ad\nmin", "ADM\u0130N", "adm\u0131n", "admin\u00A0",
+                "admin/../x", "admin?x=1", "admin#", "admin%00", "admin;", "admin,dev"})
+        void handle_nhin_giong(String giaMao) {
+            assertThatThrownBy(() -> User.kiemTraHandle(User.chuanHoaHandle(giaMao)))
+                    .hasFieldOrPropertyWithValue("code", "identity.handle_khong_hop_le");
+        }
+
         @Test
         @DisplayName("chuẩn hoá hạ chữ thường và cắt khoảng trắng — khớp lower(handle) của index")
         void chuan_hoa() {
             assertThat(User.chuanHoaHandle("  NguoiDung  ")).isEqualTo("nguoidung");
             assertThat(User.chuanHoaHandle(null)).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("★ Email và tên hiển thị — thứ người lạ viết, đi vào thư gửi cho người khác")
+    class EmailVaTenHienThi {
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ BM-31 · email chèn thêm header thư, thêm người nhận, hoặc không có tên miền → từ chối")
+        @ValueSource(strings = {"a@b.co\r\nBcc: c@d.co", "a@b.co\nSubject: x", "a@b.co,c@d.co", "a@b.co;c@d.co",
+                "a@b.co c@d.co", "a@b", "@b.co", "a@", "a.b.co", "a@@b.co", "a@b@c.co", "a\t@b.co", " ", ""})
+        void email_doc_hai(String email) {
+            assertThatThrownBy(() -> User.kiemTraEmail(User.chuanHoaEmail(email)))
+                    .hasFieldOrPropertyWithValue("code", "identity.email_khong_hop_le");
+        }
+
+        @Test
+        @DisplayName("BM-31 · email đúng 254 ký tự → nhận; 255 ký tự → từ chối")
+        void bien_do_dai_email() {
+            User.kiemTraEmail("a".repeat(249) + "@b.co");
+
+            assertThatThrownBy(() -> User.kiemTraEmail("a".repeat(250) + "@b.co"))
+                    .hasFieldOrPropertyWithValue("code", "identity.email_khong_hop_le");
+        }
+
+        @Test
+        @DisplayName("★ BM-32 · tên hiển thị là chuỗi định dạng (%s %n %1$s) → thư in nguyên văn, không thay, không ném lỗi")
+        void ten_la_chuoi_dinh_dang() {
+            assertThat(ThuXacMinhEmail.than("%s%n%1$s%x", "123456", 30))
+                    .contains("%s%n%1$s%x").containsOnlyOnce("123456");
         }
     }
 
@@ -121,6 +163,36 @@ class IdentityDomainTest {
             var s = RefreshTokenSecret.sinh();
 
             assertThat(s.toString()).doesNotContain(s.giaTriTho());
+        }
+
+        @Test
+        @DisplayName("★ BM-35 · refresh token thô mang 256 bit ngẫu nhiên, 10 000 cái không trùng, chỉ gồm ký tự an toàn cho URL")
+        void token_du_ngau_nhien() {
+            var daThay = new java.util.HashSet<String>();
+            for (int i = 0; i < 10_000; i++) {
+                String tho = RefreshTokenSecret.sinh().giaTriTho();
+                assertThat(tho).matches("[A-Za-z0-9_-]{43}");
+                daThay.add(tho);
+            }
+            assertThat(daThay).hasSize(10_000);
+        }
+
+        @Test
+        @DisplayName("★ BM-35 · mã dự phòng 50 bit ngẫu nhiên, 10 000 mã không trùng; khớp phân biệt hoa thường và khoảng trắng")
+        void ma_du_phong_du_ngau_nhien() {
+            var daThay = new java.util.HashSet<String>();
+            for (int i = 0; i < 10_000; i++) {
+                String ma = MaDuPhong.sinh();
+                assertThat(ma).matches("[A-Z2-7]{10}");
+                daThay.add(ma);
+            }
+            assertThat(daThay).hasSize(10_000);
+
+            String ma = MaDuPhong.sinh();
+            assertThat(MaDuPhong.khop(ma, MaDuPhong.bam(ma))).isTrue();
+            assertThat(MaDuPhong.khop(ma + " ", MaDuPhong.bam(ma))).isFalse();
+            assertThat(MaDuPhong.khop(MaDuPhong.bam(ma), MaDuPhong.bam(ma)))
+                    .as("ai đọc được bản băm trong DB cũng không dùng thẳng nó làm mã được").isFalse();
         }
 
         @Test

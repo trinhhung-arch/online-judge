@@ -146,6 +146,19 @@ class SchemaInvariantsIT extends PostgresIT {
                 .isEmpty();
     }
 
+    @Test
+    @DisplayName("★ BM-108 · mọi hàm chạy bằng quyền của chủ (SECURITY DEFINER) đều ghim search_path — thiếu nó thì oj_app đặt bảng giả vào pg_temp rồi mượn được quyền chủ schema")
+    void ham_quyen_cao_ghim_search_path() {
+        var ham = jdbc.sql("""
+                SELECT p.proname || ' ' || COALESCE(array_to_string(p.proconfig, ','), '(không đặt gì)')
+                  FROM pg_proc p
+                 WHERE p.prosecdef AND p.pronamespace = 'public'::regnamespace
+                """).query(String.class).list();
+
+        assertThat(ham).as("không có hàm nào thì ca này xanh mà không kiểm gì").isNotEmpty()
+                .allSatisfy(h -> assertThat(h).endsWith(" search_path=public, pg_temp"));
+    }
+
     private void insertBlob(String seed) {
         jdbc.sql("""
                 INSERT INTO source_blobs (sha256, content, byte_size)

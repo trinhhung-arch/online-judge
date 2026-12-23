@@ -115,6 +115,47 @@ class TaiNguyenGiaoDienTest {
         assertThat(co).containsExactly("problem.js: khung.innerHTML = de.statementHtml;");
     }
 
+    @Test
+    @DisplayName("★ BM-78 · mọi liên kết và chuyển trang đều bắt đầu bằng một đường nội bộ viết sẵn, tham số nào cũng qua encodeURIComponent — dữ liệu người lạ không thành javascript: hay tên miền khác")
+    void chuyen_trang_chi_toi_duong_noi_bo() throws IOException {
+        Pattern gan = Pattern.compile("(?:\\.href\\s*=|location\\.(?:assign|replace)\\()\\s*([^;]+);");
+        Set<String> ngoaiLe = Set.of("khung.js: href", "testdata.js: url", "login.js: tiepTuc()",
+                "problem.js: `/submission.html?id=${kq.submissionId}`");
+        List<String> tatCa = new ArrayList<>();
+        for (Path f : tep(STATIC.resolve("js"), ".js")) {
+            for (Matcher m = gan.matcher(boChuThich(Files.readString(f))); m.find(); ) {
+                tatCa.add(f.getFileName() + ": " + m.group(1).trim());
+            }
+        }
+        assertThat(tatCa).hasSizeGreaterThan(15).containsAll(ngoaiLe);
+        assertThat(tatCa).filteredOn(d -> !ngoaiLe.contains(d)).allMatch(d -> d.matches(
+                "\\S+: (?:'/[^/'][^']*'|'/'|`/[^/`$](?:[^`$]|\\$\\{encodeURIComponent\\([^`]*?\\)})*`)"));
+    }
+
+    @Test
+    @DisplayName("★ BM-79 · giao diện không dùng API biến chuỗi thành mã, không cookie, không postMessage, không EventSource (nó bắt đặt token trên URL)")
+    void khong_api_bien_chuoi_thanh_ma() throws IOException {
+        Pattern cam = Pattern.compile("\\beval\\s*\\(|new\\s+Function|document\\.write|document\\.cookie|postMessage|"
+                + "window\\.open|EventSource|insertAdjacentHTML|createContextualFragment|DOMParser|srcdoc|"
+                + "set(?:Timeout|Interval)\\(\\s*['\"`]|setAttribute\\(\\s*['\"`]on|[?&](?:access_)?token=");
+        for (Path f : tep(STATIC.resolve("js"), ".js")) {
+            assertThat(boChuThich(Files.readString(f))).as(f.getFileName().toString()).doesNotContainPattern(cam);
+        }
+    }
+
+    @Test
+    @DisplayName("★ BM-79 · trang HTML không có script viết liền, không thuộc tính on…, không javascript:, không base, không iframe — CSP chặn chúng, nên có là trang hỏng")
+    void html_khong_script_viet_lien() throws IOException {
+        List<Path> trang = tep(STATIC, ".html");
+        assertThat(trang).hasSizeGreaterThan(9);
+        for (Path f : trang) {
+            assertThat(Files.readString(f)).as(f.getFileName().toString())
+                    .doesNotContainPattern("(?i)<script(?![^>]*\\ssrc=)[^>]*>")
+                    .doesNotContainPattern("(?i)<[^>]+\\son[a-z]+\\s*=")
+                    .doesNotContainPattern("(?i)javascript:|<base\\b|<iframe\\b|<object\\b|<embed\\b|http-equiv");
+        }
+    }
+
     private static List<Path> tep(Path goc, String... duoi) throws IOException {
         try (Stream<Path> s = Files.walk(goc)) {
             return s.filter(Files::isRegularFile)

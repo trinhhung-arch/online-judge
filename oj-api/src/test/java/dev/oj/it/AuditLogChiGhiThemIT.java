@@ -124,6 +124,31 @@ class AuditLogChiGhiThemIT {
         }
     }
 
+    private static final List<String> VIEC_PHAI_BI_CHAN = List.of(
+            "DELETE FROM submissions", "TRUNCATE submissions CASCADE", "DELETE FROM source_blobs",
+            "UPDATE judge_runs SET verdict = 'AC'", "DELETE FROM judge_runs",
+            "DELETE FROM judge_run_subtasks", "DELETE FROM languages", "INSERT INTO languages DEFAULT VALUES",
+            "TRUNCATE users CASCADE", "CREATE TABLE chiem (x int)", "DROP TABLE users",
+            "ALTER TABLE users ADD COLUMN x int", "ALTER TABLE users DISABLE TRIGGER ALL",
+            "CREATE FUNCTION chiem() RETURNS int LANGUAGE sql AS 'SELECT 1'", "CREATE EXTENSION dblink",
+            "CREATE ROLE chiem", "ALTER ROLE oj_app SUPERUSER", "SET ROLE oj_migrator",
+            "COPY users TO '/tmp/users.txt'", "COPY users TO PROGRAM 'id'", "SELECT pg_read_file('/etc/passwd')",
+            "SELECT rolpassword FROM pg_authid", "ALTER SYSTEM SET log_statement = 'all'");
+
+    @Test
+    @DisplayName("★ BM-67 · tài khoản CSDL của ứng dụng bị chiếm: 23 việc phá hoại (xoá bài nộp, sửa kết quả chấm, DDL, đọc tệp máy chủ, chạy lệnh, leo role) đều bị Postgres từ chối")
+    void role_ung_dung_khong_pha_duoc() throws SQLException {
+        try (PostgreSQLContainer pg = container()) {
+            pg.start();
+            flyway(pg).load().migrate();
+            try (Connection app = ketApp(pg)) {
+                for (String viec : VIEC_PHAI_BI_CHAN) {
+                    assertThat(duoc(app, viec)).as(viec).isFalse();
+                }
+            }
+        }
+    }
+
     private static void khongQuyenNaoTrenPartition(Connection app) throws SQLException {
         List<String> ds = partitions(app);
         assertThat(ds).as("không có partition nào thì vòng dưới xanh mà không kiểm gì")

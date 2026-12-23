@@ -8,6 +8,13 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Map;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -57,5 +64,25 @@ public abstract class HttpIT extends PostgresIT {
         return spec.exchange((req, res) -> ResponseEntity.status(res.getStatusCode())
                 .headers(res.getHeaders())
                 .body(res.bodyTo(THAN_JSON)), false);
+    }
+
+    private static final HttpClient KHACH_THO = HttpClient.newHttpClient();
+
+    protected HttpResponse<String> guiTho(String phuongThuc, String duong, String than, String... tieuDe) {
+        var yeuCau = HttpRequest.newBuilder(URI.create("http://localhost:" + port + duong))
+                .timeout(Duration.ofSeconds(10))
+                .method(phuongThuc, than == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(than));
+        if (tieuDe.length > 0) {
+            yeuCau.headers(tieuDe);
+        }
+        try {
+            return KHACH_THO.send(yeuCau.build(), HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new UncheckedIOException(phuongThuc + " " + duong, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 }
