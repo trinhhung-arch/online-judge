@@ -564,7 +564,7 @@ hoán đổi vùng (A làm một task của B) · Cloudflare Tunnel + domain, ng
 |---|---|---|
 | 5.1 | Migration **V6** *(đã giao ra là **V7**)* | |
 | 5.2 | `contests.domain`: `Contest` · `ContestFormat` interface · `IcpcFormat` · `IoiFormat` | FR-CON-01, 06 · M4-nfr (thêm thể thức = 1 file) |
-| 5.3 | ★ `ContestWindowService.isProblemInRunningContest(problemId)` — **một câu, ba nơi dùng**: cấm sửa đề (FR-PROB-11) · tắt AI review (FR-AI-02) · cấm rejudge (FR-ADM-01) | |
+| 5.3 | ★ `ContestWindowService.isProblemInRunningContest(problemId)` — **một câu, ba nơi dùng**: cấm sửa đề (FR-PROB-11) · tắt AI review (FR-AI-02) · cấm rejudge (FR-ADM-01) *(từ ADR 029, cấm sửa đề dùng câu riêng `deThuocKyThiChuaChot`: khoá tới khi bảng chốt)* | |
 | 5.4 | `ContestAccessPolicy` — đề chỉ truy cập trong khung giờ, **kiểm ở use-case, không phải ẩn nút** | FR-CON-03 |
 | 5.5 | `RegisterForContest` | FR-CON-02 |
 | 5.6 | `StandingsUpdater` — **theo lô mỗi 2 giây**, idempotent theo `last_applied_submission_id` | FR-CON-04, P8 |
