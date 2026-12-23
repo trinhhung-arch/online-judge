@@ -21,6 +21,8 @@ import dev.oj.problems.domain.FeedbackLevel;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.ByteArrayInputStream;
@@ -48,7 +50,7 @@ class KhoaDeToiKhiChotIT extends PostgresIT {
     @Test
     @DisplayName("★ FR-PROB-11 · hết giờ mà bảng chưa chốt → chưa sửa được đề, chưa nạp được bộ test; chốt rồi thì được")
     void khoa_toi_khi_bang_chot() {
-        long id = kyThiDangChay();
+        long id = kyThiDangChay("ICPC");
         hetGio(id, "1 minute");
 
         vaiSetter(() -> {
@@ -60,10 +62,11 @@ class KhoaDeToiKhiChotIT extends PostgresIT {
         });
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"ICPC", "IOI"})
     @DisplayName("★ hết giờ đã lâu mà còn một bài chưa chấm → đề vẫn khoá; chấm xong thì bảng tự chốt và đề mở khoá")
-    void con_bai_cho_thi_con_khoa() {
-        long id = kyThiDangChay();
+    void con_bai_cho_thi_con_khoa(String theThuc) {
+        long id = kyThiDangChay(theThuc);
         long bai = submitSolution.submit(new SubmitSolutionUseCase.Command(
                 PROBLEM_ID, "cpp20", "// EXPECT: WA\nint main(){}")).submissionId();
         hetGio(id, "10 minutes");
@@ -79,10 +82,10 @@ class KhoaDeToiKhiChotIT extends PostgresIT {
         vaiSetter(this::suaDe);
     }
 
-    private long kyThiDangChay() {
+    private long kyThiDangChay(String theThuc) {
         Instant bayGio = Instant.now();
         long id = contests.tao(new ContestRepository.ContestMoi("khoa-de-" + System.nanoTime(),
-                "Thi thử", "ICPC", bayGio.minus(Duration.ofHours(2)),
+                "Thi thử", theThuc, bayGio.minus(Duration.ofHours(2)),
                 bayGio.plus(Duration.ofHours(1)), null, 20, false, true, ADMIN_ID));
         soanKyThi.themDe(id, PROBLEM_ID, "A", 100, ADMIN_ID, true);
         return id;
