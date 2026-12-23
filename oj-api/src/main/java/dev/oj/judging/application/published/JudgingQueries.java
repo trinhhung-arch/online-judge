@@ -20,6 +20,8 @@ public interface JudgingQueries {
 
     boolean conBaiChoChamTrongContest(long contestId);
 
+    boolean baiKeTiepDaChamTruoc(long contestId, long sauSubmissionId, Instant luc);
+
     record BaiTrongKyThi(long contestId, long userId) {
     }
 

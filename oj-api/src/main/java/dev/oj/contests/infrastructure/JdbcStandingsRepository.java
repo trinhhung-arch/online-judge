@@ -87,12 +87,12 @@ public class JdbcStandingsRepository implements StandingsRepository {
             UPDATE contests SET frozen_captured_at = :luc WHERE id = :contestId
             """;
 
-    private static final String XOA_TONG = """
+    private static final String XOA_BANG = """
+            WITH theo_de AS (DELETE FROM contest_problem_standings
+                              WHERE contest_id = :contestId),
+                 mo_lai AS (UPDATE contests SET standings_settled_at = NULL
+                             WHERE id = :contestId)
             DELETE FROM contest_standings WHERE contest_id = :contestId
-            """;
-
-    private static final String XOA_THEO_DE = """
-            DELETE FROM contest_problem_standings WHERE contest_id = :contestId
             """;
 
     private static final String XOA_CUA_NGUOI = """
@@ -108,7 +108,7 @@ public class JdbcStandingsRepository implements StandingsRepository {
             """;
 
     private static final String TONG_KET_DA_LUU = """
-            SELECT user_id, total_score, penalty_seconds, solved_count
+            SELECT user_id, total_score, penalty_seconds, solved_count, last_scoring_at
               FROM contest_standings
              WHERE contest_id = :contestId
             """;
@@ -197,8 +197,7 @@ public class JdbcStandingsRepository implements StandingsRepository {
 
     @Override
     public void xoaBangXepHang(long contestId) {
-        jdbc.sql(XOA_THEO_DE).param("contestId", contestId).update();
-        jdbc.sql(XOA_TONG).param("contestId", contestId).update();
+        jdbc.sql(XOA_BANG).param("contestId", contestId).update();
     }
 
     @Override
@@ -255,7 +254,8 @@ public class JdbcStandingsRepository implements StandingsRepository {
                 .query((rs, i) -> Map.entry(rs.getLong("user_id"), new DiemDaLuu(
                         rs.getInt("total_score"),
                         rs.getInt("penalty_seconds"),
-                        rs.getInt("solved_count"))))
+                        rs.getInt("solved_count"),
+                        thoiDiem(rs, "last_scoring_at"))))
                 .list()
                 .forEach(e -> ketQua.put(e.getKey(), e.getValue()));
         return ketQua;

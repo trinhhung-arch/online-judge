@@ -32,19 +32,22 @@ public class FreezeStandingsScheduler {
     private final StandingsRepository standings;
     private final StandingsLock khoa;
     private final JudgingQueries judging;
+    private final StandingsEventBus publisher;
     private final AppProperties properties;
     private final Clock clock;
     private final TransactionTemplate tx;
 
     public FreezeStandingsScheduler(ContestRepository contests, StandingsRepository standings,
                                     StandingsLock khoa, JudgingQueries judging,
-                                    AppProperties properties, Clock clock,
+                                    StandingsEventBus publisher, AppProperties properties,
+                                    Clock clock,
                                     @Qualifier("appTransactionManager")
                                     PlatformTransactionManager txManager) {
         this.contests = contests;
         this.standings = standings;
         this.khoa = khoa;
         this.judging = judging;
+        this.publisher = publisher;
         this.properties = properties;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
@@ -80,6 +83,7 @@ public class FreezeStandingsScheduler {
             return true;
         });
         if (Boolean.TRUE.equals(vuaChup)) {
+            publisher.bangDaDoi(contest.id());
             log.info("Đã đóng băng bảng xếp hạng contest {} tại {}",
                     contest.id(), contest.freezeAt());
         }

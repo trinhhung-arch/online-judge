@@ -35,7 +35,7 @@ public interface StandingsRepository {
 
     Map<Long, DiemDaLuu> tongKetDaLuu(long contestId);
 
-    record DiemDaLuu(int tongDiem, int penaltyGiay, int soBaiDat) {
+    record DiemDaLuu(int tongDiem, int penaltyGiay, int soBaiDat, Instant lanGhiDiemCuoi) {
     }
 
     void ghiDrift(long contestId, int soDongKiem, int soDongLech, Map<String, Object> chiTiet);

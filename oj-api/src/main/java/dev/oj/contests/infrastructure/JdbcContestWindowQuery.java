@@ -30,6 +30,15 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                             WHERE starts_at <= :bayGio AND ends_at > :bayGio)
             """;
 
+    private static final String THUOC_KY_THI_CHUA_CHOT = """
+            SELECT EXISTS (SELECT 1
+                             FROM contest_problems cp
+                             JOIN contests c ON c.id = cp.contest_id
+                            WHERE cp.problem_id = :problemId
+                              AND c.starts_at <= :bayGio
+                              AND c.standings_settled_at IS NULL)
+            """;
+
     private static final String BI_KHOA = """
             SELECT EXISTS (
                 SELECT 1
@@ -42,7 +51,14 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                         AND (NOT c.registration_required
                              OR EXISTS (SELECT 1 FROM contest_registrations r
                                          WHERE r.contest_id = c.id
-                                           AND r.user_id = :userId))))
+                                           AND r.user_id = :userId)))
+                   AND (c.starts_at <= :bayGio
+                        OR NOT EXISTS (SELECT 1
+                                         FROM contest_problems k
+                                         JOIN contests dang_chay ON dang_chay.id = k.contest_id
+                                        WHERE k.problem_id = cp.problem_id
+                                          AND dang_chay.starts_at <= :bayGio
+                                          AND dang_chay.ends_at > :bayGio)))
             """;
 
     private static final String BI_KHOA_CHO_NGUOI_XEM = """
@@ -56,6 +72,13 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                          OR EXISTS (SELECT 1 FROM contest_registrations r
                                      WHERE r.contest_id = c.id
                                        AND r.user_id = :userId)))
+               AND (c.starts_at <= :bayGio
+                    OR NOT EXISTS (SELECT 1
+                                     FROM contest_problems k
+                                     JOIN contests dang_chay ON dang_chay.id = k.contest_id
+                                    WHERE k.problem_id = cp.problem_id
+                                      AND dang_chay.starts_at <= :bayGio
+                                      AND dang_chay.ends_at > :bayGio))
             """;
 
     private static final String NAM_TRONG_KY_THI_NAO_DO = """
@@ -79,6 +102,15 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                 .optional()
                 .map(OptionalLong::of)
                 .orElseGet(OptionalLong::empty);
+    }
+
+    @Override
+    public boolean deThuocKyThiChuaChot(long problemId) {
+        return Boolean.TRUE.equals(jdbc.sql(THUOC_KY_THI_CHUA_CHOT)
+                .param("problemId", problemId)
+                .param("bayGio", bayGio())
+                .query(Boolean.class)
+                .single());
     }
 
     @Override

@@ -186,7 +186,7 @@ nào ra internet; mọi dịch vụ nghe `127.0.0.1`. Gập máy thì site đón
 
 | Thành phần | Chạy dưới dạng | Ai bật và giữ sống |
 |---|---|---|
-| **oj-api** | `java -jar ~/oj-release/oj-api-hien-tai.jar` (symlink tới bản đang chạy) | launchd `dev.oj.api` — [`scripts/khoi-dong-api.sh`](../scripts/khoi-dong-api.sh) |
+| **oj-api** | `java -jar ~/oj-release/oj-api-hien-tai.jar` (symlink tới bản đang chạy), Java 25 ([ADR 030](adr/030-api-chay-java-25.md)) | launchd `dev.oj.api` — [`scripts/khoi-dong-api.sh`](../scripts/khoi-dong-api.sh) |
 | **oj-worker** | container `oj-worker`, ảnh `oj-worker:arm64` | Docker, `restart: unless-stopped` — [`scripts/trien-khai-mac.sh`](../scripts/trien-khai-mac.sh) |
 | Postgres · Redis · RabbitMQ · kho testdata | `docker compose` | Docker, `restart: unless-stopped` |
 | cloudflared | tiến trình | launchd `dev.oj.cloudflared` — [`infra/launchd/`](../infra/launchd/) |
@@ -207,7 +207,8 @@ cp oj-api/target/oj-api-0.0.1-SNAPSHOT.jar ~/oj-release/oj-api-$(git rev-parse -
 
 `doi-jar` từ chối nếu có kỳ thi đang chạy hoặc mở trong 30 phút · chép `.env` sang
 `~/oj-release/api.env` · sao lưu DB · đổi symlink · khởi động lại (downtime ~5 giây) · đợi dòng
-`Started` mới và `/status` 200 · **không lên thì tự lùi về jar cũ**. Migration Flyway chạy lúc
+`Started` mới và `/status` 200 · **không lên thì tự lùi về jar cũ**. Máy chưa có Java 25
+(`brew install openjdk@25`) thì script dừng ngay, chưa đổi gì. Migration Flyway chạy lúc
 bản mới khởi động — ngay sau bản sao lưu ấy.
 
 * **Lùi bản API:** `./scripts/khoi-dong-api.sh doi-jar ~/oj-release/<jar cũ>` — jar cũ không bị xoá.
@@ -485,7 +486,7 @@ có một lần thử mỗi 10 giây.
 |---|---|---|---|
 | ★ **Tiến trình `oj-worker` chưa từng khởi động được** — không bean `RestClient.Builder` | M1 | mọi test của `oj-worker` dựng đối tượng bằng `new`; **không test nào dựng Spring context** | `JudgeApiClientConfig` + `WorkerContextSmokeTest` |
 | ★ `LocalDirectoryTestdataSource` không bao giờ được đăng ký — `@ConditionalOnMissingBean` trên một `@Component` | M2 | như trên. Annotation ấy **chỉ đáng tin trong auto-configuration** | gỡ annotation; xung đột hai hiện thực giờ hỏng ồn ào, đúng ý định ban đầu |
-| `JobRunner` chạy job **đồng bộ trên luồng lập lịch chung** với reaper | M4 | pool `spring.task.scheduling` mặc định có **một** luồng; một job nạp 200MB chặn reaper suốt thời gian đó → bài kẹt `JUDGING` quá 120s mà không ai thu hồi (R1) | executor riêng, cùng cách `SseStreams` (lúc đó tên là `SseHeartbeat`) đã làm ở M3 |
+| `JobRunner` chạy job **đồng bộ trên luồng lập lịch chung** với reaper | M4 | pool `spring.task.scheduling` mặc định có **một** luồng; một job nạp 200MB chặn reaper suốt thời gian đó → bài kẹt `JUDGING` quá 120s mà không ai thu hồi (R1) | executor riêng, cùng cách `SseStreams` (lúc đó tên là `SseHeartbeat`) đã làm ở M3. Pool chung nay có 6 luồng, và `SchedulingConfig` giữ con số ấy khi bật luồng ảo (`SchedulingConfigTest`) |
 | Con trỏ phân trang `audit_log` cắt xuống **mili** giây | M6 | `timestamptz` có độ chính xác **micro** giây → trang hai thiếu dòng, và chỉ thiếu khi các bản ghi rơi vào cùng một mili giây | ca `cung_mili_khac_micro_khong_bo_sot`, đã kiểm chứng bằng cách trả lại lỗi cũ |
 | Cache `system_settings` nhớ **mặc định của người gọi đầu tiên** | M6 | khoá vắng mặt + hai người gọi có hai mặc định khác nhau → mượn mặc định của nhau. `ai_review.enabled` mặc định `false`, `submissions.accepting` mặc định `true` | cache giữ ba trạng thái: `true` · `false` · *không có* |
 

@@ -33,7 +33,7 @@ public interface SubmissionRepository {
 
     Optional<Instant> lastSubmittedAt(long userId);
 
-    boolean markJudging(long submissionId, int attempt);
+    boolean markJudging(long submissionId, int attempt, int testdataVersion);
 
     boolean markDone(long submissionId, int attempt, JudgeOutcome outcome, Instant judgedAt);
 

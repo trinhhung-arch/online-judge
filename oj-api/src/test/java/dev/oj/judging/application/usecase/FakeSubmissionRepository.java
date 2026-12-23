@@ -26,6 +26,7 @@ class FakeSubmissionRepository implements SubmissionRepository {
         boolean markDoneKhop = true;
         Collection<Long> requeued;
         Integer judgingAttempt;
+        Integer judgingTestdataVersion;
         Long requesterId;
         Role requesterRole;
         Long cursorSeen;
@@ -75,9 +76,10 @@ class FakeSubmissionRepository implements SubmissionRepository {
         }
 
         @Override
-        public boolean markJudging(long submissionId, int attempt) {
+        public boolean markJudging(long submissionId, int attempt, int testdataVersion) {
             calls.add("submissions.markJudging");
             judgingAttempt = attempt;
+            judgingTestdataVersion = testdataVersion;
             return true;
         }
 

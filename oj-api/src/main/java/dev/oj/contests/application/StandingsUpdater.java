@@ -128,10 +128,11 @@ public class StandingsUpdater {
         tx.executeWithoutResult(status -> {
             khoa.khoaKyThi(contestId);
             long watermark = standings.watermark(contestId);
+            long tran = contests.daChotBangXepHang(contestId) ? Long.MAX_VALUE : watermark;
             List<ScoredSubmission> cacBai = moiBaiCuaNguoi(contestId, userId);
             standings.xoaCuaNguoi(contestId, userId);
             List<ScoredSubmission> daTinh = cacBai.stream()
-                    .filter(b -> b.submissionId() <= watermark).toList();
+                    .filter(b -> b.submissionId() <= tran).toList();
             if (!daTinh.isEmpty()) {
                 ghiLo(contest, daTinh, Set.of(userId), watermark);
             }

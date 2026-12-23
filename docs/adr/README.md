@@ -36,3 +36,5 @@ Quy tắc: ADR **không sửa, chỉ thay thế**. Đổi ý thì viết file m�
 | [026](026-gia-han-lease-theo-tien-do.md) | Lease được gia hạn theo tiến độ: reaper bắt worker im lặng, không bắt bài chấm lâu | v1.1 |
 | [027](027-bai-bi-an-khong-tinh-diem.md) | Bài bị ẩn không tính điểm; ẩn hay hiện lại thì tính lại dòng của đúng người đó | v1.1 |
 | [028](028-minio-doi-sang-silo.md) | Đổi ảnh MinIO sang Silo (`pgsty/silo`) — quay.io gỡ ảnh, đổi tại chỗ, giữ nguyên volume | vận hành |
+| [029](029-bo-test-chon-luc-worker-nhan-bai.md) | Bộ test chọn lúc worker nhận bài, không phải lúc nộp; đề thi khoá tới khi bảng chốt | v1.1 |
+| [030](030-api-chay-java-25.md) | API chạy trên Java 25, mã vẫn biên dịch ở mức 21 | vận hành |

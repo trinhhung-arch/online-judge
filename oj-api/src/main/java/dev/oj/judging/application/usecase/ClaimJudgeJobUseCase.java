@@ -46,7 +46,7 @@ public class ClaimJudgeJobUseCase {
         }
         ClaimedJob job = claimed.get();
 
-        submissions.markJudging(job.submissionId(), job.attempt());
+        submissions.markJudging(job.submissionId(), job.attempt(), job.testdataVersion());
 
         try {
             Optional<JudgeSpec> spec =

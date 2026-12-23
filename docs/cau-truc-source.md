@@ -47,7 +47,7 @@ online-judge/
 │   ├── cloudflared/config.yml      ← chỉ publish /api/v1/**, chặn /internal/judge/*
 │   └── launchd/*.plist             ← API, tunnel, ba job sao lưu: DB 15 phút (R4), base backup, testdata; job canh chúng
 │
-├── scripts/                        ← 15 script + tai-trong/ (bộ k6). `ls scripts/` là nguồn
+├── scripts/                        ← 16 script + tai-trong/ (bộ k6). `ls scripts/` là nguồn
 │   ├── chay-dev.sh                   sự thật; liệt kê đủ ở đây là một danh sách sẽ lạc hậu
 │   ├── trien-khai-mac.sh
 │   ├── sao-luu-db.sh · khoi-phuc-db.sh · sao-luu-testdata.sh · canh-sao-luu.sh
@@ -68,7 +68,7 @@ online-judge/
 │
 └── .github/workflows/              ← cả bốn chạy trên PR vào main và sau khi merge vào main;
     │                                 nhánh chưa mở PR thì không chạy
-    ├── ci.yml                      ← mvnw verify + ArchUnit + kiem-noi-chuoi-sql, < 10 phút
+    ├── ci.yml                      ← mvnw verify + ArchUnit + kiem-noi-chuoi-sql + kiem-bang-xep-hang, < 10 phút
     ├── sandbox-attack.yml          ← 14 test tấn công (SEC1) — ĐÃ BẬT ở M2
     ├── quet-phu-thuoc.yml          ← Trivy, CRITICAL/HIGH có bản vá thì đỏ (SEC2) — 2026-09-21
     └── buildx.yml                  ← multi-arch amd64 + arm64 (C1)
@@ -249,7 +249,8 @@ noClasses().that().resideOutsideOfPackage("dev.oj.judging..")
 
 ```
 dev.oj.platform/
-├── config/            OjProperties (mọi ngưỡng có tên), DataSourceConfig (2 pool!)
+├── config/            OjProperties (mọi ngưỡng có tên), DataSourceConfig (2 pool!),
+│                      SchedulingConfig (6 luồng thường cho job @Scheduled)
 ├── error/             GlobalExceptionHandler, ApiError — không lộ stack trace ra client
 ├── security/          JwtFilter, InternalSecretFilter, @RequiresRole, CurrentUser
 ├── web/               Cursor, Page<T>, CursorPageArgumentResolver

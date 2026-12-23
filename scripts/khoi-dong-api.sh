@@ -9,7 +9,7 @@ NHAT_KY=$PHAT_HANH/nhat-ky/api.log
 NHAN=dev.oj.api
 PLIST=$HOME/Library/LaunchAgents/$NHAN.plist
 MIEN=gui/$(id -u)
-JAVA=${OJ_JAVA:-/opt/homebrew/opt/openjdk@21/bin/java}
+JAVA=${OJ_JAVA:-/opt/homebrew/opt/openjdk@25/bin/java}
 TRANG_THAI=http://127.0.0.1:8080/api/v1/status
 GOC=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -28,6 +28,7 @@ chay() {
 pid_launchd() { launchctl print "$MIEN/$NHAN" 2>/dev/null | awk '$1 == "pid" {print $3}'; }
 
 chep_ra_ngoai() {
+    [ -x "$JAVA" ] || loi "Không có $JAVA — chạy: brew install openjdk@25"
     [ -r "$GOC/.env" ] || loi "Không có $GOC/.env — chạy lệnh này từ gốc repo."
     mkdir -p "$PHAT_HANH/bin"
     ( umask 077; cp "$GOC/.env" "$ENV_CHEP.tam" && mv "$ENV_CHEP.tam" "$ENV_CHEP" )

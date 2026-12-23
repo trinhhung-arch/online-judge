@@ -4,10 +4,13 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.security.InternalAccess;
 import dev.oj.platform.security.PublicAccess;
 import dev.oj.platform.security.RequiresRole;
+import dev.oj.platform.security.Role;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
@@ -86,6 +89,45 @@ class CodingRulesTest {
                             + "use-case còn được gọi từ consumer, job nền và test (bất biến #11). "
                             + "Ba annotation là ba lập trường, và không có lập trường thứ tư là "
                             + "'chưa nghĩ tới'");
+
+    @ArchTest
+    static final ArchRule bm81_khong_api_nguy_hiem =
+            noClasses()
+                    .should().dependOnClassesThat().haveFullyQualifiedName("java.util.Random")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.util.concurrent.ThreadLocalRandom")
+                    .orShould().callMethod(Math.class, "random")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.io.ObjectInputStream")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.lang.ProcessBuilder")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.lang.Runtime")
+                    .orShould().callMethod(Class.class, "forName", String.class)
+                    .orShould().dependOnClassesThat().resideInAnyPackage("javax.script..", "javax.naming..",
+                            "java.beans..", "javax.xml..")
+                    .because("BM-81: token, mã xác minh, mã dự phòng phải lấy từ SecureRandom; API không bao giờ chạy "
+                            + "tiến trình, giải tuần tự Java, tra JNDI hay nạp lớp theo tên — mỗi thứ là một đường "
+                            + "chạy mã từ dữ liệu người lạ");
+
+    @ArchTest
+    static final ArchRule bm81_chi_captcha_goi_http_ra_ngoai =
+            noClasses()
+                    .that().haveNameNotMatching(".*\\.TurnstileVerifier(\\$.*)?")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "org.springframework.web.client..", "org.springframework.web.reactive..", "java.net.http..")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.net.URL")
+                    .orShould().dependOnClassesThat().haveFullyQualifiedName("java.net.Socket")
+                    .because("BM-81: một chỗ thứ hai biết tải URL là một chỗ có thể bị lái đi gọi 127.0.0.1 (SSRF): "
+                            + "actuator, MinIO, RabbitMQ đều nghe ở đó");
+
+    @ArchTest
+    static final ArchRule bm106_viec_cua_setter_admin_de_lai_dau_vet =
+            classes()
+                    .that(describe("dành cho SETTER hoặc ADMIN", c -> c.isAnnotatedWith(RequiresRole.class)
+                            && c.getAnnotationOfType(RequiresRole.class).value() != Role.USER))
+                    .and().haveNameNotMatching(".*\\.((ListUsers|ReadAuditLog|GetJob|ImportTestdata|CancelJob)UseCase"
+                            + "|OpsDashboardController)")
+                    .should().dependOnClassesThat().areAssignableTo(AuditLog.class)
+                    .because("BM-106: việc nào SETTER hay ADMIN làm được thì audit_log phải trả lời được ai làm, lúc "
+                            + "nào. Lớp được miễn: bốn lớp chỉ đọc; ImportTestdata vì TestdataImportJob ghi lúc "
+                            + "kích hoạt; CancelJob là chỗ thiếu đã biết, chờ quyết");
 
     @ArchTest
     static final ArchRule luat9_doc_de_khong_cham_kho_doi_tuong =

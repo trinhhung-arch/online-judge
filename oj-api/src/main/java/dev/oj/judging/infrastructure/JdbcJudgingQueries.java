@@ -6,7 +6,9 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,7 +20,7 @@ public class JdbcJudgingQueries implements JudgingQueries {
                    COALESCE(max_score, 0) AS max_score, created_at
               FROM submissions
              WHERE contest_id = :contestId
-               AND status = 'DONE'
+               AND verdict IS NOT NULL
                AND hidden_at IS NULL
                AND id > :sau
              ORDER BY id
@@ -30,7 +32,7 @@ public class JdbcJudgingQueries implements JudgingQueries {
                 SELECT id, user_id, problem_id, verdict, score, max_score, created_at, status
                   FROM submissions
                  WHERE contest_id = :contestId
-                   AND hidden_at IS NULL
+                   AND (hidden_at IS NULL OR status <> 'DONE')
                    AND id > :sau
                  ORDER BY id
                  LIMIT :gioiHan
@@ -41,6 +43,16 @@ public class JdbcJudgingQueries implements JudgingQueries {
              WHERE status = 'DONE'
                AND id < ALL (SELECT id FROM lo WHERE status <> 'DONE')
              ORDER BY id
+            """;
+
+    private static final String BAI_KE_TIEP_DA_CHAM_TRUOC = """
+            SELECT COALESCE((SELECT status = 'DONE' AND judged_at < :luc
+                               FROM submissions
+                              WHERE contest_id = :contestId
+                                AND (hidden_at IS NULL OR status <> 'DONE')
+                                AND id > :sau
+                              ORDER BY id
+                              LIMIT 1), false)
             """;
 
     private static final String CUA_DE = """
@@ -62,7 +74,7 @@ public class JdbcJudgingQueries implements JudgingQueries {
               FROM submissions
              WHERE user_id = :userId
                AND contest_id = :contestId
-               AND status = 'DONE'
+               AND verdict IS NOT NULL
                AND hidden_at IS NULL
                AND id > :sau
              ORDER BY id
@@ -124,6 +136,16 @@ public class JdbcJudgingQueries implements JudgingQueries {
                 .param("contestId", contestId)
                 .query(Boolean.class)
                 .single());
+    }
+
+    @Override
+    public boolean baiKeTiepDaChamTruoc(long contestId, long sauSubmissionId, Instant luc) {
+        return jdbc.sql(BAI_KE_TIEP_DA_CHAM_TRUOC)
+                .param("contestId", contestId)
+                .param("sau", sauSubmissionId)
+                .param("luc", OffsetDateTime.ofInstant(luc, ZoneOffset.UTC))
+                .query(Boolean.class)
+                .single();
     }
 
     @Override

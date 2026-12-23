@@ -28,3 +28,13 @@ lẫn IOI gấp bài của từng người độc lập với người khác; h�
   lại một đoạn bài của người khác — vô hại vì phép gấp idempotent theo `last_applied_submission_id`.
 - Bản chụp đóng băng của người đó được tính lại từ mọi bài nộp trước `freeze_at`, kể cả bài chấm
   xong sau lúc chụp — khớp FR-CON-05, có thể khác bản chụp gốc ở đúng những bài ấy.
+
+**Bổ sung 2026-12-23 — ẩn rồi hiện lại không được làm mất điểm.** Watermark chỉ đi tới, nên bài nào bị
+nó vượt qua lúc chưa có verdict thì không nhịp nào quay lại lấy. Ba chỗ đã sửa:
+- Bài bị ẩn khi còn chờ chấm vẫn giữ chỗ trong đoạn liền mạch như mọi bài; chấm xong mà còn ẩn thì
+  bỏ qua. Đổi lại, các bài nộp sau đợi nó chấm xong mới lên bảng, đúng như khi nó không bị ẩn.
+- Bài đang chấm lại được tính theo verdict cũ cho tới khi có verdict mới (khớp ADR 021), nên tính lại
+  một người đúng lúc đó không làm rơi bài.
+- Bảng đã chốt thì tính lại người đó theo mọi bài đã chấm, không dừng ở watermark: không còn nhịp nào
+  chạy để bù. Còn hở vài mili giây nếu hiện lại bài đúng lúc bảng đang chốt; đối soát báo, dựng lại là
+  đúng.

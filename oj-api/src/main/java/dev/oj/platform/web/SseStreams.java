@@ -99,7 +99,7 @@ public class SseStreams {
         });
     }
 
-    private static void dongIm(AutoCloseable nguon) {
+    public static void dongIm(AutoCloseable nguon) {
         try {
             nguon.close();
         } catch (Exception e) {

@@ -26,6 +26,8 @@ public interface ContestRepository {
 
     void chotBangXepHang(long contestId, Instant luc);
 
+    boolean daChotBangXepHang(long contestId);
+
     List<Contest> canDongBang(Instant bayGio);
 
     boolean congBo(long contestId, Instant luc);

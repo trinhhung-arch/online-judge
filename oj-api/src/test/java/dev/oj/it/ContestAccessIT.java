@@ -177,6 +177,21 @@ class ContestAccessIT extends PostgresIT {
         }
 
         @Test
+        @DisplayName("★ KG-20 · đề đang thi còn nằm trong một kỳ thi SAU → thí sinh vẫn xem, vẫn nộp được, và bài thuộc kỳ thi đang chạy")
+        void ky_thi_sau_khong_lay_mat_de_dang_thi() {
+            long dangThi = dangChay();
+            contests.dangKy(dangThi, USER_ID, MOC);
+            dungContest(MOC.plus(Duration.ofHours(3)), MOC.plus(Duration.ofHours(5)), null);
+
+            assertThat(getProblem.byCode("A-PLUS-B").code()).isEqualTo("A-PLUS-B");
+            long bai = submitSolution.submit(new SubmitSolutionUseCase.Command(
+                    PROBLEM_ID, "cpp20", "int main(){}")).submissionId();
+
+            assertThat(jdbc.sql("SELECT contest_id FROM submissions WHERE id = :id")
+                    .param("id", bai).query(Long.class).single()).isEqualTo(dangThi);
+        }
+
+        @Test
         @DisplayName("★ ADMIN luôn xem được — ma trận hiển thị, dòng 'đề trong contest chưa mở'")
         void admin_luon_xem_duoc() {
             dungContest(MOC.plus(Duration.ofHours(1)), MOC.plus(Duration.ofHours(4)), null);
@@ -223,7 +238,7 @@ class ContestAccessIT extends PostgresIT {
         }
 
         @Test
-        @DisplayName("kỳ thi CHƯA MỞ thì vẫn sửa được — chỉ cấm khi ĐANG chạy")
+        @DisplayName("kỳ thi CHƯA MỞ thì vẫn sửa được — chỉ khoá từ lúc khai mạc")
         void chua_mo_thi_van_sua_duoc() {
             dungContest(MOC.plus(Duration.ofHours(1)), MOC.plus(Duration.ofHours(4)), null);
 

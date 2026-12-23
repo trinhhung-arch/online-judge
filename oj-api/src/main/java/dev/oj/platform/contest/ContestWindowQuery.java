@@ -7,9 +7,7 @@ public interface ContestWindowQuery {
 
     OptionalLong contestDangChayChuaDe(long problemId);
 
-    default boolean deDangTrongContestDangChay(long problemId) {
-        return contestDangChayChuaDe(problemId).isPresent();
-    }
+    boolean deThuocKyThiChuaChot(long problemId);
 
     boolean coKyThiDangChay();
 

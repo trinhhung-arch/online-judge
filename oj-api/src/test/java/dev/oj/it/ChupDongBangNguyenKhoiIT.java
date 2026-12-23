@@ -75,6 +75,22 @@ class ChupDongBangNguyenKhoiIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("★ xem bảng đúng lúc đóng băng, trước nhịp chụp → chụp xong thấy ngay bản chụp, không kẹt bảng 0 điểm trong cache")
+    void xem_truoc_nhip_chup_khong_ket_bang_khong_diem() {
+        long id = kyThiChuaDongBang();
+        nop(id, USER_ID, bayGio.minus(Duration.ofMinutes(40)));
+        updater.capNhat(contests.timTheoId(id).orElseThrow());
+        dongBangLuc(id, bayGio.minusSeconds(1));
+        assertThat(standings.top(id, 50, true)).as("chưa chụp thì ai cũng 0 điểm")
+                .singleElement().satisfies(d -> assertThat(d.soBaiDat()).isZero());
+
+        dongBang.nhip();
+
+        assertThat(standings.top(id, 50, true)).singleElement()
+                .satisfies(d -> assertThat(d.soBaiDat()).isEqualTo(1));
+    }
+
+    @Test
     @DisplayName("★ DB-05 · bài nộp sau freeze_at, kịp chấm và vào bảng thật trước nhịp chụp, KHÔNG có trong bản chụp")
     void db05_bai_sau_gio_dong_bang_khong_vao_ban_chup() {
         Instant f = bayGio.minus(Duration.ofSeconds(30));

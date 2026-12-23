@@ -2,6 +2,10 @@ spring:
   application:
     name: oj-backend
 
+  threads:
+    virtual:
+      enabled: true
+
   # Trang, js, css phải hỏi lại máy chủ mỗi lần (304 nếu chưa đổi): để mặc định thì Cloudflare cho
   # giữ 4 giờ, và sau một lượt deploy trang mới gặp module cũ là trang trắng.
   web:

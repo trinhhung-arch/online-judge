@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class CheckerTest {
 
@@ -86,6 +87,41 @@ class CheckerTest {
         void nanVaInf() {
             assertThat(match(checker, "1.0", "NaN")).isFalse();
             assertThat(match(checker, "1.0", "Infinity")).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("★ BM-86 · output do người lạ viết — bộ so khớp không được treo, không được ném lỗi")
+    class OutputDocHai {
+
+        @Test
+        @DisplayName("★ số một triệu chữ số, số mũ khổng lồ, 0.000…1, một triệu token, chỉ toàn khoảng trắng, byte rác → trả lời trong vài giây, không AC, không lỗi")
+        void khong_treo_khong_loi() {
+            byte[] rac = new byte[1 << 20];
+            new java.util.Random(7).nextBytes(rac);
+            for (CheckerType loai : CheckerType.values()) {
+                Checker checker = Checkers.of(loai, loai == CheckerType.FLOAT ? new BigDecimal("0.000001") : null);
+                assertTimeoutPreemptively(java.time.Duration.ofSeconds(10), () -> {
+                    for (String ra : java.util.List.of("9".repeat(1 << 20), "0." + "0".repeat(1 << 20) + "1", "1e999999999",
+                            "-1e999999999", "2.2250738585072012e-308", "1 ".repeat(1 << 19), " ".repeat(1 << 20),
+                            "\0".repeat(1 << 20), "-".repeat(1 << 20), "")) {
+                        assertThat(match(checker, "12345", ra)).as("%s · %.12s", loai, ra).isFalse();
+                    }
+                    assertThat(checker.matches("12345".getBytes(StandardCharsets.UTF_8), rac)).isFalse();
+                });
+            }
+        }
+
+        @Test
+        @DisplayName("★ in kèm đáp án khác, chữ số toàn khổ hay Ả Rập, ký tự vô hình → không bao giờ AC ở bất kỳ bộ so khớp nào")
+        void khong_lua_duoc() {
+            for (CheckerType loai : CheckerType.values()) {
+                Checker checker = Checkers.of(loai, loai == CheckerType.FLOAT ? new BigDecimal("0.000001") : null);
+                for (String ra : java.util.List.of("1 2 3 4 5 6 7 8 9 10", "8 7", "7 8", "7\n8", "\uFF17", "\u0667", "7\u200B", "\uFEFF7",
+                        "7;", "7|8", "*", ".*", "7 7")) {
+                    assertThat(match(checker, "7", ra)).as("%s · '%s'", loai, ra).isFalse();
+                }
+            }
         }
     }
 

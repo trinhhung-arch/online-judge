@@ -29,12 +29,12 @@ trình duyệt ──▶ oj-api ──▶ PostgreSQL (nguồn sự thật, kể 
 - **oj-worker** — máy chấm, không có database; nhận việc qua API, chạy bài trong `isolate`.
 - **oj-contract** — hợp đồng dữ liệu giữa API và worker.
 
-**Công nghệ:** Java 21 · Spring Boot 4.2 · PostgreSQL 16 · Redis · RabbitMQ · MinIO · isolate ·
+**Công nghệ:** Java 21 (API chạy trên JDK 25) · Spring Boot 4.2 · PostgreSQL 16 · Redis · RabbitMQ · MinIO · isolate ·
 Testcontainers · ArchUnit.
 
 ## Chạy thử trên máy dev
 
-Cần JDK 21 và Docker.
+Cần JDK 25 và Docker.
 
 ```bash
 cp .env.example .env
