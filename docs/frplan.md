@@ -183,6 +183,9 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-SUB-11 | Hiển thị thời gian chạy **làm tròn 10ms**, kèm chú thích máy chấm chuẩn. Bộ nhớ **làm tròn lên tới MB** (không bao giờ thấp hơn số đo); số đo thô giữ trong DB (2026-11-15, BM-2) | P7, C (ARM/x86) | Must |
 | FR-SUB-12 | Bài `IE` được tự động chấm lại tối đa 2 lần trước khi báo lỗi cho người dùng | R3 | Must |
 
+> **FR-SUB-10** (2026-12-23): mỗi đề giữ riêng một nháp cho từng ngôn ngữ. Nháp lưu sau khi ngừng gõ 0,8 giây,
+> và lưu ngay khi đổi ngôn ngữ hoặc rời trang.
+
 ### 2.4 — FR-CON · Kỳ thi  *(M5, tuần 10–12 — Người A)*
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |

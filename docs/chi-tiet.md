@@ -103,7 +103,7 @@ Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao d
 > điều đó là cách người đọc kết luận rằng `ra-de.html` chưa được viết.
 
 Nháp mã nguồn nằm trong `localStorage`, khoá theo *(đề, ngôn ngữ)* — đổi ngôn ngữ không xoá
-mất bản đang viết dở. Nháp **cố ý không gửi lên server**: đó là lời giải chưa nộp, và một
+mất bản đang viết dở, vì nháp được lưu ngay trước khi đổi. Nháp **cố ý không gửi lên server**: đó là lời giải chưa nộp, và một
 bảng chứa nó là một bảng ADMIN đọc được giữa kỳ thi.
 
 Trình soạn mã **hiện luôn hạ xuống `<textarea>` thường** — mất tô màu cú pháp, **giữ nguyên

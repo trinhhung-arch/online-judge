@@ -21,9 +21,17 @@ export function luu(problemCode, languageCode, ma) {
 }
 
 export function hoanLai(fn, cho = 800) {
-    let hen;
-    return (...args) => {
-        clearTimeout(hen);
-        hen = setTimeout(() => fn(...args), cho);
+    let hen = null;
+    const chay = () => { hen = null; fn(); };
+    return {
+        sau() {
+            clearTimeout(hen);
+            hen = setTimeout(chay, cho);
+        },
+        ngay() {
+            if (hen === null) return;
+            clearTimeout(hen);
+            chay();
+        },
     };
 }
