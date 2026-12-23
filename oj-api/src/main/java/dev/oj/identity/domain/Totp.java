@@ -60,7 +60,7 @@ public final class Totp {
                 + "&period=" + BUOC_GIAY;
     }
 
-    private static String sinhMa(byte[] khoa, long buoc) {
+    static String sinhMa(byte[] khoa, long buoc) {
         byte[] dem = new byte[8];
         for (int i = 7; i >= 0; i--) {
             dem[i] = (byte) (buoc & 0xff);
@@ -119,7 +119,7 @@ public final class Totp {
         return ra.toString();
     }
 
-    private static byte[] giaiMaBase32(String chu) {
+    static byte[] giaiMaBase32(String chu) {
         int bo = 0;
         int soBit = 0;
         byte[] tam = new byte[chu.length() * 5 / 8 + 1];

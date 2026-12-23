@@ -3,7 +3,7 @@ package dev.oj.it;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import dev.oj.identity.domain.Totp;
+import dev.oj.identity.domain.MaTotp;
 import dev.oj.platform.config.AppProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -92,7 +92,7 @@ class SessionLifecycleHttpIT extends HttpIT {
                     .body(Map.of("password", MAT_KHAU_DEV))).getBody().get("secretBase32");
             var bat = goi(http.post().uri("/api/v1/me/2fa/xac-nhan")
                     .header("Authorization", token)
-                    .body(Map.of("ma", maTotp(biMat))));
+                    .body(Map.of("ma", MaTotp.luc(biMat, java.time.Instant.now().getEpochSecond()))));
             assertThat(bat.getStatusCode()).isEqualTo(HttpStatus.OK);
 
             assertThat(lamMoi((String) phien.get("refreshToken")).getStatusCode())
@@ -101,16 +101,6 @@ class SessionLifecycleHttpIT extends HttpIT {
             assertThat(jdbc.sql("""
                     SELECT detail ->> 'soPhienDaThuHoi' FROM audit_log WHERE action = 'TWO_FACTOR_ENABLED'
                     """).query(String.class).single()).isEqualTo("1");
-        }
-
-        private static String maTotp(String biMat) {
-            long giay = java.time.Instant.now().getEpochSecond();
-            for (int i = 0; ; i++) {
-                String ma = "%06d".formatted(i);
-                if (Totp.kiem(biMat, ma, giay) != null && Totp.kiem(biMat, ma, giay + Totp.BUOC_GIAY) != null) {
-                    return ma;
-                }
-            }
         }
 
         @Test

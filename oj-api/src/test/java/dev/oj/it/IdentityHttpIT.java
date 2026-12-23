@@ -181,16 +181,7 @@ class IdentityHttpIT extends HttpIT {
         }
 
         private String maBayGio() {
-            long giay = java.time.Instant.now().getEpochSecond();
-            for (int i = 0; i < 1_000_000; i++) {
-                String ma = String.format("%06d", i);
-                Long buoc = dev.oj.identity.domain.Totp.kiem(BI_MAT, ma, giay);
-                if (buoc != null
-                        && buoc == Math.floorDiv(giay, dev.oj.identity.domain.Totp.BUOC_GIAY)) {
-                    return ma;
-                }
-            }
-            throw new AssertionError("không dò được mã");
+            return dev.oj.identity.domain.MaTotp.luc(BI_MAT, java.time.Instant.now().getEpochSecond());
         }
 
         @Test

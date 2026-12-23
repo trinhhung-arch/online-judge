@@ -5,6 +5,7 @@ import dev.oj.identity.application.port.SecretCipher;
 import dev.oj.identity.application.port.TwoFactorRepository;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.MaDuPhong;
+import dev.oj.identity.domain.MaTotp;
 import dev.oj.identity.domain.Totp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -97,15 +98,6 @@ class ChongPhatLaiHaiLopIT extends PostgresIT {
     }
 
     private String maHienTai() {
-        long giay = Instant.now().getEpochSecond();
-        long buoc = Math.floorDiv(giay, Totp.BUOC_GIAY);
-        for (int i = 0; i < 1_000_000; i++) {
-            String ma = String.format("%06d", i);
-            Long khop = Totp.kiem(biMat, ma, giay);
-            if (khop != null && khop == buoc) {
-                return ma;
-            }
-        }
-        throw new AssertionError("không dò được mã — bản cài đặt Totp hỏng");
+        return MaTotp.luc(biMat, Instant.now().getEpochSecond());
     }
 }
