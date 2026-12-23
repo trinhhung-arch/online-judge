@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -41,9 +42,13 @@ class KhungGioKyThiIT extends PostgresIT {
     @Autowired AuthorContestUseCase author;
 
     private long kyThi(Instant batDau, Instant ketThuc) {
+        return kyThi(batDau, ketThuc, PROBLEM_ID);
+    }
+
+    private long kyThi(Instant batDau, Instant ketThuc, long problemId) {
         long id = contests.tao(new ContestRepository.ContestMoi("khung-" + System.nanoTime(),
                 "Thi thử", "ICPC", batDau, ketThuc, null, 20, true, true, ADMIN_ID));
-        soanKyThi.themDe(id, PROBLEM_ID, "A", 100, ADMIN_ID, true);
+        soanKyThi.themDe(id, problemId, "A", 100, ADMIN_ID, true);
         return id;
     }
 
@@ -78,6 +83,71 @@ class KhungGioKyThiIT extends PostgresIT {
         assertThat(luc(KET_THUC.minus(MOT_GIAY)).deBiKhoaBoiLichThi(PROBLEM_ID, chuaDangKy, false))
                 .as("chưa đăng ký, kỳ thi còn một giây").isTrue();
         assertThat(luc(KET_THUC).deBiKhoaBoiLichThi(PROBLEM_ID, chuaDangKy, false)).isFalse();
+    }
+
+    private void kiemKhoa(Instant t, Long ai, boolean biKhoa) {
+        assertThat(luc(t).deBiKhoaBoiLichThi(PROBLEM_ID, ai, false))
+                .as("trang đề, người %s, lúc %s", ai, t).isEqualTo(biKhoa);
+        assertThat(luc(t).deBiKhoaChoNguoiXem(ai).contains(PROBLEM_ID))
+                .as("danh sách đề, người %s, lúc %s", ai, t).isEqualTo(biKhoa);
+    }
+
+    @Test
+    @DisplayName("★ KG-20 · đề dùng ở kỳ thi đang chạy và ở một kỳ thi sau → người thi kỳ đang chạy vẫn mở được đề tới hết giờ; người chỉ đăng ký kỳ sau và khách thì không; hết giờ là khoá lại với mọi người")
+    void kg20_ky_thi_sau_khong_khoa_de_dang_thi() {
+        Instant kySau = KET_THUC.plus(Duration.ofDays(1));
+        Instant truocGio = BAT_DAU.minus(MOT_GIAY);
+        long thiKySau = jdbc.sql("""
+                INSERT INTO users (handle, email, display_name)
+                VALUES ('thi-ky-sau', 'thi-ky-sau@oj.test', 'Thi kỳ sau')
+                RETURNING id
+                """).query(Long.class).single();
+        long dangThi = kyThi(BAT_DAU, KET_THUC);
+        contests.dangKy(dangThi, USER_ID, truocGio);
+        contests.dangKy(kyThi(kySau, kySau.plus(Duration.ofHours(5))), thiKySau, truocGio);
+
+        kiemKhoa(truocGio, USER_ID, true);
+        for (Instant t : List.of(BAT_DAU, KET_THUC.minus(MOT_GIAY))) {
+            kiemKhoa(t, USER_ID, false);
+            kiemKhoa(t, thiKySau, true);
+            kiemKhoa(t, null, true);
+        }
+        kiemKhoa(KET_THUC, USER_ID, true);
+
+        jdbc.sql("UPDATE contests SET registration_required = FALSE WHERE id = :id")
+                .param("id", dangThi).update();
+        kiemKhoa(BAT_DAU, null, false);
+        kiemKhoa(KET_THUC, null, true);
+    }
+
+    @Test
+    @DisplayName("★ KG-21 · hai kỳ thi cùng đang chạy, cùng có một đề (FR-CON-01 cấm, chỉ còn khi dữ liệu lệch) → phải vào được cả hai mới mở đề")
+    void kg21_hai_ky_thi_cung_chay_thi_khoa_chat() {
+        long mot = kyThi(BAT_DAU, KET_THUC);
+        long hai = kyThi(BAT_DAU, KET_THUC);
+
+        contests.dangKy(mot, USER_ID, BAT_DAU.minus(MOT_GIAY));
+        kiemKhoa(BAT_DAU, USER_ID, true);
+
+        contests.dangKy(hai, USER_ID, BAT_DAU.minus(MOT_GIAY));
+        kiemKhoa(BAT_DAU, USER_ID, false);
+    }
+
+    @Test
+    @DisplayName("★ KG-22 · kỳ thi đang chạy không có đề ấy → đề của kỳ thi sau vẫn khoá, kể cả với người đang thi")
+    void kg22_ky_thi_khac_dang_chay_khong_mo_de_cua_ky_sau() {
+        long deKhac = jdbc.sql("""
+                INSERT INTO problems (code, title, statement_md, statement_hash, time_limit_ms,
+                                      memory_limit_kb, owner_id, status, published_at)
+                SELECT 'DE-KHAC', 'Đề khác', statement_md, statement_hash, time_limit_ms,
+                       memory_limit_kb, owner_id, 'PUBLISHED', now()
+                  FROM problems WHERE id = :id
+                RETURNING id
+                """).param("id", PROBLEM_ID).query(Long.class).single();
+        contests.dangKy(kyThi(BAT_DAU, KET_THUC, deKhac), USER_ID, BAT_DAU.minus(MOT_GIAY));
+        kyThi(KET_THUC, KET_THUC.plus(Duration.ofHours(5)));
+
+        kiemKhoa(BAT_DAU, USER_ID, true);
     }
 
     @Test
