@@ -13,6 +13,8 @@ import dev.oj.problems.domain.ProblemsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.ByteArrayOutputStream;
@@ -176,10 +178,11 @@ class TestdataImportIT extends PostgresIT {
                 .isEqualTo(1);
     }
 
-    @Test
+    @ParameterizedTest(name = "kỳ thi hết giờ sau {0}, bảng chưa chốt")
+    @ValueSource(strings = {"1 hour", "-1 second"})
     @DisplayName("★ FR-PROB-11 · kỳ thi khai mạc sau lúc nhận gói → job hỏng, đề giữ bộ test cũ, không sinh job chấm lại")
-    void ky_thi_khai_mac_thi_khong_doi_bo_test() {
-        datVaoKyThiDangChay();
+    void ky_thi_khai_mac_thi_khong_doi_bo_test(String hetGioSau) {
+        datVaoKyThiDaKhaiMac(hetGioSau);
 
         assertThatThrownBy(() -> chay(goiChuan()))
                 .isInstanceOf(ProblemsException.class)
@@ -192,13 +195,13 @@ class TestdataImportIT extends PostgresIT {
         assertThat(soJobChamLaiDangSong()).isZero();
     }
 
-    private void datVaoKyThiDangChay() {
+    private void datVaoKyThiDaKhaiMac(String hetGioSau) {
         long contestId = jdbc.sql("""
                 INSERT INTO contests (slug, title, format, starts_at, ends_at, created_by)
                 VALUES ('dang-thi', 'Đang thi', 'ICPC', now() - interval '1 minute',
-                        now() + interval '1 hour', :u)
+                        now() + CAST(:hetGioSau AS interval), :u)
                 RETURNING id
-                """).param("u", SETTER_ID).query(Long.class).single();
+                """).param("hetGioSau", hetGioSau).param("u", SETTER_ID).query(Long.class).single();
         jdbc.sql("""
                 INSERT INTO contest_problems (contest_id, problem_id, label)
                 VALUES (:c, :p, 'A')

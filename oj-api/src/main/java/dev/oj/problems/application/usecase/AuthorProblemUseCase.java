@@ -102,7 +102,7 @@ public class AuthorProblemUseCase {
     }
 
     private void camSuaKhiDangThi(long problemId) {
-        if (lichThi.deDangTrongContestDangChay(problemId)) {
+        if (lichThi.deThuocKyThiChuaChot(problemId)) {
             throw ProblemsException.dangTrongKyThi();
         }
     }

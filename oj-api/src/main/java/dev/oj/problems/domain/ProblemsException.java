@@ -20,9 +20,9 @@ public class ProblemsException extends DomainException {
 
     public static ProblemsException dangTrongKyThi() {
         return new ProblemsException(Kind.CONFLICT, "problem.dang_trong_ky_thi",
-                "Đề này đang được dùng trong một kỳ thi đang diễn ra, không sửa được. "
-                        + "Chờ kỳ thi kết thúc, hoặc gỡ đề khỏi kỳ thi.",
-                "Từ chối sửa đề đang nằm trong contest đang chạy (FR-PROB-11)");
+                "Đề này thuộc một kỳ thi chưa chốt bảng xếp hạng nên chưa sửa được. "
+                        + "Bảng tự chốt vài phút sau giờ kết thúc, khi mọi bài đã chấm xong.",
+                "Từ chối sửa đề thuộc contest chưa chốt bảng (FR-PROB-11)");
     }
 
     public static ProblemsException daCoBaiNop() {

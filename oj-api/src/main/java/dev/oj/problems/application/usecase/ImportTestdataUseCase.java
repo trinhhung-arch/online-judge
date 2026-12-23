@@ -58,7 +58,7 @@ public class ImportTestdataUseCase {
         problems.findForAuthorById(problemId, nguoiGoi.id(), nguoiGoi.isAdmin())
                 .orElseThrow(() -> ProblemNotFoundException.byId(problemId));
 
-        if (lichThi.deDangTrongContestDangChay(problemId)) {
+        if (lichThi.deThuocKyThiChuaChot(problemId)) {
             throw ProblemsException.dangTrongKyThi();
         }
 
