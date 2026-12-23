@@ -249,7 +249,8 @@ noClasses().that().resideOutsideOfPackage("dev.oj.judging..")
 
 ```
 dev.oj.platform/
-├── config/            OjProperties (mọi ngưỡng có tên), DataSourceConfig (2 pool!)
+├── config/            OjProperties (mọi ngưỡng có tên), DataSourceConfig (2 pool!),
+│                      SchedulingConfig (6 luồng thường cho job @Scheduled)
 ├── error/             GlobalExceptionHandler, ApiError — không lộ stack trace ra client
 ├── security/          JwtFilter, InternalSecretFilter, @RequiresRole, CurrentUser
 ├── web/               Cursor, Page<T>, CursorPageArgumentResolver

@@ -395,6 +395,10 @@ lại, làm mọi thứ tệ thêm. Hai pool tách nhau thì đường verdict k
 
 Cả hai pool đều chạy bằng role `oj_app`.
 
+Request chạy trên luồng ảo, nên 200 luồng của Tomcat không còn đứng trước pool: tải dồn tới bao
+nhiêu thì bấy nhiêu request cùng chờ connection. Ai chờ quá 30 giây (mặc định của Hikari) thì
+nhận lỗi. Vì vậy pool `judge` tách riêng càng cần: đường verdict không xếp hàng chung với họ.
+
 ---
 
 ## 12 · Backup, RPO và RTO

@@ -2,6 +2,10 @@ spring:
   application:
     name: oj-backend
 
+  threads:
+    virtual:
+      enabled: true
+
   servlet:
     multipart:
       max-file-size: 200MB
