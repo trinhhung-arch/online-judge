@@ -206,6 +206,19 @@ class JobsIT extends PostgresIT {
         }
 
         @Test
+        @DisplayName("★ huỷ đúng lúc job xin tạm nghỉ → vẫn CANCELLED, không ai nhặt lại chạy tiếp")
+        void huy_luc_dang_tam_nghi() {
+            long id = taoJob();
+            jobs.claim("A", Instant.now().plusSeconds(120));
+            jobs.huy(id, Instant.now());
+
+            jobs.tamNghi(id, "nhường bài nộp trực tiếp");
+
+            assertThat(jobs.timTheoId(id).orElseThrow().status()).isEqualTo(JobStatus.CANCELLED);
+            assertThat(jobs.claim("A", Instant.now().plusSeconds(120))).isEmpty();
+        }
+
+        @Test
         @DisplayName("phần trăm là null khi chưa biết tổng, không phải 0")
         void phan_tram_null_khi_chua_biet_tong() {
             long id = taoJob();
