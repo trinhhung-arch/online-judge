@@ -212,6 +212,28 @@ class BangXepHangDocIT extends PostgresIT {
         return bang.quanhNguoi(contestId, userId, 2, false).stream().map(DongCoHang::hang).toList();
     }
 
+    @Test
+    @DisplayName("★ DB-30 · cột Chờ không đếm bài đã bị ẩn, ở cả top, dòng của tôi và vùng quanh mình — bài ẩn không bao giờ được tính điểm")
+    void db30_cot_cho_khong_dem_bai_an() {
+        long id = kyThi(bayGio.minus(Duration.ofMinutes(20)));
+        long a = du.nguoi("nguoi-a");
+        du.nop(id, a, PROBLEM_ID, "WA", 0, bayGio.minus(Duration.ofMinutes(60)));
+        long bai = du.nop(id, a, PROBLEM_ID, "AC", 100, bayGio.minus(Duration.ofMinutes(10)));
+        updater.capNhat(du.doc(id));
+        du.nhipDongBang(500, bayGio).nhip();
+        assertThat(cotCho(id, a)).containsExactly(1, 1, 1);
+
+        du.anHien(bai, true);
+
+        assertThat(cotCho(id, a)).containsExactly(0, 0, 0);
+    }
+
+    private List<Integer> cotCho(long contestId, long userId) {
+        return List.of(bang.top(contestId, 50, true).getFirst().soBaiChoSauFreeze(),
+                bang.cuaNguoi(contestId, userId, true).orElseThrow().soBaiChoSauFreeze(),
+                bang.quanhNguoi(contestId, userId, 2, true).getFirst().dong().soBaiChoSauFreeze());
+    }
+
     private int soCauSql(long contestId, long userId) {
         DemQuery.batDau();
         try {

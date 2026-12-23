@@ -108,7 +108,7 @@ public class JdbcStandingsRepository implements StandingsRepository {
             """;
 
     private static final String TONG_KET_DA_LUU = """
-            SELECT user_id, total_score, penalty_seconds, solved_count
+            SELECT user_id, total_score, penalty_seconds, solved_count, last_scoring_at
               FROM contest_standings
              WHERE contest_id = :contestId
             """;
@@ -255,7 +255,8 @@ public class JdbcStandingsRepository implements StandingsRepository {
                 .query((rs, i) -> Map.entry(rs.getLong("user_id"), new DiemDaLuu(
                         rs.getInt("total_score"),
                         rs.getInt("penalty_seconds"),
-                        rs.getInt("solved_count"))))
+                        rs.getInt("solved_count"),
+                        thoiDiem(rs, "last_scoring_at"))))
                 .list()
                 .forEach(e -> ketQua.put(e.getKey(), e.getValue()));
         return ketQua;

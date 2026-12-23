@@ -59,8 +59,8 @@ class BaiAnBoSungIT extends PostgresIT {
     }
 
     @Test
-    @DisplayName("★ BA-04 · bài bị ẩn khi còn chờ chấm không chặn bảng: bài phía sau vẫn vào bảng ngay")
-    void ba04_bai_cho_bi_an_khong_chan_bang() {
+    @DisplayName("★ BA-04 · bài bị ẩn khi còn chờ chấm vẫn giữ chỗ như mọi bài: chấm xong thì bài phía sau vào ngay, bài ẩn không được cộng")
+    void ba04_bai_cho_bi_an_van_giu_cho() {
         long id = dangThi("ICPC", null);
         long b = du.nguoi("nop-sau");
         long cho = du.nopCho(id, du.nguoi("bi-an"), PROBLEM_ID, phut(1));
@@ -68,6 +68,9 @@ class BaiAnBoSungIT extends PostgresIT {
         assertThat(updater.capNhat(du.doc(id))).as("đối chứng: chưa ẩn thì bảng đứng chờ").isZero();
 
         du.anHien(cho, true);
+        assertThat(updater.capNhat(du.doc(id))).isZero();
+
+        du.cham(cho, "AC", 100);
 
         assertThat(updater.capNhat(du.doc(id))).isEqualTo(1);
         assertThat(bang.top(id, 50, false)).extracting(Dong::userId).containsExactly(b);

@@ -101,6 +101,11 @@ public class JdbcContestRepository implements ContestRepository {
              WHERE id = :id AND standings_settled_at IS NULL
             """;
 
+    private static final String DA_CHOT_BANG = """
+            SELECT EXISTS (SELECT 1 FROM contests
+                            WHERE id = :id AND standings_settled_at IS NOT NULL)
+            """;
+
     private final JdbcClient jdbc;
 
     public JdbcContestRepository(@Qualifier("appJdbcClient") JdbcClient jdbc) {
@@ -184,6 +189,11 @@ public class JdbcContestRepository implements ContestRepository {
                 .param("bayGio", luc(bayGio))
                 .query(MAPPER)
                 .list();
+    }
+
+    @Override
+    public boolean daChotBangXepHang(long contestId) {
+        return jdbc.sql(DA_CHOT_BANG).param("id", contestId).query(Boolean.class).single();
     }
 
     @Override

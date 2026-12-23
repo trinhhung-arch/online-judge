@@ -207,6 +207,11 @@ class NhipTungKyThiTest {
         }
 
         @Override
+        public boolean daChotBangXepHang(long contestId) {
+            throw chuaCan();
+        }
+
+        @Override
         public void chotBangXepHang(long contestId, Instant luc) {
             loiGoi.add("chot " + contestId);
         }
@@ -295,6 +300,11 @@ class NhipTungKyThiTest {
         @Override
         public boolean conBaiChoChamTrongContest(long contestId) {
             return conBaiCho;
+        }
+
+        @Override
+        public boolean baiKeTiepDaChamTruoc(long c, long sau, Instant luc) {
+            throw chuaCan();
         }
 
         @Override

@@ -101,7 +101,7 @@ final class DuLieuBang {
                 INSERT INTO submissions (user_id, problem_id, contest_id, language_id,
                                          source_sha256, source_bytes, testdata_version, status,
                                          attempt, verdict, score, max_score, created_at, judged_at)
-                VALUES (:u, :p, :c, 1, :sha, 12, 1, 'DONE', 1, :v, :diem, 100, :luc, now())
+                VALUES (:u, :p, :c, 1, :sha, 12, 1, 'DONE', 1, :v, :diem, 100, :luc, :luc)
                 RETURNING id
                 """).param("u", userId).param("p", problemId).param("c", contestId)
                 .param("sha", NGUON).param("v", verdict).param("diem", diem)
