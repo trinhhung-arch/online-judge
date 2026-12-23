@@ -3,8 +3,16 @@ package dev.oj.problems.infrastructure;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.time.Duration;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class CommonMarkStatementRendererTest {
 
@@ -57,6 +65,125 @@ class CommonMarkStatementRendererTest {
             String html = renderer.render("[tài liệu](https://vi.wikipedia.org/wiki/Thuật_toán)");
 
             assertThat(html).contains("https://vi.wikipedia.org");
+        }
+    }
+
+    @Nested
+    @DisplayName("★ BM-20 · Chống XSS — kiểm trên DANH SÁCH CHO PHÉP của thẻ, thuộc tính và giao thức")
+    class ChiTheAnToan {
+
+        private static final Pattern THE = Pattern.compile("</?([A-Za-z][A-Za-z0-9]*)([^>]*)>");
+        private static final Pattern THUOC_TINH = Pattern.compile("([^\\s=/]+)\\s*=\\s*\"([^\"]*)\"");
+        private static final Pattern GIAO_THUC = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*):.*", Pattern.DOTALL);
+        private static final Set<String> THE_CHO_PHEP = Set.of("p", "a", "img", "em", "strong", "code",
+                "pre", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "br",
+                "table", "thead", "tbody", "tr", "th", "td");
+        private static final Set<String> THUOC_TINH_CHO_PHEP =
+                Set.of("href", "src", "alt", "title", "class", "start", "align", "rel");
+        private static final Set<String> GIAO_THUC_CHO_PHEP = Set.of("http", "https", "mailto");
+
+        private static String nhuTrinhDuyetDoc(String url) {
+            return url.replaceAll("[\\t\\n\\r]", "").replaceFirst("^[\\x00-\\x20]+", "");
+        }
+
+        private void chiConTheAnToan(String markdown) {
+            String html = renderer.render(markdown);
+            Matcher the = THE.matcher(html);
+            while (the.find()) {
+                assertThat(THE_CHO_PHEP).as("thẻ trong %s", html).contains(the.group(1));
+                Matcher tt = THUOC_TINH.matcher(the.group(2));
+                while (tt.find()) {
+                    assertThat(THUOC_TINH_CHO_PHEP).as("thuộc tính trong %s", html).contains(tt.group(1));
+                    Matcher gt = GIAO_THUC.matcher(nhuTrinhDuyetDoc(tt.group(2)));
+                    if (Set.of("href", "src").contains(tt.group(1)) && gt.matches()) {
+                        assertThat(GIAO_THUC_CHO_PHEP).as("giao thức trong %s", html)
+                                .contains(gt.group(1).toLowerCase());
+                    }
+                }
+                assertThat(tt.replaceAll("").replace("/", "").strip())
+                        .as("thuộc tính không có dấu nháy trong %s", html).isEmpty();
+            }
+        }
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ mọi cách viết giao thức nguy hiểm (hoa thường, thực thể HTML, khoảng trắng, tham chiếu, ảnh, autolink)")
+        @ValueSource(strings = {
+                "[x](JaVaScRiPt:alert(1))",
+                "[x](javascript&#58;alert(1))",
+                "[x](javascript&colon;alert(1))",
+                "[x](&#106;avascript:alert(1))",
+                "[x](&#x6A;&#x61;vascript:alert(1))",
+                "[x](<java\tscript:alert(1)>)",
+                "[x](<java&NewLine;script:alert(1)>)",
+                "[x](<&#1;javascript:alert(1)>)",
+                "[x](< javascript:alert(1)>)",
+                "[x](\\javascript:alert(1))",
+                "[x](vbscript:msgbox(1))",
+                "[x](file:///etc/passwd)",
+                "[x](blob:https://a.test/1)",
+                "[x](view-source:https://a.test)",
+                "[x](javascript://a.test/%0Aalert(1))",
+                "![x](javascript:alert(1))",
+                "![x](vbscript:msgbox(1))",
+                "<javascript:alert(1)>",
+                "[x][r]\n\n[r]: javascript:alert(1)",
+                "[x][r]\n\n[r]: <javascript:alert(1)> \"t\"",
+                "[![a](https://a.test/a.png)](javascript:alert(1))"})
+        void giao_thuc_nguy_hiem(String markdown) {
+            chiConTheAnToan(markdown);
+        }
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ thoát khỏi thuộc tính bằng dấu nháy: tiêu đề liên kết, ngôn ngữ khối mã, chữ thay ảnh, URL")
+        @ValueSource(strings = {
+                "[x](https://a.test 'a\" onmouseover=\"alert(1)')",
+                "[x](https://a.test \"a\\\" onmouseover=\\\"alert(1)\")",
+                "[x](https://a.test/\"onmouseover=\"alert(1))",
+                "![a\" onerror=\"alert(1)](https://a.test/x.png)",
+                "![x](https://a.test/x.png 'a\" onerror=\"alert(1)')",
+                "```\" onmouseover=\"alert(1)\nma\n```",
+                "```html\"><script>alert(1)</script>\nma\n```",
+                "`<img src=x onerror=alert(1)>`",
+                "    <script>alert(1)</script>",
+                "| a |\n|---|\n| <script>alert(1)</script> |",
+                "# <img src=x onerror=alert(1)>",
+                "[<img src=x onerror=alert(1)>](https://a.test)",
+                "<https://a.test/\"onmouseover=\"alert(1)>"})
+        void thoat_khoi_thuoc_tinh(String markdown) {
+            chiConTheAnToan(markdown);
+        }
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ HTML thô viết lệch chuẩn: thẻ hở, chú thích, CDATA, hoa thường, giấu trong công thức toán")
+        @ValueSource(strings = {
+                "<ScRiPt>alert(1)</sCrIpT>",
+                "<script\n>alert(1)</script>",
+                "<script/x>alert(1)</script>",
+                "<<script>alert(1)//<</script>",
+                "<img src=x onerror=alert(1)//",
+                "<!--><img src=x onerror=alert(1)>-->",
+                "<![CDATA[<script>alert(1)</script>]]>",
+                "<?php echo 1 ?>",
+                "<!DOCTYPE html [<!ENTITY x SYSTEM 'file:///etc/passwd'>]>",
+                "<math><mtext><style><img src=x onerror=alert(1)></style></mtext></math>",
+                "<form action=https://a.test><input name=password></form>",
+                "<base href=https://a.test/>",
+                "<meta http-equiv=refresh content='0;url=https://a.test'>",
+                "<link rel=stylesheet href=https://a.test/x.css>",
+                "$<img src=x onerror=alert(1)>$",
+                "$$\\href{javascript:alert(1)}{x}<svg/onload=alert(1)>$$",
+                "a<br/onmouseover=alert(1)>b",
+                "**<b onclick=alert(1)>x</b>**"})
+        void html_tho_lech_chuan(String markdown) {
+            chiConTheAnToan(markdown);
+        }
+
+        @ParameterizedTest(name = "[{index}] {0} × 60 000")
+        @DisplayName("★ BM-21 · đề cố tình bệnh lý (lồng sâu, ngoặc hở) → render xong trong 10 giây, không tràn ngăn xếp")
+        @ValueSource(strings = {">", "- ", "[", "![", "*a ", "_a ", "`", "<", "[a](", "**a ", "1) ", "&#"})
+        void de_benh_ly(String mau) {
+            assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> assertThat(renderer.render(mau.repeat(60_000 / mau.length()))).isNotEmpty());
         }
     }
 

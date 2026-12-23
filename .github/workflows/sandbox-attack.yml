@@ -58,11 +58,11 @@ jobs:
           echo "14/14 ca đã chạy, 0 skip."
           bo_sung=oj-worker/target/failsafe-reports/TEST-dev.oj.worker.sandbox.SandboxAttackBoSungIT.xml
           [ -f "$bo_sung" ] || { echo "::error::SandboxAttackBoSungIT không chạy."; exit 1; }
-          grep -q 'tests="8"' "$bo_sung" || {
-            echo "::error::SandboxAttackBoSungIT không chạy đủ 8 ca:"; head -3 "$bo_sung"; exit 1; }
+          grep -q 'tests="15"' "$bo_sung" || {
+            echo "::error::SandboxAttackBoSungIT không chạy đủ 15 ca:"; head -3 "$bo_sung"; exit 1; }
           grep -q 'skipped="0"' "$bo_sung" || {
             echo "::error::SandboxAttackBoSungIT có ca bị skip."; exit 1; }
-          echo "8/8 ca bổ sung (biên dịch, Python) đã chạy, 0 skip."
+          echo "15/15 ca bổ sung (biên dịch, Python) đã chạy, 0 skip."
 
       - name: Báo cáo
         if: always()

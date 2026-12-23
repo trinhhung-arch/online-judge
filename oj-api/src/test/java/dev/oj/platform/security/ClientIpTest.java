@@ -2,9 +2,14 @@ package dev.oj.platform.security;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class ClientIpTest {
 
@@ -75,5 +80,32 @@ class ClientIpTest {
         req.addHeader("X-Forwarded-For", "203.0.113.98, 198.51.100.7");
 
         assertThat(ClientIp.cua(req)).isEqualTo("198.51.100.7");
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-27 · CF-Connecting-IP dị dạng (nhiều giá trị, kèm cổng, hệ 16, số nguyên, tên miền, câu SQL) → bỏ qua, và KHÔNG tra DNS")
+    @ValueSource(strings = {"203.0.113.7, 198.51.100.1", "203.0.113.7:443", "[2001:db8::1]", "[2001:db8::1]:443",
+            "0x7f.0.0.1", "2130706433", "1.2.3", "1.2.3.4.5", "1.2.3.4/0", "256.1.1.1", "999.999.999.999",
+            "localhost", "ke-tan-cong.test", "*", " ", "' OR 1=1--", "1.2.3.4\r\nX-Gia: 1", "2001:db8::1::2",
+            "2001:db8:0:0:0:0:0:0:0:1", "1111:2222:3333:4444:5555:6666:7777:8888:9999:aaaa:b"})
+    void header_ip_di_dang(String giaTri) {
+        var req = new MockHttpServletRequest();
+        req.setRemoteAddr("127.0.0.1");
+        req.addHeader("CF-Connecting-IP", giaTri);
+
+        assertThat(assertTimeoutPreemptively(Duration.ofSeconds(1), () -> ClientIp.cua(req)))
+                .isEqualTo("127.0.0.1");
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-27 · máy trong mạng riêng (Docker, LAN, 127.0.0.2, link-local) KHÔNG phải tunnel → header của nó không được tin")
+    @ValueSource(strings = {"172.17.0.2", "192.168.1.5", "10.0.0.9", "169.254.1.1", "127.0.0.2", "fe80:0:0:0:0:0:0:1"})
+    void mang_rieng_khong_phai_tunnel(String diaChiKetNoi) {
+        var req = new MockHttpServletRequest();
+        req.setRemoteAddr(diaChiKetNoi);
+        req.addHeader("CF-Connecting-IP", "203.0.113.99");
+        req.addHeader("X-Forwarded-For", "203.0.113.98");
+
+        assertThat(ClientIp.cua(req)).isEqualTo(diaChiKetNoi);
     }
 }

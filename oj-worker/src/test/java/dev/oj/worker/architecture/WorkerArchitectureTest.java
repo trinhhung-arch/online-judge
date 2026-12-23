@@ -42,6 +42,16 @@ class WorkerArchitectureTest {
                             + "package (bất biến #3, Bước 6.4)");
 
     @ArchTest
+    static final ArchRule bm81_khong_duong_chay_ma_tu_du_lieu =
+            noClasses()
+                    .should().dependOnClassesThat().haveFullyQualifiedName("java.io.ObjectInputStream")
+                    .orShould().callMethod(Class.class, "forName", String.class)
+                    .orShould().dependOnClassesThat().resideInAnyPackage("javax.script..", "javax.naming..",
+                            "java.lang.instrument..", "java.beans..")
+                    .because("BM-81: worker cầm mã nguồn người lạ và shared secret trong cùng một tiến trình; không "
+                            + "đường nào được biến dữ liệu thành mã Java");
+
+    @ArchTest
     static final ArchRule khong_class_nao_biet_jdbc =
             noClasses()
                     .should().dependOnClassesThat().resideInAnyPackage(

@@ -52,6 +52,25 @@ class WorkerPropertiesTest {
         }
     }
 
+    @Test
+    @DisplayName("★ BM-88 · thiếu shared secret, hoặc ngắn hơn 32 ký tự → worker từ chối khởi động, và câu lỗi không chép lại giá trị ấy vào log")
+    void secret_ngan_thi_tu_choi() {
+        for (String secret : new String[]{null, "", "moc-secret-ngan", "z".repeat(31)}) {
+            assertThatThrownBy(() -> voiSecret(secret)).as(String.valueOf(secret))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("OJ_INTERNAL_SHARED_SECRET")
+                    .hasMessageNotContainingAny("moc-secret-ngan", "zzz");
+        }
+        assertThatCode(() -> voiSecret("z".repeat(32))).doesNotThrowAnyException();
+    }
+
+    private static WorkerProperties voiSecret(String secret) {
+        WorkerProperties g = WorkerFixtures.properties(Path.of("/var/tmp/oj-worker"));
+        return new WorkerProperties(g.hostName(), g.arch(), g.slots(), g.lease(), g.progressInterval(), g.idlePoll(),
+                g.shutdownGrace(), g.requestTimeout(), g.resultRetryMin(), g.resultRetryMax(),
+                g.apiBaseUrl(), secret, g.hostFactor(), g.sandbox());
+    }
+
     private static Sandbox sandbox(boolean enabled, String cacheDir) {
         Sandbox s = WorkerFixtures.sandbox(Path.of("/var/tmp/oj-worker"));
         return new Sandbox(enabled, s.isolateBinary(), s.boxRoot(), s.firstBoxId(),

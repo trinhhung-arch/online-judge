@@ -85,6 +85,16 @@ class BaoMatHttpIT extends HttpIT {
                 .endsWith("trước ⏎ 12:00:00.000 ERROR [x] gia : sau ⏎ cuối" + System.lineSeparator()));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-69 · ký tự điều khiển giấu trong URL (ESC xoá màn hình, NEL, U+2028) → không ký tự nào sống tới dòng log mà người trực mở bằng terminal")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"/%1B%5B2J%1B%5B1;1Hgia", "/a%C2%85gia", "/a%E2%80%A8gia"})
+    void url_khong_dua_ky_tu_dieu_khien_vao_log(String duong) {
+        assertThat(guiTho("GET", duong, null, "Authorization", bearerDev()).statusCode()).isBetween(400, 499);
+
+        assertThat(nghe.list).allSatisfy(e -> assertThat(dongLog(e).stripTrailing())
+                .doesNotContainPattern("[\\p{Cntrl}\\x{85}\\x{2028}\\x{2029}]"));
+    }
+
     @Test
     @DisplayName("★ BM-8 · đăng ký kèm \"role\":\"ADMIN\" và các trường lạ → tài khoản vẫn là USER, ACTIVE")
     void dang_ky_khong_tu_gan_vai_tro() {
