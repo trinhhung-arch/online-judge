@@ -135,6 +135,35 @@ class StandingsJobsIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("★ FR-CON-08 — dựng lại bảng đã chốt lúc còn bài chờ chấm: chấm xong thì bảng tự đủ rồi chốt lại")
+    void dung_lai_luc_con_bai_cho_cham() {
+        List<StandingsReader.Dong> truoc = standings.top(contestId, 50, false);
+        jdbc.sql("""
+                UPDATE contests SET ends_at = now() - interval '10 minutes',
+                       standings_settled_at = now() WHERE id = :id
+                """).param("id", contestId).update();
+        jdbc.sql("UPDATE submissions SET status = 'QUEUED' WHERE contest_id = :id")
+                .param("id", contestId).update();
+
+        rebuild.chay(ctx());
+        updater.nhip();
+        assertThat(standings.top(contestId, 50, false)).as("chưa chấm xong bài nào").isEmpty();
+
+        jdbc.sql("UPDATE submissions SET status = 'DONE' WHERE contest_id = :id")
+                .param("id", contestId).update();
+        jdbc.sql("""
+                DELETE FROM judge_queue
+                 WHERE submission_id IN (SELECT id FROM submissions WHERE contest_id = :id)
+                """).param("id", contestId).update();
+        updater.nhip();
+        assertThat(standings.top(contestId, 50, false)).isEqualTo(truoc);
+
+        updater.nhip();
+        assertThat(jdbc.sql("SELECT standings_settled_at IS NOT NULL FROM contests WHERE id = :id")
+                .param("id", contestId).query(Boolean.class).single()).as("chốt lại").isTrue();
+    }
+
+    @Test
     @DisplayName("★ dựng lại SỬA được một bảng đã bị làm hỏng")
     void dung_lai_sua_duoc_bang_hong() {
         jdbc.sql("""

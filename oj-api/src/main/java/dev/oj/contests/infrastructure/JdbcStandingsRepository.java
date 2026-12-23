@@ -87,12 +87,12 @@ public class JdbcStandingsRepository implements StandingsRepository {
             UPDATE contests SET frozen_captured_at = :luc WHERE id = :contestId
             """;
 
-    private static final String XOA_TONG = """
+    private static final String XOA_BANG = """
+            WITH theo_de AS (DELETE FROM contest_problem_standings
+                              WHERE contest_id = :contestId),
+                 mo_lai AS (UPDATE contests SET standings_settled_at = NULL
+                             WHERE id = :contestId)
             DELETE FROM contest_standings WHERE contest_id = :contestId
-            """;
-
-    private static final String XOA_THEO_DE = """
-            DELETE FROM contest_problem_standings WHERE contest_id = :contestId
             """;
 
     private static final String XOA_CUA_NGUOI = """
@@ -197,8 +197,7 @@ public class JdbcStandingsRepository implements StandingsRepository {
 
     @Override
     public void xoaBangXepHang(long contestId) {
-        jdbc.sql(XOA_THEO_DE).param("contestId", contestId).update();
-        jdbc.sql(XOA_TONG).param("contestId", contestId).update();
+        jdbc.sql(XOA_BANG).param("contestId", contestId).update();
     }
 
     @Override

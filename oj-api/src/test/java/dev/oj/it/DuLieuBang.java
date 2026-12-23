@@ -154,7 +154,7 @@ final class DuLieuBang {
     FreezeStandingsScheduler nhipDongBang(int coLo, Instant luc) {
         return new FreezeStandingsScheduler(contests, ctx.getBean(StandingsRepository.class),
                 ctx.getBean(StandingsLock.class), ctx.getBean(JudgingQueries.class),
-                voiCoLo(coLo), dongHo(luc), giaoDich());
+                ctx.getBean(StandingsEventBus.class), voiCoLo(coLo), dongHo(luc), giaoDich());
     }
 
     AppProperties voiCoLo(int coLo) {

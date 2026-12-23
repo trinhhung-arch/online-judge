@@ -42,6 +42,9 @@ jobs:
       - name: Cấm nối chuỗi trong SQL
         run: ./scripts/kiem-noi-chuoi-sql.sh
 
+      - name: Bảng xếp hạng trên trang web
+        run: node scripts/kiem-bang-xep-hang.mjs
+
       - name: Báo cáo test
         if: always()
         uses: actions/upload-artifact@v7

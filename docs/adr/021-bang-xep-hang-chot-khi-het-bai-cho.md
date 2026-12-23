@@ -18,3 +18,9 @@ vài trăm dòng; kiểm bằng nó rẻ hơn quét `submissions` (không có in
 **Hệ quả chấp nhận.** Kỳ thi kết thúc mà còn bài kẹt hàng đợi (worker tắt cả giờ) được quét lại
 mỗi 2 giây tới khi chấm xong. Chấm lại **sau** khi đã chốt vẫn không tự vào bảng — vẫn là đối soát
 + dựng lại như trước (ca DS-04).
+
+**Bổ sung 2026-12-23 — dựng lại thì mở lại bảng.** Câu xoá bảng của `RebuildStandingsJob` đặt luôn
+`standings_settled_at` về NULL, nên nhịp cập nhật chạy tiếp cho tới khi bảng chốt lại. Trước đó, nếu
+còn bài đang chấm lại đúng lúc dựng lại thì lô liền mạch dừng ở bài ấy, mà bảng đã chốt nên không còn
+nhịp nào lấy phần còn lại. Đổi lại, kỳ thi cũ hẹn tự công bố mà chưa công bố sẽ được công bố ở lượt
+chốt này.
