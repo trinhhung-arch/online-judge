@@ -5,19 +5,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
 import java.net.URI;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TaiNguyenGiaoDienHttpIT extends HttpIT {
 
-    private record TraLoi(int ma, String kieu, String csp) {
+    private record TraLoi(int ma, String kieu, String csp, String luuDem) {
     }
 
     private TraLoi get(String duongDan) {
         return http.get().uri(URI.create("http://localhost:" + port + duongDan))
                 .exchange((req, res) -> new TraLoi(res.getStatusCode().value(),
                         res.getHeaders().getFirst(HttpHeaders.CONTENT_TYPE),
-                        res.getHeaders().getFirst("Content-Security-Policy")), false);
+                        res.getHeaders().getFirst("Content-Security-Policy"),
+                        res.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL)), false);
     }
 
     @Test
@@ -27,6 +29,16 @@ class TaiNguyenGiaoDienHttpIT extends HttpIT {
 
         assertThat(tl.ma()).isEqualTo(200);
         assertThat(tl.kieu()).contains("javascript");
+    }
+
+    @Test
+    @DisplayName("★ trang, js, css phải hỏi lại máy chủ mỗi lần — trang mới gặp module cũ trong bộ nhớ đệm là trang trắng")
+    void tep_giao_dien_khong_dung_ban_cu() {
+        for (String tep : List.of("/", "/contest.html", "/js/api.js", "/css/app.css")) {
+            assertThat(get(tep).luuDem()).as(tep).isEqualTo("no-cache");
+        }
+        assertThat(get("/vendor/npm/codemirror@6.0.1/esm.js").luuDem())
+                .contains("max-age=31536000", "immutable");
     }
 
     @Test

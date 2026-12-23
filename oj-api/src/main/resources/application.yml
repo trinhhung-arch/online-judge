@@ -2,6 +2,14 @@ spring:
   application:
     name: oj-backend
 
+  # Trang, js, css phải hỏi lại máy chủ mỗi lần (304 nếu chưa đổi): để mặc định thì Cloudflare cho
+  # giữ 4 giờ, và sau một lượt deploy trang mới gặp module cũ là trang trắng.
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+
   servlet:
     multipart:
       max-file-size: 200MB

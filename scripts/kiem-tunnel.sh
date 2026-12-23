@@ -99,6 +99,12 @@ echo "$h" | grep -qi '^cache-control: *no-store' \
     && ok "/api/v1 mang Cache-Control: no-store qua Cloudflare" \
     || loi "/api/v1/status thiếu 'Cache-Control: no-store' (thấy: $(echo "$h" | grep -i '^cache-control:' | tr -d '\r' || echo 'không có header ấy')).
      oj-api chưa chạy bản có KhongLuuDemApiFilter, hoặc Cloudflare đang ghi đè header (Browser Cache TTL / Cache Rule)."
+h=$(curl -s -D - -o /dev/null --max-time 10 "https://$MIEN/js/api.js" 2>/dev/null)
+echo "$h" | grep -qi '^cache-control: *no-cache' \
+    && ok "/js/api.js mang Cache-Control: no-cache qua Cloudflare" \
+    || loi "/js/api.js thiếu 'Cache-Control: no-cache' (thấy: $(echo "$h" | grep -i '^cache-control:' | tr -d '\r' || echo 'không có header ấy')).
+     Sau một lượt deploy, trình duyệt có thể ghép trang mới với module cũ và ra trang trắng.
+     Dashboard → Caching → Configuration → Browser Cache TTL = Respect Existing Headers, rồi Purge Everything."
 
 m=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://$MIEN/" 2>/dev/null || echo 000)
 case "$m" in

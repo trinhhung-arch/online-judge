@@ -217,6 +217,14 @@ bản mới khởi động — ngay sau bản sao lưu ấy.
 * ⛔ **Đừng `kill` API hay `nohup java -jar …`** — launchd dựng lại bản cũ và hai bản giành
   cổng 8080. Đừng chạy jar trong `target/` — mỗi lần build ghi đè nó.
 
+**Bộ nhớ đệm** — API trả `Cache-Control: no-cache` cho trang, JS và CSS, nên trình duyệt luôn hỏi lại
+trước khi dùng bản đã lưu. Hai việc trên Cloudflare, mục Caching → Configuration:
+
+* **Đặt một lần:** Browser Cache TTL = **Respect Existing Headers**. Để mặc định 4 giờ thì Cloudflare có thể
+  đè lên `no-cache`, và trang mới gặp JS cũ là trang trắng.
+* **Sau mỗi lượt deploy API:** bấm **Purge Everything**. Riêng lượt đầu tiên có `no-cache`, deploy cách kỳ thi
+  kế tiếp hơn 4 giờ: trình duyệt còn giữ JS cũ tối đa chừng ấy.
+
 **Deploy worker** — chỉ khi đổi `oj-worker/`, `oj-contract/` hoặc `infra/isolate/`:
 
 ```bash
@@ -230,7 +238,7 @@ Hai biến `host.docker.internal` bắt buộc: `.env` ghi `localhost`, mà tron
 là chính container. Script **xoá container cũ, kể cả bài đang chấm dở** (reaper nhặt lại sau
 120 giây) — đừng deploy worker trong giờ thi. Đổi `oj-contract` thì API và worker phải lên cùng lúc.
 
-**Kiểm sau deploy:** `./scripts/kiem-tunnel.sh <tên-miền>` (36 phép kiểm biên công khai) · log API
+**Kiểm sau deploy:** `./scripts/kiem-tunnel.sh <tên-miền>` (37 phép kiểm biên công khai) · log API
 `~/oj-release/nhat-ky/api.log` · log worker `docker logs -f oj-worker` · log tunnel
 `~/Library/Logs/cloudflared-oj.log`.
 
