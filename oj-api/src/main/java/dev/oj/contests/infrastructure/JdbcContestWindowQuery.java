@@ -42,7 +42,14 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                         AND (NOT c.registration_required
                              OR EXISTS (SELECT 1 FROM contest_registrations r
                                          WHERE r.contest_id = c.id
-                                           AND r.user_id = :userId))))
+                                           AND r.user_id = :userId)))
+                   AND (c.starts_at <= :bayGio
+                        OR NOT EXISTS (SELECT 1
+                                         FROM contest_problems k
+                                         JOIN contests dang_chay ON dang_chay.id = k.contest_id
+                                        WHERE k.problem_id = cp.problem_id
+                                          AND dang_chay.starts_at <= :bayGio
+                                          AND dang_chay.ends_at > :bayGio)))
             """;
 
     private static final String BI_KHOA_CHO_NGUOI_XEM = """
@@ -56,6 +63,13 @@ public class JdbcContestWindowQuery implements ContestWindowQuery {
                          OR EXISTS (SELECT 1 FROM contest_registrations r
                                      WHERE r.contest_id = c.id
                                        AND r.user_id = :userId)))
+               AND (c.starts_at <= :bayGio
+                    OR NOT EXISTS (SELECT 1
+                                     FROM contest_problems k
+                                     JOIN contests dang_chay ON dang_chay.id = k.contest_id
+                                    WHERE k.problem_id = cp.problem_id
+                                      AND dang_chay.starts_at <= :bayGio
+                                      AND dang_chay.ends_at > :bayGio))
             """;
 
     private static final String NAM_TRONG_KY_THI_NAO_DO = """
