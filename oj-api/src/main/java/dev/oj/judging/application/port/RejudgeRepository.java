@@ -12,5 +12,7 @@ public interface RejudgeRepository {
 
     List<Long> dayVaoHangDoi(List<Long> ids);
 
+    boolean conMangBoTestCu(long submissionId);
+
     int demBaiCuaDe(long problemId);
 }

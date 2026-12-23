@@ -44,11 +44,25 @@ public class JdbcRejudgeRepository implements RejudgeRepository {
             RETURNING submission_id
             """;
 
+    private static final String KHOA_BAI_CON_CHO = """
+            SELECT submission_id FROM judge_queue
+             WHERE submission_id IN (:ids) AND claimed_at IS NULL
+               FOR UPDATE
+            """;
+
     private static final String VE_QUEUED = """
             UPDATE submissions s
                SET status = 'QUEUED', testdata_version = p.current_testdata_version
               FROM problems p
              WHERE p.id = s.problem_id AND s.id IN (:ids)
+            """;
+
+    private static final String CON_MANG_BO_TEST_CU = """
+            SELECT EXISTS (SELECT 1
+                             FROM submissions s
+                             JOIN problems p ON p.id = s.problem_id
+                            WHERE s.id = :id
+                              AND s.testdata_version IS DISTINCT FROM p.current_testdata_version)
             """;
 
     private final JdbcClient jdbc;
@@ -107,11 +121,21 @@ public class JdbcRejudgeRepository implements RejudgeRepository {
                     .param("ids", ids)
                     .query(Long.class)
                     .list();
-            if (!vao.isEmpty()) {
-                jdbc.sql(VE_QUEUED).param("ids", vao).update();
+            List<Long> conCho = jdbc.sql(KHOA_BAI_CON_CHO)
+                    .param("ids", ids)
+                    .query(Long.class)
+                    .list();
+            if (!conCho.isEmpty()) {
+                jdbc.sql(VE_QUEUED).param("ids", conCho).update();
             }
             return vao;
         });
         return daVao == null ? List.of() : daVao;
+    }
+
+    @Override
+    public boolean conMangBoTestCu(long submissionId) {
+        return jdbc.sql(CON_MANG_BO_TEST_CU).param("id", submissionId)
+                .query(Boolean.class).single();
     }
 }
