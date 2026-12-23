@@ -185,6 +185,9 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 > **FR-SUB-10** (2026-12-23): mỗi đề giữ riêng một nháp cho từng ngôn ngữ. Nháp lưu sau khi ngừng gõ 0,8 giây,
 > và lưu ngay khi đổi ngôn ngữ hoặc rời trang.
+> (2026-12-24) Nháp gắn với người đang đăng nhập: người dùng sau trên cùng trình duyệt không thấy nháp của người
+> trước, và **đăng xuất là xoá nháp** của người đó. Phiên tự hết hạn thì nháp còn nguyên. Nháp gõ lúc chưa đăng nhập
+> thuộc về người đăng nhập đầu tiên mở đề ấy.
 
 ### 2.4 — FR-CON · Kỳ thi  *(M5, tuần 10–12 — Người A)*
 

@@ -66,7 +66,7 @@ let ngonNguDangSoan = null;
 const luuNhap = nhap.hoanLai(() => {
     nhap.luu(de.code, ngonNguDangSoan, soan.doc());
     document.getElementById('trang-thai-nhap').textContent =
-        'Nháp đã lưu trong trình duyệt của bạn.';
+        'Nháp đã lưu trong trình duyệt này, và bị xoá khi bạn đăng xuất.';
 });
 
 async function dungTrinhSoan() {

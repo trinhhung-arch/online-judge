@@ -1,5 +1,6 @@
 import { phien, xoaPhien, goi } from './api.js';
 import { DUONG } from './duong-dan.js';
+import { xoaKhiDangXuat } from './nhap.js';
 
 export function chu(the, vanBan, lop) {
     const el = document.createElement(the);
@@ -73,6 +74,7 @@ async function dangXuat() {
     } catch {
     }
     xoaPhien();
+    xoaKhiDangXuat();
     location.href = '/';
 }
 
