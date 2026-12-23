@@ -8,6 +8,7 @@ import dev.oj.contests.application.port.ContestRepository;
 import dev.oj.contests.application.port.StandingsReader;
 import dev.oj.contests.domain.Contest;
 import dev.oj.judging.application.usecase.SubmitSolutionUseCase;
+import dev.oj.platform.jobs.JobsException;
 import dev.oj.platform.security.GiaLapDanhTinh;
 import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class StandingsJobsIT extends PostgresIT {
 
@@ -131,6 +133,53 @@ class StandingsJobsIT extends PostgresIT {
 
         rebuild.chay(ctx());
 
+        assertThat(standings.top(contestId, 50, false)).isEqualTo(truoc);
+    }
+
+    @Test
+    @DisplayName("★ FR-CON-08 — dựng lại bảng đã chốt lúc còn bài chờ chấm: chấm xong thì bảng tự đủ rồi chốt lại")
+    void dung_lai_luc_con_bai_cho_cham() {
+        List<StandingsReader.Dong> truoc = standings.top(contestId, 50, false);
+        jdbc.sql("""
+                UPDATE contests SET ends_at = now() - interval '10 minutes',
+                       standings_settled_at = now() WHERE id = :id
+                """).param("id", contestId).update();
+        jdbc.sql("UPDATE submissions SET status = 'QUEUED' WHERE contest_id = :id")
+                .param("id", contestId).update();
+
+        rebuild.chay(ctx());
+        updater.nhip();
+        assertThat(standings.top(contestId, 50, false)).as("chưa chấm xong bài nào").isEmpty();
+
+        jdbc.sql("UPDATE submissions SET status = 'DONE' WHERE contest_id = :id")
+                .param("id", contestId).update();
+        jdbc.sql("""
+                DELETE FROM judge_queue
+                 WHERE submission_id IN (SELECT id FROM submissions WHERE contest_id = :id)
+                """).param("id", contestId).update();
+        updater.nhip();
+        assertThat(standings.top(contestId, 50, false)).isEqualTo(truoc);
+
+        updater.nhip();
+        assertThat(jdbc.sql("SELECT standings_settled_at IS NOT NULL FROM contests WHERE id = :id")
+                .param("id", contestId).query(Boolean.class).single()).as("chốt lại").isTrue();
+    }
+
+    @Test
+    @DisplayName("★ huỷ ngay sau khi bảng vừa bị xoá: nhịp 2 giây tự tính lại đủ, không để bảng trống")
+    void huy_giua_chung_bang_van_day_lai() {
+        List<StandingsReader.Dong> truoc = standings.top(contestId, 50, false);
+        jdbc.sql("""
+                UPDATE contests SET ends_at = now() - interval '10 minutes',
+                       standings_settled_at = now() WHERE id = :id
+                """).param("id", contestId).update();
+        JobContextGia ctx = ctx();
+        ctx.huy = true;
+
+        assertThatThrownBy(() -> rebuild.chay(ctx)).isInstanceOf(JobsException.class);
+        updater.nhip();
+
+        assertThat(standingsRepo.watermark(contestId)).as("đọc thẳng DB, không qua cache").isPositive();
         assertThat(standings.top(contestId, 50, false)).isEqualTo(truoc);
     }
 

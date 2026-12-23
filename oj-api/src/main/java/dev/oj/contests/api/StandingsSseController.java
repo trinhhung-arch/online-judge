@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+
 @RestController
 @RequestMapping("/api/v1/contests")
 public class StandingsSseController {
@@ -32,10 +35,24 @@ public class StandingsSseController {
     public SseEmitter stream(@PathVariable long contestId) {
         return streams.mo(emitter -> {
             CurrentUser nguoiGoi = getStandings.nguoiGoiHienTai();
-            Runnable guiBang = () -> SseEmitters.send(emitter,
-                    ContestResponses.BangXepHang.tu(getStandings.thucHien(contestId, nguoiGoi)));
-            guiBang.run();
-            return bus.subscribe(contestId, guiBang);
+            Lock tungLuot = new ReentrantLock();
+            Runnable guiBang = () -> {
+                tungLuot.lock();
+                try {
+                    SseEmitters.send(emitter, ContestResponses.BangXepHang.tu(
+                            getStandings.thucHien(contestId, nguoiGoi)));
+                } finally {
+                    tungLuot.unlock();
+                }
+            };
+            AutoCloseable dangNghe = bus.subscribe(contestId, guiBang);
+            try {
+                guiBang.run();
+            } catch (RuntimeException e) {
+                SseStreams.dongIm(dangNghe);
+                throw e;
+            }
+            return dangNghe;
         });
     }
 }

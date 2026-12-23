@@ -152,6 +152,7 @@ class GetStandingsUseCaseTest {
         @Override public void dangKy(long c, long u, Instant luc) { throw chuaCan(); }
         @Override public List<Contest> danhSach(Long sauId, int gioiHan) { throw chuaCan(); }
         @Override public List<Contest> canCapNhat(Instant t) { throw chuaCan(); }
+        @Override public boolean daChotBangXepHang(long id) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant bayGio) { throw chuaCan(); }
         @Override public boolean congBo(long contestId, Instant luc) { throw chuaCan(); }

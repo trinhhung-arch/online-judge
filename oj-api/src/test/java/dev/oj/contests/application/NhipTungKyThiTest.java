@@ -59,8 +59,9 @@ class NhipTungKyThiTest {
         contests.danhSach = List.of(kyThi(1), kyThi(2));
         standings.nemKhiChup = 1L;
         KhoaGia khoa = new KhoaGia(null);
+        BusGia bus = new BusGia();
         FreezeStandingsScheduler nhip = new FreezeStandingsScheduler(contests, standings, khoa,
-                new JudgingGia(), AppPropertiesGia.macDinh(), CLOCK, new TxGia());
+                new JudgingGia(), bus, AppPropertiesGia.macDinh(), CLOCK, new TxGia());
 
         assertThatCode(nhip::nhip).doesNotThrowAnyException();
 
@@ -70,6 +71,9 @@ class NhipTungKyThiTest {
         assertThat(khoa.daKhoa)
                 .as("bản chụp đọc hai bảng bằng hai câu — phải đứng sau khoá của kỳ thi")
                 .containsExactly(1L, 2L);
+        assertThat(bus.daBao)
+                .as("chụp xong thì báo bảng đổi để bỏ bảng 0 điểm trong cache — chụp hỏng thì không báo")
+                .containsExactly(2L);
     }
 
     @Test
@@ -82,8 +86,8 @@ class NhipTungKyThiTest {
 
         assertThatCode(updater::nhip).doesNotThrowAnyException();
         assertThatCode(new FreezeStandingsScheduler(contests, standings, new KhoaGia(null),
-                new JudgingGia(), AppPropertiesGia.macDinh(), CLOCK, new TxGia())::nhip)
-                .doesNotThrowAnyException();
+                new JudgingGia(), new BusGia(), AppPropertiesGia.macDinh(), CLOCK,
+                new TxGia())::nhip).doesNotThrowAnyException();
     }
 
     @Test
@@ -207,6 +211,11 @@ class NhipTungKyThiTest {
         }
 
         @Override
+        public boolean daChotBangXepHang(long contestId) {
+            throw chuaCan();
+        }
+
+        @Override
         public void chotBangXepHang(long contestId, Instant luc) {
             loiGoi.add("chot " + contestId);
         }
@@ -298,6 +307,11 @@ class NhipTungKyThiTest {
         }
 
         @Override
+        public boolean baiKeTiepDaChamTruoc(long c, long sau, Instant luc) {
+            throw chuaCan();
+        }
+
+        @Override
         public List<ScoredSubmission> baiDaChamCuaDe(long c, long p, long sau, int gioiHan) {
             throw chuaCan();
         }
@@ -314,7 +328,9 @@ class NhipTungKyThiTest {
     }
 
     private static final class BusGia implements StandingsEventBus {
-        @Override public void bangDaDoi(long contestId) { }
+        final List<Long> daBao = new ArrayList<>();
+
+        @Override public void bangDaDoi(long contestId) { daBao.add(contestId); }
         @Override public AutoCloseable subscribe(long contestId, Runnable khiDoi) {
             throw chuaCan();
         }

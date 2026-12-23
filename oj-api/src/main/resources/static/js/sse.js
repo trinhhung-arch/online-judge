@@ -1,3 +1,7 @@
+window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload();
+});
+
 export function moLuong(url, token, { onSuKien, onDut }) {
     const dieuKhien = new AbortController();
     let dungHan = false;

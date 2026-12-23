@@ -25,6 +25,7 @@ const NHAN_TRANG_THAI = {
 
 let kyThi = null;
 let laNguoiRaDe = false;
+let bangXepHang = null;
 
 function veDe(d) {
     const tr = chu('tr');
@@ -131,7 +132,7 @@ async function tai() {
     khuCongBo.hidden = !vaiTroItNhat('ADMIN');
     if (!khuRaDe.hidden) goiYMaDe();
 
-    ganBangXepHang(kyThi.id, { o });
+    bangXepHang ??= ganBangXepHang(kyThi.id, { o });
 }
 
 async function goiYMaDe() {

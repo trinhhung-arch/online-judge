@@ -3,7 +3,8 @@ import { chu, bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 import { moLuong } from './sse.js';
 
-const NHIP_POLL_MS = 2000;
+const NHIP_POLL_MS = 10_000;
+const CHO_NOI_LAI_MS = 2000;
 
 export function gan(contestId, { o }) {
     const than = document.getElementById('bang-xep-hang');
@@ -11,15 +12,15 @@ export function gan(contestId, { o }) {
     const nguon = document.getElementById('nguon-bang');
 
     let dongLuong = null;
-    let nhipPoll = null;
+    let hen = null;
     const toiLaAi = phien()?.userId ?? null;
 
-    function penalty(giay) {
-        if (!giay) return '—';
-        return `${Math.round(giay / 60)} phút`;
+    function penalty(d, theThuc) {
+        if (theThuc === 'IOI' || !d.soBaiDat) return '—';
+        return `${Math.round(d.penaltyGiay / 60)} phút`;
     }
 
-    function veDong(d) {
+    function veDong(d, theThuc) {
         const tr = chu('tr');
         const laToi = toiLaAi !== null && d.userId === toiLaAi;
 
@@ -35,7 +36,7 @@ export function gan(contestId, { o }) {
 
         tr.append(chu('td', d.soBaiDat));
         tr.append(chu('td', d.tongDiem));
-        tr.append(chu('td', penalty(d.penaltyGiay)));
+        tr.append(chu('td', penalty(d, theThuc)));
 
         tr.append(chu('td', d.soBaiChoSauFreeze || '—'));
         return tr;
@@ -63,13 +64,12 @@ export function gan(contestId, { o }) {
         const coTrongTop = (d) => cac.some((t) => t.userId === d.userId);
         const quanh = (b.quanhToi ?? []).filter((d) => !coTrongTop(d));
         if (quanh.length) {
-            const hangCuoiTop = cac.length ? cac[cac.length - 1].hang : 0;
-            if (quanh[0].hang > hangCuoiTop + 1) cac.push(null);
+            if (quanh[0].hang > cac.length + 1) cac.push(null);
             cac.push(...quanh);
         } else if (b.cuaToi && !coTrongTop(b.cuaToi)) {
             cac.push(b.cuaToi);
         }
-        than.replaceChildren(...cac.map((d) => (d ? veDong(d) : dongNgat())));
+        than.replaceChildren(...cac.map((d) => (d ? veDong(d, b.format) : dongNgat())));
 
         if (!cac.length) {
             const tr = chu('tr');
@@ -91,38 +91,45 @@ export function gan(contestId, { o }) {
         }
     }
 
-    function batPoll(lyDo) {
-        if (nhipPoll) return;
+    function hoiLai(lyDo) {
         nguon.textContent = `Cập nhật mỗi ${NHIP_POLL_MS / 1000} giây (${lyDo}).`;
-        nhipPoll = setInterval(() => taiRest(true), NHIP_POLL_MS);
+        hen = setTimeout(async () => {
+            await taiRest(true);
+            theoDoi();
+        }, NHIP_POLL_MS);
     }
 
-    function moSse() {
+    async function theoDoi() {
+        if (accessToken()) await damBaoPhienConHan().catch(() => {});
+        if (!accessToken()) {
+            hoiLai('bạn chưa đăng nhập');
+            return;
+        }
+        let daNhan = false;
         dongLuong = moLuong(DUONG.kyThi.luongBang(contestId), accessToken(), {
             onSuKien: (_ten, duLieu) => {
-                if (duLieu) ve(duLieu);
+                if (!duLieu) return;
+                daNhan = true;
+                nguon.textContent = 'Cập nhật trực tiếp.';
+                ve(duLieu);
             },
             onDut: () => {
                 dongLuong = null;
-                batPoll('luồng trực tiếp đã đứt');
+                if (daNhan) hen = setTimeout(theoDoi, CHO_NOI_LAI_MS);
+                else hoiLai('chưa mở được luồng trực tiếp');
             },
         });
-        nguon.textContent = 'Cập nhật trực tiếp.';
     }
 
-    taiRest().then(async (duoc) => {
-        if (!duoc) return;
-        if (accessToken()) await damBaoPhienConHan().catch(() => {});
-        if (accessToken()) {
-            moSse();
-        } else {
-            batPoll('bạn chưa đăng nhập');
-        }
+    const batDau = () => taiRest().then((duoc) => {
+        if (duoc) theoDoi();
+        else hen = setTimeout(batDau, NHIP_POLL_MS);
     });
+    batDau();
 
     window.addEventListener('pagehide', () => {
         dongLuong?.();
-        if (nhipPoll) clearInterval(nhipPoll);
+        clearTimeout(hen);
     });
 
     return { taiLai: () => taiRest(true) };

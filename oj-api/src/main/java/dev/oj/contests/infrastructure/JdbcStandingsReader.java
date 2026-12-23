@@ -49,7 +49,7 @@ public class JdbcStandingsReader implements StandingsReader {
                    b.solved_count, b.last_scoring_at,
                    (SELECT count(*) FROM submissions s
                      WHERE s.user_id = b.user_id AND s.contest_id = :contestId
-                       AND s.created_at >= b.freeze_at) AS cho_sau_freeze
+                       AND s.created_at >= b.freeze_at AND s.hidden_at IS NULL) AS cho_sau_freeze
               FROM bang b
               JOIN users u ON u.id = b.user_id
              ORDER BY b.total_score DESC, b.penalty_seconds ASC, b.last_scoring_at ASC NULLS LAST
@@ -87,7 +87,7 @@ public class JdbcStandingsReader implements StandingsReader {
                    b.solved_count, b.last_scoring_at,
                    (SELECT count(*) FROM submissions s
                      WHERE s.user_id = b.user_id AND s.contest_id = :contestId
-                       AND s.created_at >= b.freeze_at) AS cho_sau_freeze
+                       AND s.created_at >= b.freeze_at AND s.hidden_at IS NULL) AS cho_sau_freeze
               FROM bang b
               JOIN users u ON u.id = b.user_id
              WHERE b.user_id = :userId
@@ -176,7 +176,7 @@ public class JdbcStandingsReader implements StandingsReader {
                    x.solved_count, x.last_scoring_at,
                    (SELECT count(*) FROM submissions s
                      WHERE s.user_id = x.user_id AND s.contest_id = :contestId
-                       AND s.created_at >= x.freeze_at) AS cho_sau_freeze,
+                       AND s.created_at >= x.freeze_at AND s.hidden_at IS NULL) AS cho_sau_freeze,
                    x.hang
               FROM xep x
               JOIN users u ON u.id = x.user_id

@@ -10,6 +10,7 @@ public final class IcpcFormat implements ContestFormat {
     public static final String CODE = "ICPC";
 
     private static final Set<String> TINH_LA_LAN_SAI = Set.of("WA", "TLE", "MLE", "RE");
+    private static final int LAN_SAI_TOI_DA = Short.MAX_VALUE;
 
     @Override
     public String code() {
@@ -31,7 +32,8 @@ public final class IcpcFormat implements ContestFormat {
                     bai.nopLuc(), bai.submissionId(), bai.submissionId());
         }
         int phatThem = TINH_LA_LAN_SAI.contains(bai.verdict()) ? 1 : 0;
-        return new KetQuaDe(hienTai.problemId(), 0, hienTai.soLanSaiTruocKhiDat() + phatThem,
+        return new KetQuaDe(hienTai.problemId(), 0,
+                Math.min(LAN_SAI_TOI_DA, hienTai.soLanSaiTruocKhiDat() + phatThem),
                 null, null, bai.submissionId());
     }
 
