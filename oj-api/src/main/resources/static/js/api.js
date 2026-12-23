@@ -34,6 +34,15 @@ async function doc(res) {
     return res.json().catch(() => null);
 }
 
+async function loiTu(res) {
+    const than = await doc(res);
+    return new LoiApi(
+        res.status,
+        than?.code,
+        than?.message || 'Có lỗi xảy ra. Thử lại sau.',
+        res.headers.get('Retry-After'));
+}
+
 const KHOA_LAM_MOI = 'oj.lam-moi-phien';
 let lamMoiDangChay = null;
 
@@ -55,10 +64,12 @@ async function lamMoiMotLan(accessTokenBiTuChoi) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken: p.refreshToken }),
     });
-    if (!res.ok) {
+    if (res.status === 401) {
         xoaPhien();
         return false;
     }
+    // 429 và 5xx không nói gì về refresh token: giữ phiên, lần gọi sau thử lại.
+    if (!res.ok) throw await loiTu(res);
     luuPhien(await res.json());
     return true;
 }
@@ -81,20 +92,12 @@ export async function goi(duongDan, tuyChon = {}) {
 
     if (res.ok) return doc(res);
 
-    const than = await doc(res);
-    const code = than?.code;
-
-    if (code === 'auth.token_het_han' && !tuyChon.khongLamMoi) {
-        if (await lamMoi(p?.accessToken)) {
-            return goi(duongDan, { ...tuyChon, khongLamMoi: true });
-        }
+    const loi = await loiTu(res);
+    if (loi.code === 'auth.token_het_han' && !tuyChon.khongLamMoi
+            && await lamMoi(p?.accessToken)) {
+        return goi(duongDan, { ...tuyChon, khongLamMoi: true });
     }
-
-    throw new LoiApi(
-        res.status,
-        code,
-        than?.message || 'Có lỗi xảy ra. Thử lại sau.',
-        res.headers.get('Retry-After'));
+    throw loi;
 }
 
 export function damBaoPhienConHan() {

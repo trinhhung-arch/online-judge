@@ -81,7 +81,7 @@ là cách máy chấm prod chạy, xem [Chạy trên host](#chạy-trên-host-pr
 ### Giao diện
 
 Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao diện là trang tĩnh nằm trong
-`oj-api/src/main/resources/static/`, không có build step và không có Node trong CI. Mười hai trang:
+`oj-api/src/main/resources/static/`, không có build step và không dùng npm. Mười hai trang:
 
 | Trang | Nội dung | Đợt |
 |---|---|---|

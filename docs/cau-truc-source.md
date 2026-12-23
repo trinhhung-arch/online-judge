@@ -94,7 +94,7 @@ online-judge/
 > đổi CSS phải build lại backend — deploy riêng, phục vụ qua nginx trong compose."*
 >
 > Thực tế đi đường ngược lại và lý do mạnh hơn: giao diện là **trang tĩnh thuần, không build
-> step, không Node trong CI** (`giao-dien-plan.md` 1.1). Không có bước build thì "CI chậm" và
+> step, không npm** (`giao-dien-plan.md` 1.1). Không có bước build thì "CI chậm" và
 > "build lại backend" đều không xảy ra, nên cái giá từng biện minh cho một module riêng biến
 > mất — trong khi một module riêng vẫn phải trả tiền cho nginx, cho một vòng deploy thứ hai,
 > và cho một biên giới nữa giữa hai người.
@@ -448,6 +448,10 @@ oj-api/src/test/java/dev/oj/
 │   └── SchemaInvariantTest.java    ← 12 ca của queries/smoke_test.sql
 └── chaos/
     └── QueueChaosTest.java         2 worker + 100 bài, kill ngẫu nhiên, 0 mất 0 trùng
+
+oj-api/src/test/js/                 test giao diện: `node --test`, không cài gói nào
+├── trang-gia.mjs                   DOM, fetch, localStorage giả vừa đủ cho static/js
+└── *.test.mjs                      nạp đúng tệp trong static/js rồi bấm như người dùng
 
 oj-worker/src/test/
 ├── java/dev/oj/worker/

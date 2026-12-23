@@ -37,6 +37,10 @@ Không thêm React/Vue/Vite/Node. Lý do không phải khẩu vị:
 
 Đổi lại phải chấp nhận: không có type checking, và mọi ràng buộc phải ép bằng test ở 1.3.
 
+> **2026-12-23 — CI có Node, chỉ để chạy test.** Đợt rà soát tháng 12 tìm ra chín lỗi nằm trong JS của trang mà
+> test Java không thấy được. `node --test oj-api/src/test/js/*.test.mjs` chạy đúng các tệp ấy bằng Node có sẵn
+> trên máy của GitHub, dưới 1 giây. Các lý do ở trên vẫn giữ: không cài gói nào, không có bước build, jar không đổi.
+
 ### 1.2 · Một chỗ duy nhất biết hình dạng API
 
 Thêm `js/duong-dan.js`: **mọi** đường dẫn và hình dạng payload nằm ở đây, không rải trong
