@@ -106,14 +106,17 @@ async function taiCongTac() {
     }
 }
 
-async function bam(duongDan, than, xong) {
+async function bam(duongDan, than, xong, taiLai) {
     bao(o, '');
+    let ketQua = [xong, 'on'];
     try {
         await goi(duongDan, { method: 'POST', ...(than ? { body: than } : {}) });
-        bao(o, xong, 'on');
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Thao tác không thành công.', 'loi');
+        ketQua = [e instanceof LoiApi ? e.message : 'Thao tác không thành công.', 'loi'];
     }
+    // Tải lại danh sách sẽ xoá vùng thông báo, nên báo kết quả sau cùng.
+    await taiLai?.();
+    bao(o, ...ketQua);
 }
 
 const VAI_TRO = ['USER', 'SETTER', 'ADMIN'];
@@ -147,15 +150,14 @@ function veNguoiDung(u) {
     const datVaiTro = chu('button', 'Đặt vai trò', 'phu');
     datVaiTro.type = 'button';
     datVaiTro.addEventListener('click', () => bam(DUONG.quanTri.vaiTro(u.id),
-        { vaiTro: chon.value }, `${u.handle} giờ là ${chon.value}.`).then(taiNguoiDung));
+        { vaiTro: chon.value }, `${u.handle} giờ là ${chon.value}.`, taiNguoiDung));
     hang.append(datVaiTro);
 
     const doiKhoa = chu('button', hoatDong ? 'Vô hiệu hoá' : 'Cho hoạt động', 'phu');
     doiKhoa.type = 'button';
     doiKhoa.addEventListener('click', () => bam(DUONG.quanTri.hoatDong(u.id),
         { hoatDong: !hoatDong },
-        `${u.handle} ${hoatDong ? 'đã bị vô hiệu hoá' : 'đã hoạt động lại'}.`)
-        .then(taiNguoiDung));
+        `${u.handle} ${hoatDong ? 'đã bị vô hiệu hoá' : 'đã hoạt động lại'}.`, taiNguoiDung));
     hang.append(doiKhoa);
 
     const anDanh = chu('button', 'Ẩn danh hoá', 'nguy-hiem');
@@ -168,8 +170,8 @@ function veNguoiDung(u) {
             bao(o, 'Tên đăng nhập không khớp. Không làm gì cả.', 'loi');
             return;
         }
-        bam(DUONG.quanTri.anDanh(u.id), null, `Đã ẩn danh hoá tài khoản #${u.id}.`)
-            .then(taiNguoiDung);
+        bam(DUONG.quanTri.anDanh(u.id), null, `Đã ẩn danh hoá tài khoản #${u.id}.`,
+            taiNguoiDung);
     });
     hang.append(anDanh);
 
@@ -195,7 +197,7 @@ const trangNguoiDung = taoPhanTrang({
 });
 
 function taiNguoiDung() {
-    trangNguoiDung.lamMoi();
+    return trangNguoiDung.lamMoi();
 }
 
 if (o) {
