@@ -87,9 +87,10 @@ UPDATE judge_queue q
 RETURNING q.submission_id, q.attempt;
 
 -- Sau đó, cùng transaction: đánh dấu trạng thái để UI thấy (HOT update — không
--- cột nào được index bị đổi).
+-- cột nào được index bị đổi). `:testdataVersion` là `problems.current_testdata_version`
+-- đọc ngay sau câu claim; cùng một số ấy được đưa cho worker (ADR 029).
 UPDATE submissions
-   SET status = 'JUDGING', attempt = :attempt
+   SET status = 'JUDGING', attempt = :attempt, testdata_version = :testdataVersion
  WHERE id = :submissionId;
 
 -- ─────────────────────────────────────────────────────────────────────────────

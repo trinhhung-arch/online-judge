@@ -85,7 +85,8 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
 
     private static final String MARK_JUDGING = """
             UPDATE submissions
-               SET status = 'JUDGING', attempt = :attempt
+               SET status = 'JUDGING', attempt = :attempt,
+                   testdata_version = :testdataVersion
              WHERE id = :id
             """;
 
@@ -191,10 +192,11 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
     }
 
     @Override
-    public boolean markJudging(long submissionId, int attempt) {
+    public boolean markJudging(long submissionId, int attempt, int testdataVersion) {
         return judgeJdbc.sql(MARK_JUDGING)
                 .param("id", submissionId)
                 .param("attempt", attempt)
+                .param("testdataVersion", testdataVersion)
                 .update() == 1;
     }
 

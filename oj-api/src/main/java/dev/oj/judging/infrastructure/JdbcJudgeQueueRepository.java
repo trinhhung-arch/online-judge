@@ -38,12 +38,14 @@ public class JdbcJudgeQueueRepository implements JudgeQueueRepository {
             """;
 
     private static final String CLAIM_PAYLOAD = """
-            SELECT s.id AS submission_id, s.problem_id, s.testdata_version,
+            SELECT s.id AS submission_id, s.problem_id,
+                   p.current_testdata_version AS testdata_version,
                    s.source_sha256, b.content AS source_content,
                    l.code AS language_code, l.source_extension, l.compile_command, l.run_command,
                    l.compile_time_limit_ms, l.compile_memory_kb,
                    l.time_multiplier, l.startup_overhead_ms, l.memory_overhead_kb
               FROM submissions  s
+              JOIN problems     p ON p.id     = s.problem_id
               JOIN source_blobs b ON b.sha256 = s.source_sha256
               JOIN languages    l ON l.id     = s.language_id
              WHERE s.id = :submissionId

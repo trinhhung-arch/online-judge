@@ -68,6 +68,8 @@ class ClaimJudgeJobUseCaseTest {
         useCase.claim(REQUEST);
 
         assertThat(fakes.submissions.judgingAttempt).isEqualTo(1);
+        assertThat(fakes.submissions.judgingTestdataVersion)
+                .as("sổ phải ghi đúng bộ test đã đưa cho máy chấm").isEqualTo(5);
         assertThat(fakes.calls).containsExactly("queue.claim", "submissions.markJudging");
     }
 
