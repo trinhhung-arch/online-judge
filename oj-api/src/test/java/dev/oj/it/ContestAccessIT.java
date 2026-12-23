@@ -238,7 +238,7 @@ class ContestAccessIT extends PostgresIT {
         }
 
         @Test
-        @DisplayName("kỳ thi CHƯA MỞ thì vẫn sửa được — chỉ cấm khi ĐANG chạy")
+        @DisplayName("kỳ thi CHƯA MỞ thì vẫn sửa được — chỉ khoá từ lúc khai mạc")
         void chua_mo_thi_van_sua_duoc() {
             dungContest(MOC.plus(Duration.ofHours(1)), MOC.plus(Duration.ofHours(4)), null);
 

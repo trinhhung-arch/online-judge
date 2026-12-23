@@ -166,11 +166,11 @@ class RejudgeBaiTrongHangDoiIT extends PostgresIT {
     @DisplayName("★ worker nhận bài trước → job chờ khoá, thấy bài đã bị nhận với bộ test CŨ và không đi qua nó")
     void worker_nhan_bai_truoc_job() throws Exception {
         long id = nopBai();
-        doiSangPhienBan2();
         CountDownLatch workerDangGiuKhoa = new CountDownLatch(1);
         CompletableFuture<JudgeJobDto> worker = chayNen(CAU_NHAN_BAI, workerDangGiuKhoa,
                 () -> dangChoKhoa("%INSERT INTO judge_queue%"), this::nhanBai);
         cho(workerDangGiuKhoa);
+        doiSangPhienBan2();
 
         chayVaPhaiNhuongLuot();
 

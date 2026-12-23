@@ -160,8 +160,8 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-PROB-07 | **Đặt `feedback_level` cho đề**: `NONE` / `TEST_INDEX` / `SAMPLE_DETAIL` — xem mâu thuẫn #1. Ở `NONE`, bài `RE` cũng không nói tín hiệu nào (SIGSEGV, SIGFPE…) — tín hiệu là thứ chương trình tự chọn được (2026-11-15, BM-3) — và luồng trực tiếp không gửi tiến độ: lô cuối dừng ở đúng test sai đầu tiên, nên con số "đã chạy N test" chính là số thứ tự đang phải giấu (2026-12-22). **v1.0:** `SAMPLE_DETAIL` chưa có phần input/expected/actual nên đang hiển thị y như `TEST_INDEX`; làm đủ cần mang output thật về qua `oj-contract` | **SEC3** | **Must** |
 | FR-PROB-08 | Xuất bản / gỡ đề. Đề chưa xuất bản chỉ tác giả và ADMIN thấy | SEC (Quy tắc 3) | Must |
 | FR-PROB-09 | Danh sách đề: lọc theo tag / độ khó / đã giải, **phân trang 50/trang** | P1, S3 | Must |
-| FR-PROB-10 | **Sửa testdata khi đã có bài nộp** → hệ thống cảnh báo, bắt buộc tạo job rejudge, ghi `audit_log`. Bài chấm lại chạy bằng phiên bản testdata **hiện tại** của đề, không phải phiên bản lúc nộp (2026-12-22); `judge_runs` giữ phiên bản của từng lượt để đối chiếu. Bài đang nằm trong hàng đợi lúc job đi qua cũng không bị bỏ sót: còn chờ thì đổi ngay sang phiên bản hiện tại và giữ nguyên ưu tiên; đang được chấm bằng phiên bản cũ thì job tạm nghỉ, chờ nó có kết quả rồi chấm lại (2026-12-22) | R (toàn vẹn), Quy tắc 5 | Must |
-| FR-PROB-11 | **Cấm sửa đề đang nằm trong contest đang diễn ra**. Với testdata thì kiểm hai lần, lúc nhận gói và ngay trước khi kích hoạt: kỳ thi khai mạc trong lúc đang nạp thì việc nạp hỏng và đề giữ bộ test cũ (2026-12-22) | Tính công bằng | Must |
+| FR-PROB-10 | **Sửa testdata khi đã có bài nộp** → hệ thống cảnh báo, bắt buộc tạo job rejudge, ghi `audit_log`. Mọi lượt chấm, kể cả chấm lại, chạy bằng phiên bản testdata của đề **lúc worker nhận bài**, không phải lúc nộp (2026-12-23, ADR 029); `judge_runs` giữ phiên bản của từng lượt để đối chiếu. Bài đang nằm trong hàng đợi lúc job đi qua cũng không bị bỏ sót: còn chờ thì đổi ngay sang phiên bản hiện tại và giữ nguyên ưu tiên; đang được chấm bằng phiên bản cũ thì job tạm nghỉ, chờ nó có kết quả rồi chấm lại (2026-12-22) | R (toàn vẹn), Quy tắc 5 | Must |
+| FR-PROB-11 | **Cấm sửa đề từ lúc contest dùng nó bắt đầu tới khi bảng xếp hạng chốt** — sớm nhất 5 phút sau giờ kết thúc, lâu hơn nếu còn bài chưa chấm xong (2026-12-23, ADR 029; trước đó chỉ cấm tới giờ kết thúc). Với testdata thì kiểm hai lần, lúc nhận gói và ngay trước khi kích hoạt: kỳ thi khai mạc trong lúc đang nạp thì việc nạp hỏng và đề giữ bộ test cũ (2026-12-22) | Tính công bằng | Must |
 | FR-PROB-12 | Tải về testdata — chỉ SETTER của đề đó và ADMIN | SEC3 | Should |
 
 > **FR-PROB-06 chưa dùng được** (2026-12-22): phần chấm theo nhóm đã có, nhưng chưa có chỗ nhập nhóm test. Vì thế API từ chối `SUBTASK` (400) và trang soạn đề bỏ lựa chọn này.
@@ -369,7 +369,7 @@ Bổ sung một mâu thuẫn chưa nhắc: **FR-AI-05 — AI không được đ�
 
 **NFR bị phá:** tính toàn vẹn — bài AC hôm qua có thể phải là WA hôm nay, nhưng bảng xếp hạng vẫn ghi AC.
 
-**Cách viết lại — FR-PROB-10 và FR-PROB-11:** sửa mô tả đề thì tự do · **sửa testdata hoặc giới hạn thì bắt buộc sinh job rejudge**, có cảnh báo rõ số bài bị ảnh hưởng, ghi `audit_log` · **cấm hoàn toàn khi đề đang nằm trong contest đang chạy**.
+**Cách viết lại — FR-PROB-10 và FR-PROB-11:** sửa mô tả đề thì tự do · **sửa testdata hoặc giới hạn thì bắt buộc sinh job rejudge**, có cảnh báo rõ số bài bị ảnh hưởng, ghi `audit_log` · **cấm hoàn toàn từ lúc contest dùng đề bắt đầu tới khi bảng xếp hạng chốt**.
 
 ---
 

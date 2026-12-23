@@ -76,7 +76,7 @@ public class TestdataImportJob implements JobHandler {
         Map<String, NoiDung> theoTen = docVaLuu(ctx, zipSha, cacTest);
         ghiMetadata(ctx, problemId, version, cacTest, theoTen);
 
-        if (lichThi.deDangTrongContestDangChay(problemId)) {
+        if (lichThi.deThuocKyThiChuaChot(problemId)) {
             throw ProblemsException.dangTrongKyThi();
         }
         testdata.kichHoatPhienBan(problemId, version);

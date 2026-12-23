@@ -207,6 +207,7 @@ class AuthorContestUseCaseTest {
 
     private static final class KhongKyThiNao implements ContestWindowQuery {
         @Override public OptionalLong contestDangChayChuaDe(long p) { return OptionalLong.empty(); }
+        @Override public boolean deThuocKyThiChuaChot(long p) { return false; }
         @Override public boolean coKyThiDangChay() { return false; }
         @Override public boolean deBiKhoaBoiLichThi(long p, Long u, boolean r) { return false; }
         @Override public List<Long> deBiKhoaChoNguoiXem(Long u) { return List.of(); }

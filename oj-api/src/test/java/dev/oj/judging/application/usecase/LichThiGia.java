@@ -22,6 +22,11 @@ final class LichThiGia implements ContestWindowQuery {
     }
 
     @Override
+    public boolean deThuocKyThiChuaChot(long problemId) {
+        return contestDangChay != null;
+    }
+
+    @Override
     public boolean coKyThiDangChay() {
         return coKyThi;
     }
