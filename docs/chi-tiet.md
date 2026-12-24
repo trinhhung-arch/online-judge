@@ -70,7 +70,7 @@ Worker cần `isolate`, tức là **Linux**. Trên máy dev Linux, cài một l�
 
 ```bash
 sudo ./scripts/build-isolate.sh           # build TỪ NGUỒN, không copy binary giữa hai máy
-sudo ./scripts/build-pch.sh "-std=gnu++20 -O2"   # tuỳ chọn: biên dịch C++ nhanh gấp ~3,7 lần
+sudo ./scripts/build-pch.sh "-std=gnu++20 -O2 -fsigned-char"   # tuỳ chọn: biên dịch C++ nhanh gấp ~3,7 lần
 sudo ./scripts/mount-box-tmpfs.sh         # tuỳ chọn, chỉ trên máy nhiều RAM
 ( set -a && . ./.env && set +a && ./scripts/chay-dev.sh worker )  # CÙNG OJ_INTERNAL_SHARED_SECRET với API
 ```

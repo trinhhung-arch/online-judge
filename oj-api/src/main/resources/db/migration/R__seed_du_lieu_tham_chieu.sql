@@ -27,8 +27,11 @@ VALUES
     -- và chỉ ở bước biên dịch. Host chưa chạy scripts/build-pch.sh thì thư mục không tồn
     -- tại, GCC bỏ qua -I trong im lặng, và bài vẫn chấm ĐÚNG — chỉ chậm hơn.
     -- Đo trên WSL x86: 2.5s -> 1.0s cho một bài có #include <bits/stdc++.h>.
-    ('cpp20', 'C++20', 'GCC 13 / -O2 / PCH bits/stdc++.h', 'cpp',
-     'g++ -std=gnu++20 -O2 -pipe -static -I{pch} -o {bin} {src}', '{bin}',
+    --
+    -- -fsigned-char: Linux trên ARM coi `char` là không dấu, ngược với máy x86 của thí sinh.
+    -- Nhãn GCC hiện ở trang đề, phải khớp g++ trong infra/isolate/Dockerfile (Debian 12).
+    ('cpp20', 'C++20', 'GCC 12.2 / -O2 / ARM64', 'cpp',
+     'g++ -std=gnu++20 -O2 -fsigned-char -pipe -static -I{pch} -o {bin} {src}', '{bin}',
      1.00, 0, 0, TRUE, 10),
 
     -- ★ TẮT — và đây không phải một lựa chọn về sản phẩm, mà là một sự thật đo được.

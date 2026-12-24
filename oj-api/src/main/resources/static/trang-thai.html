@@ -34,6 +34,21 @@
 
     <p class="goi-y">Thời gian chờ là <strong>ước tính</strong>, suy ra từ năng lực chấm
         danh định của máy chấm chuẩn — không phải một phép đo.</p>
+
+    <section class="the">
+        <h2>Máy chấm</h2>
+        <p>Bài của bạn chạy trên Linux, chip ARM64. Bản trình biên dịch ghi ở ô chọn ngôn ngữ
+            của trang đề. Những chỗ khác với máy tính thường:</p>
+        <ul>
+            <li>Không có lệnh AVX, SSE: <code>#pragma GCC target("avx2")</code> không biên dịch được.</li>
+            <li><code>long double</code> của C++ tính bằng phần mềm nên chậm hơn <code>double</code>
+                nhiều. Tránh dùng trong vòng lặp lớn.</li>
+            <li>Trong C++, chia số nguyên cho 0 không làm chương trình dừng mà ra 0, nên bài thường
+                nhận WA chứ không phải RE.</li>
+            <li>Mỗi bài chỉ được chạy một luồng: tạo thêm luồng (<code>std::thread</code>,
+                <code>threading</code>) thì nhận RE.</li>
+        </ul>
+    </section>
 </main>
 <script type="module" src="/js/trang-thai.js"></script>
 </body>

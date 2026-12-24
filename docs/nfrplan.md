@@ -486,6 +486,8 @@ Chi phí: 15 phút/file. Lợi ích: tháng sau không ai lôi ra bàn lại, v�
 | Hiệu chuẩn máy | Job benchmark chuẩn chạy lúc worker khởi động → ra `host_factor`. Bảng `languages` nhân thêm hệ số này | 4 |
 | `isolate` build cho ARM | Build trong VM Linux ARM trên Mac, không copy binary từ WSL | 4 |
 | Thư viện native khác nhau | Ưu tiên pure-Java. Nếu buộc phải có native thì phải có bản cho cả 2 kiến trúc | — |
+| Kiểu `char` của C++ có dấu trên x86, không dấu trên Linux ARM | `-fsigned-char` trong lệnh biên dịch `cpp20`: bài đúng trên máy thí sinh thì cũng đúng trên máy chấm | — |
+| Không có AVX · `long double` tính bằng phần mềm · chia số nguyên cho 0 ra 0 | Chip ARM là như vậy. Báo trước cho thí sinh ở trang Trạng thái (FR-ADM-05) | — |
 
 > ⚠️ Không có mục "hiệu chuẩn máy", tuần 8 sẽ có một cuộc cãi nhau kiểu *"máy tao AC mà CI báo TLE"* và mất nửa ngày mới hiểu tại sao.
 
