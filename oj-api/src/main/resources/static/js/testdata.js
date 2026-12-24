@@ -63,6 +63,7 @@ async function taiVe() {
     nutTaiVe.disabled = true;
     bao(o(), '');
     try {
+        await damBaoPhienConHan();
         const res = await fetch(DUONG.de.testdata(deHienTai), {
             headers: accessToken() ? { Authorization: `Bearer ${accessToken()}` } : {},
         });
@@ -88,8 +89,9 @@ async function taiVe() {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         bao(o(), `Đang tải ${ten}.`, 'on');
-    } catch {
-        bao(o(), 'Không tải được bộ test. Kiểm tra kết nối rồi thử lại.', 'loi');
+    } catch (e) {
+        bao(o(), e instanceof LoiApi ? e.message
+            : 'Không tải được bộ test. Kiểm tra kết nối rồi thử lại.', 'loi');
     } finally {
         nutTaiVe.disabled = false;
     }

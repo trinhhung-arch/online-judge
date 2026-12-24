@@ -3,7 +3,7 @@ package dev.oj.identity.application.usecase;
 import dev.oj.identity.application.PasswordChecker;
 import dev.oj.identity.application.TotpChecker;
 import dev.oj.identity.domain.IdentityException;
-import dev.oj.identity.domain.Totp;
+import dev.oj.identity.domain.MaTotp;
 import dev.oj.identity.domain.TwoFactor;
 import dev.oj.platform.error.DomainException;
 import dev.oj.platform.security.Role;
@@ -63,14 +63,7 @@ class TwoFactorUseCaseTest {
 
     private String maDung() {
         String biMat = maHoa.giaiMa(haiLop.tim(userId).orElseThrow().secretEnc());
-        long giay = BAY_GIO.getEpochSecond();
-        for (int i = 0; i < 1_000_000; i++) {
-            String ma = String.format("%06d", i);
-            if (Totp.kiem(biMat, ma, giay) != null) {
-                return ma;
-            }
-        }
-        throw new AssertionError("không dò được mã — bản cài đặt hỏng");
+        return MaTotp.luc(biMat, BAY_GIO.getEpochSecond());
     }
 
     @Nested
@@ -264,17 +257,8 @@ class TwoFactorUseCaseTest {
                     tokens, nhatKy, Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC));
 
             String biMat = maHoa.giaiMa(haiLop.tim(userId).orElseThrow().secretEnc());
-            long giay = BAY_GIO.plusSeconds(60).getEpochSecond();
-            String maMoi = null;
-            for (int i = 0; i < 1_000_000 && maMoi == null; i++) {
-                String ma = String.format("%06d", i);
-                Long buoc = Totp.kiem(biMat, ma, giay);
-                if (buoc != null && buoc == Math.floorDiv(giay, Totp.BUOC_GIAY)) {
-                    maMoi = ma;
-                }
-            }
 
-            ucSau.tat(MAT_KHAU, maMoi);
+            ucSau.tat(MAT_KHAU, MaTotp.luc(biMat, BAY_GIO.plusSeconds(60).getEpochSecond()));
 
             assertThat(haiLop.tim(userId)).isEmpty();
             assertThat(haiLop.maDuPhongChuaDung(userId)).isEmpty();

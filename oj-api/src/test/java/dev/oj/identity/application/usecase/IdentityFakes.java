@@ -185,7 +185,7 @@ final class IdentityFakes {
         public long luu(long userId, String tokenSha256, Instant phatLuc, Instant hetHan,
                         String userAgent, String clientIp) {
             long id = seq.incrementAndGet();
-            theoBam.put(tokenSha256, new RefreshToken(id, userId, phatLuc, hetHan, null));
+            theoBam.put(tokenSha256, new RefreshToken(id, userId, phatLuc, hetHan, null, null));
             return id;
         }
 
@@ -194,18 +194,19 @@ final class IdentityFakes {
             return Optional.ofNullable(theoBam.get(tokenSha256));
         }
 
-        boolean requestKhacThuHoiTruoc;
+        /** Request khác chen vào giữa lúc đọc và lúc thu hồi token. */
+        Runnable chenGiua = () -> { };
 
         @Override
         public boolean thuHoi(long tokenId, String lyDo, Long thayTheBoiId) {
-            if (requestKhacThuHoiTruoc) {
-                doiTrangThai(t -> t.id() == tokenId, "request khác");
-            }
+            chenGiua.run();
             return doiTrangThai(t -> t.id() == tokenId, lyDo) == 1;
         }
 
         @Override
         public void ganThayThe(long tokenId, long thayTheBoiId) {
+            theoBam.replaceAll((bam, t) -> t.id() != tokenId ? t : new RefreshToken(t.id(), t.userId(),
+                    t.issuedAt(), t.expiresAt(), t.revokedAt(), thayTheBoiId));
         }
 
         @Override
@@ -219,7 +220,7 @@ final class IdentityFakes {
                 RefreshToken t = muc.getValue();
                 if (loc.test(t) && !t.daThuHoi()) {
                     theoBam.put(muc.getKey(), new RefreshToken(t.id(), t.userId(), t.issuedAt(),
-                            t.expiresAt(), Instant.EPOCH));
+                            t.expiresAt(), Instant.EPOCH, t.replacedById()));
                     lyDoThuHoi.put(t.id(), lyDo);
                     n++;
                 }
@@ -255,6 +256,11 @@ final class IdentityFakes {
         @Override
         public void khoa(String clientIp, Instant toi, String lyDo) {
             khoaToi = toi;
+        }
+
+        @Override
+        public void xoaTheoDinhDanh(String dinhDanh) {
+            ghiNhan.removeIf(luot -> luot.startsWith(dinhDanh + ":"));
         }
     }
 

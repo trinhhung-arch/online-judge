@@ -118,6 +118,8 @@ doi_jar() {
     chep_ra_ngoai
     sao_luu_truoc
     cu=$(readlink "$JAR_HIEN_TAI")
+    # Last-Modified của trang và JS là ngày tệp jar: lùi về jar cũ mà giữ ngày cũ thì trình duyệt nhận 304, dùng tiếp JS của bản mới.
+    touch "$jar"
     ln -sfn "$(basename "$jar")" "$JAR_HIEN_TAI"
     tu=$(wc -l < "$LOG")
     launchctl kickstart -k "$MIEN/$NHAN"

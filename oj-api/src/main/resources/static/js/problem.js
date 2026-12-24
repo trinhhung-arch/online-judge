@@ -61,23 +61,29 @@ async function taiNgonNgu() {
     }
 }
 
-const luuNhap = nhap.hoanLai((ma) => {
-    nhap.luu(de.code, chonNgonNgu.value, ma);
+// Ngôn ngữ của mã đang nằm trong khung soạn; ô chọn đổi trước, khung soạn đổi sau.
+let ngonNguDangSoan = null;
+const luuNhap = nhap.hoanLai(() => {
+    nhap.luu(de.code, ngonNguDangSoan, soan.doc());
     document.getElementById('trang-thai-nhap').textContent =
-        'Nháp đã lưu trong trình duyệt của bạn.';
+        'Nháp đã lưu trong trình duyệt này, và bị xoá khi bạn đăng xuất.';
 });
 
 async function dungTrinhSoan() {
     soan = await gan(
         document.getElementById('khung-soan'),
         document.getElementById('ma-nguon'),
-        { onThayDoi: luuNhap, ngonNguBanDau: chonNgonNgu.value });
-    soan.dat(nhap.doc(de.code, chonNgonNgu.value));
+        { onThayDoi: luuNhap.sau, ngonNguBanDau: chonNgonNgu.value });
+    ngonNguDangSoan = chonNgonNgu.value;
+    soan.dat(nhap.doc(de.code, ngonNguDangSoan));
 
     chonNgonNgu.addEventListener('change', () => {
-        soan.doiNgonNgu(chonNgonNgu.value);
-        soan.dat(nhap.doc(de.code, chonNgonNgu.value));
+        luuNhap.ngay();
+        ngonNguDangSoan = chonNgonNgu.value;
+        soan.doiNgonNgu(ngonNguDangSoan);
+        soan.dat(nhap.doc(de.code, ngonNguDangSoan));
     });
+    window.addEventListener('pagehide', luuNhap.ngay);
 }
 
 function demNguocLai(giay) {

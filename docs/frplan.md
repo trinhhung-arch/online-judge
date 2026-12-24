@@ -108,7 +108,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
 | FR-AUTH-01 | Đăng ký bằng email + mật khẩu. Mật khẩu ≥ 8 ký tự, băm BCrypt cost 12. **Giới hạn 10 tài khoản/giờ/IP** (đếm cả lượt hỏng) + **Cloudflare Turnstile** — token phải được giải trên chính tên miền của ta (`hostname` của siteverify ∈ `OJ_TURNSTILE_HOSTNAMES`, từ 2026-09-24) | SEC2, A (chống tạo hàng loạt) | Must |
-| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory** | S2, S1 | Must |
+| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory**. Trang chỉ xoá phiên khi máy chủ từ chối refresh token (401); quá tải, máy chủ lỗi hay mất mạng thì giữ phiên và báo đúng lý do (2026-12-23). Chỉ refresh token đã đổi lấy token mới mà còn được gửi lại mới bị coi là lộ và làm chết mọi phiên; token chết vì đổi mật khẩu, đăng xuất hay đổi vai trò thì chỉ báo hết phiên (2026-12-24) | S2, S1 | Must |
 | FR-AUTH-03 | Đăng xuất — thu hồi refresh token | — | Must |
 | FR-AUTH-04 | Đổi mật khẩu (yêu cầu mật khẩu cũ), thu hồi mọi refresh token. **10 lần thử mật khẩu / 15 phút / tài khoản**, chung bộ đếm với bật và tắt 2FA (2026-12-22) | SEC2 | Must |
 | FR-AUTH-05 | Xem và sửa hồ sơ: tên hiển thị, ngôn ngữ ưa dùng | — | Must |
@@ -158,7 +158,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-PROB-05 | Chọn checker: `exact` · `token` · `float epsilon` | — | Must |
 | FR-PROB-06 | Chia subtask/batch, điểm theo nhóm, phụ thuộc giữa nhóm | — | Should |
 | FR-PROB-07 | **Đặt `feedback_level` cho đề**: `NONE` / `TEST_INDEX` / `SAMPLE_DETAIL` — xem mâu thuẫn #1. Ở `NONE`, bài `RE` cũng không nói tín hiệu nào (SIGSEGV, SIGFPE…) — tín hiệu là thứ chương trình tự chọn được (2026-11-15, BM-3) — và luồng trực tiếp không gửi tiến độ: lô cuối dừng ở đúng test sai đầu tiên, nên con số "đã chạy N test" chính là số thứ tự đang phải giấu (2026-12-22). **v1.0:** `SAMPLE_DETAIL` chưa có phần input/expected/actual nên đang hiển thị y như `TEST_INDEX`; làm đủ cần mang output thật về qua `oj-contract` | **SEC3** | **Must** |
-| FR-PROB-08 | Xuất bản / gỡ đề. Đề chưa xuất bản chỉ tác giả và ADMIN thấy | SEC (Quy tắc 3) | Must |
+| FR-PROB-08 | Xuất bản / gỡ đề. Đề chưa xuất bản chỉ tác giả và ADMIN thấy. Đề đã gỡ vẫn đọc được nhưng **không nhận bài nộp mới**, trừ khi nằm trong kỳ thi đang chạy; từ lúc kỳ thi dùng đề bắt đầu tới khi bảng xếp hạng chốt thì chưa gỡ được (2026-12-24) | SEC (Quy tắc 3) | Must |
 | FR-PROB-09 | Danh sách đề: lọc theo tag / độ khó / đã giải, **phân trang 50/trang** | P1, S3 | Must |
 | FR-PROB-10 | **Sửa testdata khi đã có bài nộp** → hệ thống cảnh báo, bắt buộc tạo job rejudge, ghi `audit_log`. Mọi lượt chấm, kể cả chấm lại, chạy bằng phiên bản testdata của đề **lúc worker nhận bài**, không phải lúc nộp (2026-12-23, ADR 029); `judge_runs` giữ phiên bản của từng lượt để đối chiếu. Bài đang nằm trong hàng đợi lúc job đi qua cũng không bị bỏ sót: còn chờ thì đổi ngay sang phiên bản hiện tại và giữ nguyên ưu tiên; đang được chấm bằng phiên bản cũ thì job tạm nghỉ, chờ nó có kết quả rồi chấm lại (2026-12-22) | R (toàn vẹn), Quy tắc 5 | Must |
 | FR-PROB-11 | **Cấm sửa đề từ lúc contest dùng nó bắt đầu tới khi bảng xếp hạng chốt** — sớm nhất 5 phút sau giờ kết thúc, lâu hơn nếu còn bài chưa chấm xong (2026-12-23, ADR 029; trước đó chỉ cấm tới giờ kết thúc). Với testdata thì kiểm hai lần, lúc nhận gói và ngay trước khi kích hoạt: kỳ thi khai mạc trong lúc đang nạp thì việc nạp hỏng và đề giữ bộ test cũ (2026-12-22) | Tính công bằng | Must |
@@ -175,7 +175,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026) | R1, R3 | Must |
 | FR-SUB-04 | Bảy verdict: `AC` `WA` `TLE` `MLE` `RE` `CE` `IE` | — | Must |
 | FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22) | U, A (tunnel ngắt) | Must |
-| FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan) | U3 | Must |
+| FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan), và luôn ghi rõ bài có tính vào kỳ thi hay chỉ là bài luyện tập: nộp sau giờ kết thúc là bài luyện tập (2026-12-24) | U3 | Must |
 | FR-SUB-07 | Lịch sử bài nộp của mình: **cursor-based, ≤50/trang**, lọc theo đề/verdict/ngôn ngữ | P1, S3 | Must |
 | FR-SUB-08 | **Rate limit 1 bài/10s/user** — là quy tắc nghiệp vụ, hiển thị đếm ngược trên UI | SEC2, P4 | Must |
 | FR-SUB-09 | **Không ai được xoá bài nộp.** ADMIN chỉ ẩn được, có ghi `audit_log`. Bài bị ẩn **không được tính điểm** trên bảng xếp hạng; ẩn hay hiện lại một bài trong kỳ thi thì dòng của người đó (bảng thật và bản chụp đóng băng) được tính lại ngay, kể cả khi bảng đã chốt; ẩn rồi hiện lại không làm mất điểm (ADR 027) | R1, audit | Must |
@@ -183,13 +183,20 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-SUB-11 | Hiển thị thời gian chạy **làm tròn 10ms**, kèm chú thích máy chấm chuẩn. Bộ nhớ **làm tròn lên tới MB** (không bao giờ thấp hơn số đo); số đo thô giữ trong DB (2026-11-15, BM-2) | P7, C (ARM/x86) | Must |
 | FR-SUB-12 | Bài `IE` được tự động chấm lại tối đa 2 lần trước khi báo lỗi cho người dùng | R3 | Must |
 
+> **FR-SUB-10** (2026-12-23): mỗi đề giữ riêng một nháp cho từng ngôn ngữ. Nháp lưu sau khi ngừng gõ 0,8 giây,
+> và lưu ngay khi đổi ngôn ngữ hoặc rời trang.
+> (2026-12-24) Nháp gắn với người đang đăng nhập: người dùng sau trên cùng trình duyệt không thấy nháp của người
+> trước, và **đăng xuất là xoá nháp** của người đó. Phiên tự hết hạn thì nháp còn nguyên. Nháp gõ lúc chưa đăng nhập
+> thuộc về người đăng nhập đầu tiên mở đề ấy. Bấm Back sau khi đăng xuất hay đổi người thì trang tải lại, không hiện
+> lại nội dung của người trước.
+
 ### 2.4 — FR-CON · Kỳ thi  *(M5, tuần 10–12 — Người A)*
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
 | FR-CON-01 | Tạo contest: tên, thời gian bắt đầu/kết thúc, thể thức (`ICPC`/`IOI`), danh sách đề. Phút phạt từ 0 tới `oj.contest.penalty-minutes-max` (1440). Dài tối đa `oj.contest.max-duration` (7 ngày, `contest.qua_dai`) — kỳ thi đang chạy thì mọi job chấm lại phải nghỉ. Một đề không được nằm trong hai kỳ thi chồng khung giờ (`contest.de_trung_khung_gio`) | M4-nfr (thêm thể thức = 1 file) | Must |
 | FR-CON-02 | Đăng ký tham gia trước giờ bắt đầu | — | Must |
-| FR-CON-03 | **Đề của contest chỉ truy cập được trong khung giờ** — kiểm ở tầng use-case, không phải ẩn nút. Trước giờ bắt đầu, trang kỳ thi ghi "Kỳ thi chưa bắt đầu" kèm giờ mở đề. Đề còn được dùng ở một kỳ thi sau thì kỳ thi đang chạy quyết định ai mở được đề; nó kết thúc là đề khoá lại tới giờ của kỳ sau (2026-12-23) | SEC (Quy tắc 3) | Must |
+| FR-CON-03 | **Đề của contest chỉ truy cập được trong khung giờ** — kiểm ở tầng use-case, không phải ẩn nút. Trước giờ bắt đầu, trang kỳ thi ghi "Kỳ thi chưa bắt đầu" kèm giờ mở đề, và **tự hiện đề trong vòng 5 giây sau giờ đó** theo giờ máy chủ, không cần tải lại trang (2026-12-24). Đề còn được dùng ở một kỳ thi sau thì kỳ thi đang chạy quyết định ai mở được đề; nó kết thúc là đề khoá lại tới giờ của kỳ sau (2026-12-23) | SEC (Quy tắc 3) | Must |
 | FR-CON-04 | Bảng xếp hạng cập nhật **≤2s** sau verdict mới. Chỉ người có ít nhất một bài đã chấm mới có dòng — đăng ký mà không nộp thì không có điểm, không có dòng. Hiển thị **top 50 + vùng quanh mình** (2 dòng mỗi phía, `oj.contest.neighborhood-size`; hạng của mình lấy từ cùng câu), không tải toàn bộ. Sau giờ kết thúc vẫn cập nhật tới khi hết bài chờ chấm (ADR 021). Bài của người ra đề và ADMIN nộp trong giờ thi là bài luyện tập, không lên bảng. Cập nhật trực tiếp cần đăng nhập (trần luồng ở FR-SUB-05), đứt thì trang tự nối lại; khách và người chưa mở được luồng xem bảng qua REST, trang hỏi lại mỗi 10 giây (2026-12-23) | **P8, P1** | Must |
 | FR-CON-05 | Đóng băng bảng xếp hạng N phút cuối; ADMIN vẫn xem được bản đầy đủ. Bản đóng băng chỉ gồm bài nộp trước `freeze_at`, chụp đúng một lần kể cả khi bảng đang trống (ADR 022). Cột "Chờ" đếm lúc đọc số bài nộp sau `freeze_at`, không đếm bài đã ẩn; người chỉ nộp sau giờ đóng băng vẫn hiện với 0 điểm | — | Must |
 | FR-CON-06 | `ICPCFormat`: penalty time tính theo phút, làm tròn xuống từng đề — chỉ `WA`/`TLE`/`MLE`/`RE` tính là lần sai, `CE` và `IE` không bị phạt · `IOIFormat`: điểm subtask, lấy lần cao nhất, quy đổi theo `points` của đề: ⌊score × points / max_score⌋ (ADR 023) | — | Must |
@@ -304,7 +311,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 **NFR bị phá:** R1, `audit_log` append-only, và tính đúng đắn của mọi bảng xếp hạng lịch sử — xoá cứng một người từng đứng hạng 3 làm sai vĩnh viễn bảng xếp hạng contest đó.
 
-**— FR-AUTH-07:** **ẩn danh hoá, không xoá.** Tên hiển thị → `[đã xoá #1234]`, email và mật khẩu bị xoá thật, bài nộp và thứ hạng giữ nguyên. Ghi vào `audit_log`. Bảng xếp hạng giữ dòng nhưng **không trả `handle`** của người đã ẩn danh hoá (2026-11-14) — `handle` vẫn nằm trong `users`, và cache bảng có thể còn giữ tên cũ tối đa 60 giây.
+**— FR-AUTH-07:** **ẩn danh hoá, không xoá.** Tên hiển thị → `[đã xoá #1234]`, email và mật khẩu bị xoá thật, cùng bí mật hai lớp, mã dự phòng và các lượt đăng nhập đã gõ bằng email ấy (2026-12-24); bài nộp và thứ hạng giữ nguyên. Ghi vào `audit_log`. Bảng xếp hạng giữ dòng nhưng **không trả `handle`** của người đã ẩn danh hoá (2026-11-14) — `handle` vẫn nằm trong `users`, và cache bảng có thể còn giữ tên cũ tối đa 60 giây.
 ### 3.6 — Hiển thị thời gian chạy chính xác ↔ P7 (độ lệch <5%) và C (ARM vs x86)
 
 **FR bản năng:** *"Hiển thị thời gian chạy của bài nộp, ví dụ 0.023s."*

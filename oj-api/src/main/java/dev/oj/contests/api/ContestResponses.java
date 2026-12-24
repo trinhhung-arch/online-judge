@@ -20,16 +20,17 @@ public final class ContestResponses {
                           Instant startsAt, Instant endsAt, Instant freezeAt,
                           boolean daCongBo, boolean registrationRequired,
                           boolean daDangKy, String trangThai, List<De> cacDe,
-                          boolean duocSoan) {
+                          boolean duocSoan, Instant bayGio) {
 
-        public static ChiTiet tu(GetContestUseCase.ChiTiet ct, java.time.Instant bayGio) {
+        public static ChiTiet tu(GetContestUseCase.ChiTiet ct) {
             Contest c = ct.contest();
             return new ChiTiet(c.id(), c.slug(), c.title(), c.format().code(),
                     c.startsAt(), c.endsAt(), c.freezeAt(), c.daCongBo(),
                     c.registrationRequired(), ct.daDangKy(),
-                    ListContestsUseCase.TrangThai.cua(c, bayGio).name(),
+                    ListContestsUseCase.TrangThai.cua(c, ct.bayGio()).name(),
                     ct.cacDe().stream().map(De::tu).toList(),
-                    ct.duocSoan());
+                    ct.duocSoan(),
+                    ct.bayGio());
         }
     }
 

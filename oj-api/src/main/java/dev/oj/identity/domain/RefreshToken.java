@@ -7,10 +7,15 @@ public record RefreshToken(
         long userId,
         Instant issuedAt,
         Instant expiresAt,
-        Instant revokedAt) {
+        Instant revokedAt,
+        Long replacedById) {
 
     public boolean daThuHoi() {
         return revokedAt != null;
+    }
+
+    public boolean daXoayVong() {
+        return replacedById != null;
     }
 
     public boolean daHetHan(Instant bayGio) {

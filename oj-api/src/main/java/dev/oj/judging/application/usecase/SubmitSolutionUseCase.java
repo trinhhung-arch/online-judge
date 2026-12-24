@@ -77,6 +77,10 @@ public class SubmitSolutionUseCase {
         LanguageRepository.Language language = languages.findEnabledByCode(command.languageCode())
                 .orElseThrow(() -> JudgingException.languageNotAvailable(command.languageCode()));
         Problem problem = problems.submittableById(command.problemId());
+        // Kỳ thi đang chạy thắng: đề mượn từ kho dù đã gỡ thì thí sinh vẫn phải nộp được.
+        if (!problem.acceptsSubmissions() && lichThi.contestDangChayChuaDe(problem.id()).isEmpty()) {
+            throw JudgingException.deDaGoXuong(problem.id());
+        }
 
         rateLimiter.kiemTraVaGhiNhan(userId);
 

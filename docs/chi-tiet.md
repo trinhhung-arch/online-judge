@@ -81,7 +81,7 @@ là cách máy chấm prod chạy, xem [Chạy trên host](#chạy-trên-host-pr
 ### Giao diện
 
 Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao diện là trang tĩnh nằm trong
-`oj-api/src/main/resources/static/`, không có build step và không có Node trong CI. Mười hai trang:
+`oj-api/src/main/resources/static/`, không có build step và không dùng npm. Mười hai trang:
 
 | Trang | Nội dung | Đợt |
 |---|---|---|
@@ -93,7 +93,7 @@ Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao d
 | `/ho-so.html` | hồ sơ · đổi mật khẩu · **xác minh email** · xác thực hai lớp | G2 · V11 · V13 |
 | `/trang-thai.html` | trạng thái công khai — hàng đợi, máy chấm, thời gian chờ ước tính | G3 |
 | `/contests.html` | danh sách kỳ thi | G4 |
-| `/contest.html?slug=…` | chi tiết kỳ thi · đăng ký · bảng xếp hạng (SSE) | G5, G6 |
+| `/contest.html?slug=…` | chi tiết kỳ thi · đăng ký · đề tự hiện khi tới giờ · bảng xếp hạng (SSE) | G5, G6 |
 | `/ra-de.html` | soạn/sửa/xuất bản đề · nạp testdata + tiến độ job | G9, G10 |
 | `/quan-tri.html` | bảng điều khiển vận hành · rejudge · người dùng · bảo trì | G11 |
 | `/nhat-ky.html` | `audit_log` (chỉ ADMIN) | G12 |
@@ -102,8 +102,10 @@ Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao d
 > thêm vào. Một bảng liệt kê thì hoặc đầy đủ, hoặc nói rõ nó chỉ là ví dụ — đứng giữa hai
 > điều đó là cách người đọc kết luận rằng `ra-de.html` chưa được viết.
 
-Nháp mã nguồn nằm trong `localStorage`, khoá theo *(đề, ngôn ngữ)* — đổi ngôn ngữ không xoá
-mất bản đang viết dở. Nháp **cố ý không gửi lên server**: đó là lời giải chưa nộp, và một
+Nháp mã nguồn nằm trong `localStorage`, khoá theo *(người, đề, ngôn ngữ)* — đổi ngôn ngữ không xoá
+mất bản đang viết dở, vì nháp được lưu ngay trước khi đổi. Phòng máy hay dùng chung trình duyệt, nên
+mỗi người chỉ thấy nháp của mình, và bấm "Đăng xuất" là xoá hết nháp của người đó. Nháp gõ lúc chưa
+đăng nhập thuộc về người đăng nhập đầu tiên mở đề ấy. Nháp **cố ý không gửi lên server**: đó là lời giải chưa nộp, và một
 bảng chứa nó là một bảng ADMIN đọc được giữa kỳ thi.
 
 Trình soạn mã **hiện luôn hạ xuống `<textarea>` thường** — mất tô màu cú pháp, **giữ nguyên
@@ -218,6 +220,14 @@ bản mới khởi động — ngay sau bản sao lưu ấy.
 * ⛔ **Đừng `kill` API hay `nohup java -jar …`** — launchd dựng lại bản cũ và hai bản giành
   cổng 8080. Đừng chạy jar trong `target/` — mỗi lần build ghi đè nó.
 
+**Bộ nhớ đệm** — API trả `Cache-Control: no-cache` cho trang, JS và CSS, nên trình duyệt luôn hỏi lại
+trước khi dùng bản đã lưu. Hai việc trên Cloudflare, mục Caching → Configuration:
+
+* **Đặt một lần:** Browser Cache TTL = **Respect Existing Headers**. Để mặc định 4 giờ thì Cloudflare có thể
+  đè lên `no-cache`, và trang mới gặp JS cũ là trang trắng.
+* **Sau mỗi lượt deploy API:** bấm **Purge Everything**. Riêng lượt đầu tiên có `no-cache`, deploy cách kỳ thi
+  kế tiếp hơn 4 giờ: trình duyệt còn giữ JS cũ tối đa chừng ấy.
+
 **Deploy worker** — chỉ khi đổi `oj-worker/`, `oj-contract/` hoặc `infra/isolate/`:
 
 ```bash
@@ -231,7 +241,7 @@ Hai biến `host.docker.internal` bắt buộc: `.env` ghi `localhost`, mà tron
 là chính container. Script **xoá container cũ, kể cả bài đang chấm dở** (reaper nhặt lại sau
 120 giây) — đừng deploy worker trong giờ thi. Đổi `oj-contract` thì API và worker phải lên cùng lúc.
 
-**Kiểm sau deploy:** `./scripts/kiem-tunnel.sh <tên-miền>` (36 phép kiểm biên công khai) · log API
+**Kiểm sau deploy:** `./scripts/kiem-tunnel.sh <tên-miền>` (37 phép kiểm biên công khai) · log API
 `~/oj-release/nhat-ky/api.log` · log worker `docker logs -f oj-worker` · log tunnel
 `~/Library/Logs/cloudflared-oj.log`.
 

@@ -43,6 +43,12 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                    created_at = now()
             """;
 
+    // Lượt thử giữ nguyên chữ người dùng gõ, kể cả chữ hoa và khoảng trắng hai đầu.
+    private static final String XOA_THEO_DINH_DANH = """
+            DELETE FROM login_attempts
+             WHERE lower(btrim(handle_tried, E' \\t\\r\\n')) = lower(:dinhDanh)
+            """;
+
     private final JdbcClient jdbc;
 
     public JdbcLoginAttemptRepository(@Qualifier("appJdbcClient") JdbcClient jdbc) {
@@ -83,6 +89,11 @@ public class JdbcLoginAttemptRepository implements LoginAttemptRepository {
                 .param("toi", OffsetDateTime.ofInstant(toi, ZoneOffset.UTC))
                 .param("lyDo", lyDo)
                 .update();
+    }
+
+    @Override
+    public void xoaTheoDinhDanh(String dinhDanh) {
+        jdbc.sql(XOA_THEO_DINH_DANH).param("dinhDanh", cat(dinhDanh)).update();
     }
 
     private static String cat(String handle) {

@@ -8,6 +8,7 @@ const bang = document.getElementById('bang');
 const o = document.getElementById('thong-bao');
 const nutThem = document.getElementById('them');
 let cursor = null;
+let luot = 0;
 
 const laNguoiRaDe = vaiTroItNhat('SETTER');
 for (const th of document.querySelectorAll('th.chi-ra-de')) th.hidden = !laNguoiRaDe;
@@ -53,6 +54,7 @@ function veDong(de) {
 }
 
 async function tai(noiTiep = false) {
+    const lanNay = ++luot;
     if (!noiTiep) {
         cursor = null;
         bang.replaceChildren();
@@ -60,11 +62,13 @@ async function tai(noiTiep = false) {
     bao(o, '');
     try {
         const trang = await goi(`${DS.de.url}?${thamSoLoc()}`);
+        if (lanNay !== luot) return;   // đã bấm lần nữa: chỉ lượt cuối được vẽ
         for (const de of trang.items) bang.append(veDong(de));
         cursor = trang.nextCursor;
         nutThem.hidden = !cursor;
         if (!bang.childElementCount) bao(o, 'Chưa có đề nào khớp bộ lọc.');
     } catch (e) {
+        if (lanNay !== luot) return;
         bao(o, e instanceof LoiApi ? e.message : 'Không tải được danh sách đề.', 'loi');
     }
 }

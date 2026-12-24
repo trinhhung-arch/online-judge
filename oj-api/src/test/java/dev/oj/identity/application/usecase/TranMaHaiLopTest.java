@@ -2,6 +2,7 @@ package dev.oj.identity.application.usecase;
 
 import dev.oj.identity.application.TotpChecker;
 import dev.oj.identity.domain.IdentityException;
+import dev.oj.identity.domain.MaTotp;
 import dev.oj.identity.domain.Totp;
 import dev.oj.identity.domain.TwoFactor;
 import dev.oj.platform.config.AppPropertiesGia;
@@ -43,18 +44,18 @@ class TranMaHaiLopTest {
                 Clock.fixed(luc, ZoneOffset.UTC));
     }
 
-    private String ma(Instant luc, boolean dung) {
-        for (int i = 0; i < 1_000_000; i++) {
-            String m = String.format("%06d", i);
-            if ((Totp.kiem(biMat, m, luc.getEpochSecond()) != null) == dung) {
-                return m;
-            }
-        }
-        throw new AssertionError("không tìm được mã");
+    private String maDung(Instant luc) {
+        return MaTotp.luc(biMat, luc.getEpochSecond());
+    }
+
+    // Cửa sổ nhận ba bước, nên trong bốn mã khác nhau luôn có mã sai.
+    private String maSai(Instant luc) {
+        return java.util.stream.IntStream.range(0, 4).mapToObj(i -> String.format("%06d", i))
+                .filter(m -> Totp.kiem(biMat, m, luc.getEpochSecond()) == null).findFirst().orElseThrow();
     }
 
     private void saiLan(int n, Instant luc) {
-        String sai = ma(luc, false);
+        String sai = maSai(luc);
         for (int i = 0; i < n; i++) {
             assertThatThrownBy(() -> checker(luc).kiem(USER, sai))
                     .hasFieldOrPropertyWithValue("code", "identity.totp_sai");
@@ -67,7 +68,7 @@ class TranMaHaiLopTest {
         saiLan(10, BAY_GIO);
 
         assertThat(nhatKy.hanhDong).containsExactly("TWO_FACTOR_LOCKED");
-        assertThatThrownBy(() -> checker(BAY_GIO).kiem(USER, ma(BAY_GIO, true)))
+        assertThatThrownBy(() -> checker(BAY_GIO).kiem(USER, maDung(BAY_GIO)))
                 .as("kiểm khoá SAU khi so mã thì kẻ dò vẫn biết mình trúng — và dò tiếp")
                 .isInstanceOf(IdentityException.class)
                 .hasFieldOrPropertyWithValue("code", "identity.hai_lop_tam_khoa")
@@ -78,13 +79,13 @@ class TranMaHaiLopTest {
     @DisplayName("9 mã sai rồi một mã đúng → đếm lại từ 0: người gõ nhầm không tích luỹ tới khoá")
     void ma_dung_dat_lai_dem() {
         saiLan(9, BAY_GIO);
-        assertThatCode(() -> checker(BAY_GIO).kiem(USER, ma(BAY_GIO, true))).doesNotThrowAnyException();
+        assertThatCode(() -> checker(BAY_GIO).kiem(USER, maDung(BAY_GIO))).doesNotThrowAnyException();
 
         Instant sau = BAY_GIO.plusSeconds(90);
         saiLan(9, sau);
 
         assertThat(haiLop.khoaHaiLopToi(USER)).as("9 + 9 không liên tiếp — không được khoá").isEmpty();
-        assertThatCode(() -> checker(sau).kiem(USER, ma(sau, true))).doesNotThrowAnyException();
+        assertThatCode(() -> checker(sau).kiem(USER, maDung(sau))).doesNotThrowAnyException();
     }
 
     @Test
@@ -93,7 +94,7 @@ class TranMaHaiLopTest {
         saiLan(10, BAY_GIO);
         Instant sau = BAY_GIO.plus(Duration.ofMinutes(15)).plusSeconds(30);
 
-        assertThatCode(() -> checker(sau).kiem(USER, ma(sau, true))).doesNotThrowAnyException();
+        assertThatCode(() -> checker(sau).kiem(USER, maDung(sau))).doesNotThrowAnyException();
     }
 
     @Test
@@ -111,7 +112,7 @@ class TranMaHaiLopTest {
     @Test
     @DisplayName("phát lại một mã đã dùng tính là MỘT lần sai — đó chính là tín hiệu tấn công")
     void phat_lai_tinh_la_sai() {
-        String dung = ma(BAY_GIO, true);
+        String dung = maDung(BAY_GIO);
         checker(BAY_GIO).kiem(USER, dung);
 
         assertThatThrownBy(() -> checker(BAY_GIO).kiem(USER, dung))

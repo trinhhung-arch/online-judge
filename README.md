@@ -55,6 +55,7 @@ sudo ./scripts/build-isolate.sh
 ## Kiểm thử
 
 - `./mvnw verify` chạy unit test và integration test trên PostgreSQL, Redis thật (Testcontainers).
+- `node --test oj-api/src/test/js/*.test.mjs` chạy test giao diện (Node 22 trở lên, không cần cài gói).
 - CI trên GitHub Actions: build và test · 14 bài tấn công sandbox · quét lỗ hổng thư viện ·
   dựng ảnh worker.
 

@@ -62,6 +62,14 @@ public class JudgingException extends DomainException {
                 "languages.code không tồn tại hoặc enabled=false: " + code);
     }
 
+    public static JudgingException deDaGoXuong(long problemId) {
+        return new JudgingException(
+                Kind.CONFLICT,
+                "submission.de_da_go_xuong",
+                "Đề này đã được gỡ xuống nên không nhận bài nộp mới.",
+                "problem " + problemId + " không ở PUBLISHED và không nằm trong kỳ thi đang chạy");
+    }
+
     public static JudgingException invalidCursor(String cursor) {
         return new JudgingException(
                 Kind.INVALID,

@@ -1,6 +1,7 @@
 package dev.oj.it;
 
 import dev.oj.identity.application.port.SecretCipher;
+import dev.oj.identity.domain.MaTotp;
 import dev.oj.identity.domain.Totp;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -153,14 +154,6 @@ class ChongDoQuaIpv6HttpIT extends HttpIT {
     }
 
     private static String maBayGio() {
-        long giay = Instant.now().getEpochSecond();
-        for (int i = 0; i < 1_000_000; i++) {
-            String ma = String.format("%06d", i);
-            Long buoc = Totp.kiem(BI_MAT, ma, giay);
-            if (buoc != null && buoc == Math.floorDiv(giay, Totp.BUOC_GIAY)) {
-                return ma;
-            }
-        }
-        throw new AssertionError("không dò được mã");
+        return MaTotp.luc(BI_MAT, Instant.now().getEpochSecond());
     }
 }
