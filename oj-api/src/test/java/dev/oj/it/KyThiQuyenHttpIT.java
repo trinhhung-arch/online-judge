@@ -28,7 +28,7 @@ class KyThiQuyenHttpIT extends HttpIT {
     private static final Set<String> TRUONG_CHI_TIET_BAI_NOP = Set.of("submissionId", "problemId",
             "languageId", "status", "verdict", "explanation", "score", "maxScore", "timeMs",
             "memoryKb", "measurementNote", "failedTestOrdinal", "compileLog", "attempt",
-            "createdAt", "judgedAt");
+            "inContest", "createdAt", "judgedAt");
 
     @Autowired ContestRepository contests;
     @Autowired ContestAuthoringRepository soanKyThi;
