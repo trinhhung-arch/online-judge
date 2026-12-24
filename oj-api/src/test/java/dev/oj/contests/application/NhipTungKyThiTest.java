@@ -307,6 +307,11 @@ class NhipTungKyThiTest {
         }
 
         @Override
+        public boolean conBaiLechBoTest(long contestId, long problemId) {
+            throw chuaCan();
+        }
+
+        @Override
         public boolean baiKeTiepDaChamTruoc(long c, long sau, Instant luc) {
             throw chuaCan();
         }

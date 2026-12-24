@@ -31,6 +31,16 @@ public class JdbcRejudgeRepository implements RejudgeRepository {
              LIMIT :gioiHan
             """;
 
+    private static final String BAI_LECH_BO_TEST = """
+            SELECT s.id
+              FROM submissions s
+              JOIN problems    p ON p.id = s.problem_id
+             WHERE s.problem_id = :problemId AND s.id > :sauId
+               AND s.testdata_version IS DISTINCT FROM p.current_testdata_version
+             ORDER BY s.id
+             LIMIT :gioiHan
+            """;
+
     private static final String DEM_BAI_CUA_DE = """
             SELECT count(*) FROM submissions WHERE problem_id = :problemId
             """;
@@ -94,7 +104,16 @@ public class JdbcRejudgeRepository implements RejudgeRepository {
 
     @Override
     public List<Long> baiCuaDe(long problemId, long sauId, int gioiHan) {
-        return jdbc.sql(BAI_CUA_DE)
+        return motLo(BAI_CUA_DE, problemId, sauId, gioiHan);
+    }
+
+    @Override
+    public List<Long> baiLechBoTest(long problemId, long sauId, int gioiHan) {
+        return motLo(BAI_LECH_BO_TEST, problemId, sauId, gioiHan);
+    }
+
+    private List<Long> motLo(String cau, long problemId, long sauId, int gioiHan) {
+        return jdbc.sql(cau)
                 .param("problemId", problemId)
                 .param("sauId", sauId)
                 .param("gioiHan", gioiHan)

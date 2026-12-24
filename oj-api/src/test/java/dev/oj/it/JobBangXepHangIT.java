@@ -9,6 +9,7 @@ import dev.oj.contests.application.port.StandingsRepository;
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.contests.infrastructure.JdbcStandingsReader;
 import dev.oj.judging.application.port.RejudgeRepository;
+import dev.oj.judging.application.published.JudgingQueries;
 import dev.oj.platform.jobs.JobHandler;
 import dev.oj.platform.jobs.JobsException;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -31,6 +32,7 @@ class JobBangXepHangIT extends PostgresIT {
 
     @Autowired ApplicationContext ctx;
     @Autowired ContestRepository contests;
+    @Autowired JudgingQueries judging;
     @Autowired StandingsRepository standings;
     @Autowired JdbcStandingsReader bang;
     @Autowired StandingsUpdater updater;
@@ -91,7 +93,7 @@ class JobBangXepHangIT extends PostgresIT {
                 job.huy = daBao.size() == 1;
             }
         };
-        var coLoBa = new RebuildStandingsJob(contests, du.updater(3, bayGio, huySauLoDau),
+        var coLoBa = new RebuildStandingsJob(contests, judging, du.updater(3, bayGio, huySauLoDau),
                 huySauLoDau);
 
         assertThatThrownBy(() -> coLoBa.chay(job)).isInstanceOf(JobsException.class);
@@ -127,7 +129,7 @@ class JobBangXepHangIT extends PostgresIT {
         var bus = new DuLieuBang.BusGhiLai();
         JobContextGia job = ctx(id);
 
-        new RebuildStandingsJob(contests, du.updater(3, bayGio, bus), bus).chay(job);
+        new RebuildStandingsJob(contests, judging, du.updater(3, bayGio, bus), bus).chay(job);
 
         assertThat(job.daXongCuoi).isEqualTo(7);
         assertThat(bus.daBao).hasSize(3 + 1);
@@ -140,7 +142,7 @@ class JobBangXepHangIT extends PostgresIT {
         long id = vuaKetThuc();
         var bus = new DuLieuBang.BusGhiLai();
 
-        new RebuildStandingsJob(contests, du.updater(3, bayGio, bus), bus).chay(ctx(id));
+        new RebuildStandingsJob(contests, judging, du.updater(3, bayGio, bus), bus).chay(ctx(id));
         assertThat(bus.daBao).containsExactly(id);
 
         assertThat(doiSoat(id).mucSuKien).doesNotContain("ERROR");
