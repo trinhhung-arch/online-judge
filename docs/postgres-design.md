@@ -94,6 +94,7 @@ POST /api/v1/submissions                     ┌─ 1 transaction, ngân sách 5
 
 POST /internal/judge/claim
    UPDATE judge_queue ... FOR UPDATE SKIP LOCKED, attempt = attempt + 1
+     chọn bài theo: priority → số slot chủ bài đang giữ → enqueued_at (ADR 031)
    ▲ attempt tăng ở ĐÂY. Chỉ riêng điều này đã vô hiệu hoá kết quả trả về muộn
      của một worker đã bị reaper thu hồi — không cần thêm cơ chế nào.
 
@@ -352,6 +353,7 @@ max_parallel_workers_per_gather = 1
 
 # --- an toàn vận hành ---
 statement_timeout = 5s               # mặc định; pool job nền ghi đè ở tầng phiên
+                                     # jit: pool oj-judge tắt ở tầng phiên, xem ADR 031
 idle_in_transaction_session_timeout = 30s
 lock_timeout = 3s
 

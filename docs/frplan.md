@@ -172,7 +172,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 |---|---|---|---|
 | FR-SUB-01 | Nộp bài: chọn ngôn ngữ, dán hoặc upload source **≤ 64KB** | AI2 (giới hạn prompt), SEC | Must |
 | FR-SUB-02 | **Hệ thống trả `submissionId` + trạng thái `QUEUED` trong ≤300ms. Verdict đến sau.** | **P2, R1, S1** | **Must** |
-| FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026) | R1, R3 | Must |
+| FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026). Slot trống nhận bài trực tiếp trước bài chấm lại; trong cùng loại thì ưu tiên người đang có ít bài được chấm hơn, bằng nhau thì ai nộp trước được trước (2026-12-24, ADR 031) | R1, R3, P6 | Must |
 | FR-SUB-04 | Bảy verdict: `AC` `WA` `TLE` `MLE` `RE` `CE` `IE` | — | Must |
 | FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22) | U, A (tunnel ngắt) | Must |
 | FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan), và luôn ghi rõ bài có tính vào kỳ thi hay chỉ là bài luyện tập: nộp sau giờ kết thúc là bài luyện tập (2026-12-24) | U3 | Must |

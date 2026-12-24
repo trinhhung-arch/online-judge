@@ -50,7 +50,14 @@ ON CONFLICT (submission_id) DO NOTHING;
 --
 --    Code: JdbcJudgeQueueRepository.CLAIM
 --
---    ★ HAI CHI TIẾT KHÔNG ĐƯỢC VIẾT KHÁC ĐI
+--    Thứ tự nhận bài (ADR 031): mức ưu tiên → số slot chủ bài đang giữ → giờ vào hàng.
+--    `COALESCE` chỉ chạy nhánh sau khi nhánh đầu không ra bài nào:
+--      * Nhánh đầu: bài trực tiếp cũ nhất mà chủ chưa giữ slot nào. Đi theo
+--        `ix_judge_queue_ready` và dừng ở bài khớp đầu tiên.
+--      * Nhánh sau: sắp cả hàng. Chỉ tới đây khi mọi bài trực tiếp đang chờ đều của
+--        người đang giữ slot, hoặc chỉ còn bài chấm lại.
+--
+--    ★ NĂM CHI TIẾT KHÔNG ĐƯỢC VIẾT KHÁC ĐI
 --    1. `claimed_by_host` phân giải bằng SUB-SELECT theo TÊN máy, không nhận
 --       `:hostId` từ worker. Worker không được biết `judge_hosts.id` tồn tại —
 --       nó chỉ biết bốn đường dẫn trong `JudgeEndpoints` (bất biến #3). Nhận id
@@ -68,22 +75,45 @@ ON CONFLICT (submission_id) DO NOTHING;
 --       lease — thứ quyết định sau bao lâu reaper cướp bài khỏi worker — được
 --       ghép bằng nối chuỗi thay vì bằng số học. Bản mới nhận thẳng con số.
 --       Kiểm lại: PREPARE cả hai rồi đọc `pg_prepared_statements.parameter_types`.
+--    3. Chủ bài tra bằng SUB-SELECT theo khoá chính, KHÔNG `JOIN submissions`. Với
+--       JOIN, từ khoảng 10 nghìn bài chờ planner chuyển sang quét cả `submissions`:
+--       hàng trăm ms một lượt nhận, đo trên 1 triệu bài nộp ngày 2026-12-24.
+--    4. CẢ HAI nhánh đều phải mang `FOR UPDATE SKIP LOCKED`.
+--    5. Chạy trên pool `oj-judge`, nơi đã `SET jit = off`. Planner cộng chi phí của cả
+--       hai nhánh dù chỉ chạy một: quá khoảng 11.600 bài chờ là vượt `jit_above_cost`,
+--       JIT tự bật và một lượt nhận từ khoảng 1 ms lên khoảng 100 ms.
 -- ─────────────────────────────────────────────────────────────────────────────
-WITH picked AS (
-    SELECT submission_id
-      FROM judge_queue
-     WHERE claimed_at IS NULL
-     ORDER BY priority, enqueued_at, submission_id
-     LIMIT 1
-       FOR UPDATE SKIP LOCKED
+WITH dang_giu AS (
+    SELECT (SELECT s.user_id FROM submissions s WHERE s.id = g.submission_id) AS user_id
+      FROM judge_queue g
+     WHERE g.claimed_at IS NOT NULL
 )
 UPDATE judge_queue q
    SET claimed_at      = now(),
        lease_until     = now() + make_interval(secs => :leaseSeconds),      -- 120s
        claimed_by_host = (SELECT id FROM judge_hosts WHERE name = :hostName),
        attempt         = q.attempt + 1
-  FROM picked p
- WHERE q.submission_id = p.submission_id
+ WHERE q.submission_id = COALESCE(
+       (SELECT c.submission_id
+          FROM judge_queue c
+         WHERE c.claimed_at IS NULL
+           AND c.priority = :uuTienLive                                     -- 0
+           AND (SELECT s.user_id FROM submissions s WHERE s.id = c.submission_id)
+               NOT IN (SELECT user_id FROM dang_giu)
+         ORDER BY c.enqueued_at, c.submission_id
+         LIMIT 1
+           FOR UPDATE SKIP LOCKED),
+       (SELECT c.submission_id
+          FROM judge_queue c
+         WHERE c.claimed_at IS NULL
+         ORDER BY c.priority,
+                  (SELECT count(*)
+                     FROM dang_giu d
+                    WHERE d.user_id = (SELECT s.user_id FROM submissions s
+                                        WHERE s.id = c.submission_id)),
+                  c.enqueued_at, c.submission_id
+         LIMIT 1
+           FOR UPDATE SKIP LOCKED))
 RETURNING q.submission_id, q.attempt;
 
 -- Sau đó, cùng transaction: đánh dấu trạng thái để UI thấy (HOT update — không
@@ -196,6 +226,8 @@ SELECT submission_id, attempt, claimed_at
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 5. DỰNG LẠI HÀNG ĐỢI SAU KHI MẤT RABBITMQ (nfrplan 5.2, kịch bản "Kill RabbitMQ")
 --    Vài trăm dòng, index scan. Không quét `submissions`.
+--    Thứ tự ở đây chỉ là thứ tự gõ chuông. Bài nào được chấm trước là do câu 2 chọn
+--    lúc worker nhận bài (ADR 031).
 -- ─────────────────────────────────────────────────────────────────────────────
 SELECT submission_id
   FROM judge_queue
