@@ -1,5 +1,6 @@
 import { phien, xoaPhien, goi } from './api.js';
 import { DUONG } from './duong-dan.js';
+import { xoaKhiDangXuat } from './nhap.js';
 
 export function chu(the, vanBan, lop) {
     const el = document.createElement(the);
@@ -7,6 +8,14 @@ export function chu(the, vanBan, lop) {
     if (lop) el.className = lop;
     return el;
 }
+
+// Đăng xuất hay đổi người rồi bấm Back: trình duyệt hiện lại trang cũ từ bộ nhớ, còn nguyên mã của người trước.
+let nguoiMoTrang = phien()?.userId;
+window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted || phien()?.userId === nguoiMoTrang) return;
+    document.body.replaceChildren();   // tải lại có thể chậm, hoặc bị bấm dừng
+    location.reload();
+});
 
 const THU_BAC = ['USER', 'SETTER', 'ADMIN'];
 
@@ -73,6 +82,8 @@ async function dangXuat() {
     } catch {
     }
     xoaPhien();
+    xoaKhiDangXuat();
+    nguoiMoTrang = null;   // chính người này vào lại cũng phải tải lại: trang cũ không còn lưu nháp
     location.href = '/';
 }
 

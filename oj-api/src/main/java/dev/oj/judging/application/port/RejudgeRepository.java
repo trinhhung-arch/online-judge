@@ -10,6 +10,8 @@ public interface RejudgeRepository {
 
     List<Long> baiCuaDe(long problemId, long sauId, int gioiHan);
 
+    List<Long> baiLechBoTest(long problemId, long sauId, int gioiHan);
+
     List<Long> dayVaoHangDoi(List<Long> ids);
 
     boolean conMangBoTestCu(long submissionId);

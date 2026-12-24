@@ -12,7 +12,7 @@ writeFileSync(join(tam, 'js/api.js'), `
 export class LoiApi extends Error {}
 export const goi = (d) => globalThis.may.goi(d);
 export const accessToken = () => globalThis.may.token;
-export const phien = () => globalThis.may.phien;
+export const phien = () => globalThis.may?.phien ?? null;
 export const damBaoPhienConHan = async () => {};
 export const dangXuat = async () => {};
 export const xoaPhien = () => {};
@@ -233,7 +233,9 @@ for (let i = 0; i < 3; i++) {
     await nghi(40);
 }
 kiem('UI-19 thêm 3 đề trên trang kỳ thi: vẫn chỉ một nguồn cập nhật bảng',
-    theoId['thong-bao'].textContent === 'Đã thêm đề.' && soNguon() === 1, `đang có ${soNguon()}`);
+    // Nhịp còn lại là đồng hồ chờ giờ thi của contest.js, đặt một lần lúc nạp trang.
+    theoId['thong-bao'].textContent === 'Đã thêm đề.' && luongMo().length === 1 && nhipSong().length === 1,
+    `${luongMo().length} luồng, ${nhipSong().length} nhịp`);
 
 rmSync(tam, { recursive: true, force: true });
 console.log(`\nđạt ${dat} · hỏng ${hong}`);

@@ -9,6 +9,8 @@ import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -62,7 +64,7 @@ class NghiaVuChamLaiTest {
     }
 
     @Test
-    @DisplayName("★ job ADMIN có từ trước khi đổi testdata → VẪN báo ERROR")
+    @DisplayName("★ job ADMIN đang chạy ở máy khác từ trước khi đổi testdata → VẪN báo ERROR")
     void job_cu_tu_truoc_khi_doi_testdata_van_bao_dong() {
         jobs.dangChay = job(5L, Map.of(JobParams.PROBLEM_ID, DE));
 
@@ -72,12 +74,23 @@ class NghiaVuChamLaiTest {
     }
 
     @Test
-    @DisplayName("★ job chấm lại của phiên bản CŨ hơn → VẪN báo ERROR")
+    @DisplayName("★ job chấm lại của phiên bản CŨ hơn đang chạy ở máy khác → VẪN báo ERROR")
     void job_cua_phien_ban_cu_van_bao_dong() {
         jobs.dangChay = job(6L, Map.of(JobParams.PROBLEM_ID, DE, JobParams.TESTDATA_VERSION, 2));
 
         assertThat(nghiaVu.thucHien(ctx, DE, 3, SETTER)).isNull();
         assertThat(ctx.muc).containsExactly("ERROR");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = JobStatus.class, names = {"PENDING", "PAUSED"})
+    @DisplayName("★ job chấm lại cũ còn đang chờ → nó tự chạy tới bộ test mới: INFO, trả về chính job đó")
+    void job_cu_dang_cho_thi_khong_bao_dong(JobStatus trangThai) {
+        jobs.dangChay = job(5L, trangThai, Map.of(JobParams.PROBLEM_ID, DE));
+
+        assertThat(nghiaVu.thucHien(ctx, DE, 3, SETTER)).isEqualTo(5L);
+        assertThat(ctx.muc).containsExactly("INFO");
+        assertThat(ctx.thongDiep.getFirst()).contains("#5").contains("phiên bản 3");
     }
 
     @Test
@@ -102,7 +115,11 @@ class NghiaVuChamLaiTest {
     }
 
     private static Job job(long id, Map<String, Object> params) {
-        return new Job(id, JobType.REJUDGE, JobStatus.RUNNING, params, Map.of(), null, 0,
+        return job(id, JobStatus.RUNNING, params);
+    }
+
+    private static Job job(long id, JobStatus trangThai, Map<String, Object> params) {
+        return new Job(id, JobType.REJUDGE, trangThai, params, Map.of(), null, 0,
                 "api-1", null, null, Instant.EPOCH, null, null, null);
     }
 

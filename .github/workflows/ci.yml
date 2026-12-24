@@ -39,6 +39,9 @@ jobs:
       - name: mvnw verify
         run: ./mvnw -B --no-transfer-progress -Daether.connector.http.retryHandler.count=6 -DexcludedGroups=minio-that verify
 
+      - name: Test giao diện
+        run: node --test oj-api/src/test/js/*.test.mjs
+
       - name: Cấm nối chuỗi trong SQL
         run: ./scripts/kiem-noi-chuoi-sql.sh
 

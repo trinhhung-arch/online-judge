@@ -141,15 +141,15 @@ class TestdataImportIT extends PostgresIT {
     }
 
     @Test
-    @DisplayName("★ FR-PROB-10 · đã có job chấm lại tạo TRƯỚC khi đổi testdata → vẫn báo ERROR")
-    void job_cham_lai_cu_van_bao_dong() {
+    @DisplayName("★ FR-PROB-10 · đã có job chấm lại tạo TRƯỚC khi đổi testdata, đang chờ → không báo ERROR, không tạo job thứ hai")
+    void job_cham_lai_cu_dang_cho_thi_khong_bao_dong() {
         long cu = jobs.tao(JobType.REJUDGE, Map.of(JobParams.PROBLEM_ID, PROBLEM_ID), ADMIN_ID);
 
         var ctx = chay(goiChuan());
 
         assertThat(ctx.mucSuKien)
-                .describedAs("job #" + cu + " có thể đã chấm một phần bài bằng bộ test cũ")
-                .contains("ERROR");
+                .describedAs("job #" + cu + " sẽ tự quay lại những bài còn mang bộ test cũ")
+                .doesNotContain("ERROR");
         assertThat(String.join("\n", ctx.suKien)).contains("#" + cu);
         assertThat(jobs.dangSong(JobType.REJUDGE, String.valueOf(PROBLEM_ID)))
                 .get().extracting(j -> j.id()).isEqualTo(cu);

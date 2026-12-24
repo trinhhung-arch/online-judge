@@ -42,11 +42,12 @@ public class RefreshSessionUseCase {
         if (tokenTho == null || tokenTho.isBlank()) {
             throw IdentityException.phienKhongHopLe();
         }
-        RefreshToken token = refreshTokens.timTheoBam(RefreshTokenSecret.bam(tokenTho))
+        String bam = RefreshTokenSecret.bam(tokenTho);
+        RefreshToken token = refreshTokens.timTheoBam(bam)
                 .orElseThrow(IdentityException::phienKhongHopLe);
 
         if (token.daThuHoi()) {
-            phatHienDungLai(token);
+            throw tuChoiTokenDaThuHoi(token);
         }
         if (token.daHetHan(clock.instant())) {
             throw IdentityException.phienKhongHopLe();
@@ -59,17 +60,23 @@ public class RefreshSessionUseCase {
         }
 
         if (!refreshTokens.thuHoi(token.id(), LY_DO_XOAY_VONG, null)) {
-            phatHienDungLai(token);
+            // Một request khác vừa thu hồi nó: đọc lại mới biết là xoay vòng, hay đăng xuất, đổi mật khẩu.
+            throw tuChoiTokenDaThuHoi(refreshTokens.timTheoBam(bam).orElse(token));
         }
         return sessions.phat(nguoiDung.id(), nguoiDung.handle(), nguoiDung.role(),
                 userAgent, clientIp, token.id());
     }
 
-    private void phatHienDungLai(RefreshToken token) {
+    // Chỉ token ĐÃ ĐỔI LẤY TOKEN MỚI mà còn được gửi lại mới cho thấy có hai bản sao. Token chết vì đổi
+    // mật khẩu, đăng xuất, đổi vai trò thì chủ nó gửi lại là chuyện thường: một trang cũ còn mở ở máy khác.
+    private IdentityException tuChoiTokenDaThuHoi(RefreshToken token) {
+        if (!token.daXoayVong()) {
+            return IdentityException.phienKhongHopLe();
+        }
         int daThuHoi = refreshTokens.thuHoiTatCa(token.userId(),
-                "nghi ngờ token bị đánh cắp — một token đã thu hồi được trình lại");
+                "nghi ngờ token bị đánh cắp — một token đã xoay vòng được trình lại");
         auditLog.ghi("REFRESH_TOKEN_REUSE_DETECTED", "user", token.userId(),
                 Map.of("soPhienDaThuHoi", daThuHoi, "tokenId", token.id()));
-        throw IdentityException.phienBiDungLai();
+        return IdentityException.phienBiDungLai();
     }
 }

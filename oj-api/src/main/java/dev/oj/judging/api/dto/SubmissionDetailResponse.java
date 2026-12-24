@@ -24,6 +24,7 @@ public record SubmissionDetailResponse(
         Integer failedTestOrdinal,
         String compileLog,
         int attempt,
+        boolean inContest,
         Instant createdAt,
         Instant judgedAt) {
 
@@ -48,6 +49,7 @@ public record SubmissionDetailResponse(
                 visible.failedTestOrdinal(),
                 visible.compileLog(),
                 s.attempt(),
+                s.isInContest(),
                 s.createdAt(),
                 s.judgedAt());
     }

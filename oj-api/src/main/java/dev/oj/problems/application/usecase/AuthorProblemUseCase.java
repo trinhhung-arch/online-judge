@@ -82,6 +82,7 @@ public class AuthorProblemUseCase {
 
     public void goXuong(long problemId) {
         doc(problemId);
+        camSuaKhiDangThi(problemId);
         doiTrangThai(problemId, ProblemStatus.RETIRED);
     }
 

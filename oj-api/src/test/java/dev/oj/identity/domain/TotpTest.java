@@ -93,7 +93,7 @@ class TotpTest {
 
         assertThat(a).hasSize(32).matches("[A-Z2-7]+");
         assertThat(a).isNotEqualTo(b);
-        assertThat(Totp.kiem(a, maCuaChinhNo(a, 1_000_000L), 1_000_000L)).isNotNull();
+        assertThat(Totp.kiem(a, MaTotp.luc(a, 1_000_000L), 1_000_000L)).isNotNull();
     }
 
     @Test
@@ -108,15 +108,5 @@ class TotpTest {
                 .contains("algorithm=SHA1")
                 .contains("digits=6")
                 .contains("period=30");
-    }
-
-    private static String maCuaChinhNo(String biMat, long giay) {
-        for (int i = 0; i < 1_000_000; i++) {
-            String ma = String.format("%06d", i);
-            if (Totp.kiem(biMat, ma, giay) != null) {
-                return ma;
-            }
-        }
-        throw new AssertionError("không có mã nào khớp — bản cài đặt hỏng");
     }
 }

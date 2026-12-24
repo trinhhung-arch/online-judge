@@ -49,12 +49,7 @@ const NHAN_TRANG_THAI = {
     RETIRED: 'Đã gỡ xuống — không nhận bài nộp mới. Bài đã nộp giữ nguyên.',
 };
 
-function datCheDo(id, code, trangThai) {
-    deHienTai = id;
-    tieuDeForm.textContent = id ? `Sửa đề #${id}${code ? ` · ${code}` : ''}` : 'Đề mới';
-    nutLuu.textContent = id ? 'Lưu thay đổi' : 'Tạo đề';
-    khuTestdata.hidden = !id;
-
+function veTrangThai(id, trangThai) {
     nutXuatBan.hidden = !id || trangThai === 'PUBLISHED';
     nutGoXuong.hidden = !id || trangThai !== 'PUBLISHED';
 
@@ -63,7 +58,14 @@ function datCheDo(id, code, trangThai) {
         khuTrangThai.className = 'thong-bao';
         khuTrangThai.textContent = NHAN_TRANG_THAI[trangThai] || trangThai || '';
     }
+}
 
+function datCheDo(id, code, trangThai) {
+    deHienTai = id;
+    tieuDeForm.textContent = id ? `Sửa đề #${id}${code ? ` · ${code}` : ''}` : 'Đề mới';
+    nutLuu.textContent = id ? 'Lưu thay đổi' : 'Tạo đề';
+    khuTestdata.hidden = !id;
+    veTrangThai(id, trangThai);
     xoaDe.dat(id, code);
 }
 
@@ -157,11 +159,13 @@ async function luu(ev) {
     }
 }
 
-async function doiTrangThai(duongDan, hoi, xong) {
+async function doiTrangThai(duongDan, hoi, xong, trangThaiMoi) {
     if (!confirm(hoi)) return;
+    const id = deHienTai;
     bao(o, '');
     try {
         await goi(duongDan, { method: 'POST' });
+        if (id === deHienTai) veTrangThai(id, trangThaiMoi);
         bao(o, xong, 'on');
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không đổi được trạng thái đề.', 'loi');
@@ -225,10 +229,10 @@ if (o) {
     nutXuatBan.addEventListener('click', () => doiTrangThai(
         DUONG.de.xuatBan(deHienTai),
         'Xuất bản đề này? Sau đó mọi người thấy đề và nộp bài được.',
-        'Đã xuất bản.'));
+        'Đã xuất bản.', 'PUBLISHED'));
 
     nutGoXuong.addEventListener('click', () => doiTrangThai(
         DUONG.de.goXuong(deHienTai),
         'Gỡ đề xuống? Đề sẽ không nhận bài nộp mới nữa. Bài đã nộp giữ nguyên.',
-        'Đã gỡ đề xuống.'));
+        'Đã gỡ đề xuống.', 'RETIRED'));
 }

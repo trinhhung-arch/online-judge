@@ -230,9 +230,9 @@ class IdentityDomainTest {
         @DisplayName("refresh token: thu hồi và hết hạn là hai chuyện khác nhau")
         void hieu_luc_cua_token() {
             Instant t = Instant.parse("2026-08-29T10:00:00Z");
-            var song = new RefreshToken(1, 1, t, t.plusSeconds(600), null);
-            var thuHoi = new RefreshToken(2, 1, t, t.plusSeconds(600), t.plusSeconds(1));
-            var hetHan = new RefreshToken(3, 1, t.minusSeconds(600), t.minusSeconds(1), null);
+            var song = new RefreshToken(1, 1, t, t.plusSeconds(600), null, null);
+            var thuHoi = new RefreshToken(2, 1, t, t.plusSeconds(600), t.plusSeconds(1), null);
+            var hetHan = new RefreshToken(3, 1, t.minusSeconds(600), t.minusSeconds(1), null, null);
 
             assertThat(song.conHieuLuc(t.plusSeconds(1))).isTrue();
             assertThat(thuHoi.conHieuLuc(t.plusSeconds(2))).isFalse();

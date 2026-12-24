@@ -124,7 +124,7 @@ class AccountManagementUseCasesTest {
 
         private AnonymizeAccountUseCase useCase(long adminId) {
             return new AnonymizeAccountUseCase(IdentityFakes.nguoiGoi(adminId, Role.ADMIN),
-                    users, tokens, nhatKy);
+                    users, tokens, haiLop, lanThu, nhatKy);
         }
 
         @Test
@@ -141,6 +141,23 @@ class AccountManagementUseCasesTest {
                 assertThat(u.displayName()).isEqualTo("[đã xoá #" + nanNhan + "]");
             });
             assertThat(users.bamMatKhau.get(nanNhan)).isNull();
+        }
+
+        @Test
+        @DisplayName("★ bí mật hai lớp, mã dự phòng và lượt đăng nhập bằng email của người ấy cũng bị xoá")
+        void xoa_ca_hai_lop_va_luot_dang_nhap() {
+            long admin = themNguoiDung("quan-tri-5", Role.ADMIN);
+            long nanNhan = themNguoiDung("roi-di-5", Role.USER);
+            haiLop.luuBanNhap(nanNhan, "bi-mat");
+            haiLop.thayMaDuPhong(nanNhan, java.util.List.of("bam-ma-du-phong"));
+            lanThu.ghiNhan("roi-di-5@oj.test", IP, true);
+            lanThu.ghiNhan("nguoi-khac@oj.test", IP, false);
+
+            useCase(admin).thucHien(nanNhan);
+
+            assertThat(haiLop.tim(nanNhan)).isEmpty();
+            assertThat(haiLop.maDuPhongChuaDung(nanNhan)).isEmpty();
+            assertThat(lanThu.ghiNhan).containsExactly("nguoi-khac@oj.test:false");
         }
 
         @Test
@@ -259,7 +276,7 @@ class AccountManagementUseCasesTest {
             long nanNhan = themNguoiDung("da-di-10", Role.USER);
             new AnonymizeAccountUseCase(
                     () -> new CurrentUserProvider.CurrentUser(admin, "quan-tri", Role.ADMIN),
-                    users, tokens, nhatKy).thucHien(nanNhan);
+                    users, tokens, haiLop, lanThu, nhatKy).thucHien(nanNhan);
 
             assertThatThrownBy(() -> useCase(admin).doiVaiTro(nanNhan, Role.SETTER))
                     .isInstanceOf(IdentityException.class);

@@ -62,6 +62,11 @@ class KhoaDangNhapTheoGioTest {
         public void khoa(String dai, Instant toi, String lyDo) {
             khoaToi = toi;
         }
+
+        @Override
+        public void xoaTheoDinhDanh(String dinhDanh) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     @BeforeEach

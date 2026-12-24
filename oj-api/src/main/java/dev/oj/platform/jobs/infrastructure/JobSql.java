@@ -94,7 +94,7 @@ final class JobSql {
             UPDATE jobs
                SET status = 'PAUSED', error_message = :lyDo,
                    lease_owner = NULL, lease_until = NULL
-             WHERE id = :id
+             WHERE id = :id AND status = 'RUNNING'
             """;
 
     static final String HUY = """

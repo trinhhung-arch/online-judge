@@ -12,4 +12,6 @@ public interface LoginAttemptRepository {
     Optional<Instant> khoaToi(String clientIp);
 
     void khoa(String dai, Instant toi, String lyDo);
+
+    void xoaTheoDinhDanh(String dinhDanh);
 }

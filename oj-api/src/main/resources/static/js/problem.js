@@ -60,12 +60,14 @@ async function taiNgonNgu() {
     if (!ds.length) bao(o, 'Hệ thống chưa bật ngôn ngữ chấm nào.', 'loi');
 }
 
-const luuNhap = nhap.hoanLai((ma) => {
-    const duoc = nhap.luu(de.code, chonNgonNgu.value, ma);
+// Ngôn ngữ của mã đang nằm trong khung soạn; ô chọn đổi trước, khung soạn đổi sau.
+let ngonNguDangSoan = null;
+const luuNhap = nhap.hoanLai(() => {
+    const duoc = nhap.luu(de.code, ngonNguDangSoan, soan.doc());
     const nhan = document.getElementById('trang-thai-nhap');
     nhan.className = duoc ? 'goi-y' : 'goi-y loi';
     nhan.textContent = duoc
-        ? 'Nháp đã lưu trong trình duyệt của bạn.'
+        ? 'Nháp đã lưu trong trình duyệt này, và bị xoá khi bạn đăng xuất.'
         : 'Trình duyệt không lưu được nháp. Chép mã ra chỗ khác trước khi đóng trang.';
 });
 
@@ -76,13 +78,17 @@ async function dungTrinhSoan() {
     soan = await gan(
         document.getElementById('khung-soan'),
         document.getElementById('ma-nguon'),
-        { onThayDoi: luuNhap, ngonNguBanDau: chonNgonNgu.value });
-    soan.dat(nhap.doc(de.code, chonNgonNgu.value));
+        { onThayDoi: luuNhap.sau, ngonNguBanDau: chonNgonNgu.value });
+    ngonNguDangSoan = chonNgonNgu.value;
+    soan.dat(nhap.doc(de.code, ngonNguDangSoan));
 
     chonNgonNgu.addEventListener('change', () => {
-        soan.doiNgonNgu(chonNgonNgu.value);
-        soan.dat(nhap.doc(de.code, chonNgonNgu.value));
+        luuNhap.ngay();
+        ngonNguDangSoan = chonNgonNgu.value;
+        soan.doiNgonNgu(ngonNguDangSoan);
+        soan.dat(nhap.doc(de.code, ngonNguDangSoan));
     });
+    window.addEventListener('pagehide', luuNhap.ngay);
 }
 
 function demNguocLai(giay) {
@@ -151,7 +157,7 @@ async function docTep() {
         return;
     }
     soan.dat(ma);
-    luuNhap(soan.doc());
+    luuNhap.sau();
     bao(baoTep, `Đã đưa ${tep.name} vào khung soạn. Xem lại ngôn ngữ và mã rồi bấm "Nộp bài".`);
 }
 

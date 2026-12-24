@@ -182,6 +182,18 @@ test('CD-20 · hết phiên trong lúc chờ chấm: nói ra, mời đăng nhậ
     assert.equal(may.daGui(CHI_TIET).length, 2);
 });
 
+test('CD-20 · máy chủ quá tải hoặc rớt mạng lúc làm mới phiên: vẫn chờ tiếp, không báo hết phiên', async () => {
+    const hetHan = loi(401, 'auth.token_het_han', 'x');
+    for (const hong of [loi(429, 'x', 'x', { 'Retry-After': '7' }), loi(503, 'x', 'x'), matMang]) {
+        const may = trinhDuyet().tra(CHI_TIET, baiNop(), hetHan, hetHan, SAI).tra(LUONG, loi(503, 'x', 'x'))
+            .tra('POST /api/v1/auth/refresh', hong, { ...MAU.phien, accessToken: 't2' });
+        const trang = await may.mo(TRANG_BAI);
+        await troi(60_000);
+        assert.equal(trang.chu('trang-thai'), 'Đã chấm xong');
+        assert.equal(trang.chu('thong-bao'), '');
+    }
+});
+
 test('CD-21 · chấm xong mà lượt tải chi tiết hỏng: tải lại tới khi được rồi thôi', async () => {
     const l = luongGia();
     const may = trinhDuyet().tra(CHI_TIET, baiNop(), matMang, loi(502, 'x', 'x'), SAI).tra(LUONG, l.traLoi);

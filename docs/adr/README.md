@@ -38,3 +38,4 @@ Quy tắc: ADR **không sửa, chỉ thay thế**. Đổi ý thì viết file m�
 | [028](028-minio-doi-sang-silo.md) | Đổi ảnh MinIO sang Silo (`pgsty/silo`) — quay.io gỡ ảnh, đổi tại chỗ, giữ nguyên volume | vận hành |
 | [029](029-bo-test-chon-luc-worker-nhan-bai.md) | Bộ test chọn lúc worker nhận bài, không phải lúc nộp; đề thi khoá tới khi bảng chốt | v1.1 |
 | [030](030-api-chay-java-25.md) | API chạy trên Java 25, mã vẫn biên dịch ở mức 21 | vận hành |
+| [032](032-cham-lai-toi-khi-het-bai-lech.md) | Chấm lại chạy tới khi không còn bài lệch bộ test; dựng lại bảng chờ chấm lại xong | v1.1 |
