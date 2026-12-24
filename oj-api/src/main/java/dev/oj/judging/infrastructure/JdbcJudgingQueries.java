@@ -93,6 +93,15 @@ public class JdbcJudgingQueries implements JudgingQueries {
                             WHERE s.contest_id = :contestId)
             """;
 
+    private static final String CON_BAI_LECH_BO_TEST = """
+            SELECT EXISTS (SELECT 1
+                             FROM submissions s
+                             JOIN problems    p ON p.id = s.problem_id
+                            WHERE s.problem_id = :problemId
+                              AND s.contest_id = :contestId
+                              AND s.testdata_version IS DISTINCT FROM p.current_testdata_version)
+            """;
+
     private static final RowMapper<ScoredSubmission> MAPPER = (rs, i) -> new ScoredSubmission(
             rs.getLong("id"),
             rs.getLong("user_id"),
@@ -136,6 +145,15 @@ public class JdbcJudgingQueries implements JudgingQueries {
                 .param("contestId", contestId)
                 .query(Boolean.class)
                 .single());
+    }
+
+    @Override
+    public boolean conBaiLechBoTest(long contestId, long problemId) {
+        return jdbc.sql(CON_BAI_LECH_BO_TEST)
+                .param("problemId", problemId)
+                .param("contestId", contestId)
+                .query(Boolean.class)
+                .single();
     }
 
     @Override

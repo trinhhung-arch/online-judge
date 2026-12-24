@@ -8,6 +8,7 @@ import dev.oj.platform.config.RejudgeProperties;
 import dev.oj.platform.contest.ContestWindowQuery;
 import dev.oj.platform.jobs.JobContext;
 import dev.oj.platform.jobs.JobHandler;
+import dev.oj.platform.jobs.JobParams;
 import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
 import dev.oj.platform.settings.SystemSettings;
@@ -29,6 +30,8 @@ public class RejudgeJobHandler implements JobHandler {
     static final String VI_TRI = "lastSubmissionId";
 
     static final String DA_XONG = "daXong";
+
+    static final String CHI_BAI_LECH = "chiBaiLech";
 
     private final RejudgeRepository rejudge;
     private final JudgeJobPublisher chuong;
@@ -58,6 +61,8 @@ public class RejudgeJobHandler implements JobHandler {
         long problemId = soNguyen(ctx.params(), THAM_SO_DE);
         long viTri = ctx.viTriDaLuu().containsKey(VI_TRI)
                 ? soNguyen(ctx.viTriDaLuu(), VI_TRI) : 0L;
+        boolean chiBaiLech = ctx.params().containsKey(JobParams.TESTDATA_VERSION)
+                || Boolean.TRUE.equals(ctx.viTriDaLuu().get(CHI_BAI_LECH));
 
         int tong = rejudge.demBaiCuaDe(problemId);
         int daXong = ctx.viTriDaLuu().containsKey(DA_XONG)
@@ -69,7 +74,14 @@ public class RejudgeJobHandler implements JobHandler {
             ctx.kiemHuy();
             kiemChotTungLo(ctx);
 
-            List<Long> lo = rejudge.baiCuaDe(problemId, viTri, soBaiLoKeTiep());
+            int suat = soBaiLoKeTiep();
+            List<Long> lo = chiBaiLech ? rejudge.baiLechBoTest(problemId, viTri, suat)
+                    : rejudge.baiCuaDe(problemId, viTri, suat);
+            if (lo.isEmpty() && !rejudge.baiLechBoTest(problemId, 0L, 1).isEmpty()) {
+                chiBaiLech = true;
+                viTri = 0L;
+                continue;
+            }
             if (lo.isEmpty()) {
                 ctx.ghiSuKien("INFO", "Đã duyệt hết bài nộp của đề " + problemId);
                 ctx.tienDo(tong, tong);
@@ -79,7 +91,7 @@ public class RejudgeJobHandler implements JobHandler {
             for (Long id : lo) {
                 rejudge.dayVaoHangDoi(List.of(id)).forEach(this::goCuaImLang);
                 if (rejudge.conMangBoTestCu(id)) {
-                    ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
+                    ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong, CHI_BAI_LECH, chiBaiLech));
                     throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test cũ. "
                             + "Chấm lại sẽ tự chạy tiếp khi bài đó có kết quả.");
                 }
@@ -87,7 +99,7 @@ public class RejudgeJobHandler implements JobHandler {
                 daXong++;
             }
 
-            ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong));
+            ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong, CHI_BAI_LECH, chiBaiLech));
             ctx.tienDo(Math.min(daXong, tong), tong);
             log.debug("Rejudge đề {}: xong lô {} bài, tới id {}", problemId, lo.size(), viTri);
         }

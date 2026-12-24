@@ -4,6 +4,7 @@ import dev.oj.platform.jobs.Job;
 import dev.oj.platform.jobs.JobContext;
 import dev.oj.platform.jobs.JobParams;
 import dev.oj.platform.jobs.JobRepository;
+import dev.oj.platform.jobs.JobStatus;
 import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
 import org.slf4j.Logger;
@@ -61,6 +62,11 @@ public class NghiaVuChamLai {
         if (phuPhienBan(job, version)) {
             ctx.ghiSuKien("INFO", "Job chấm lại #" + job.id() + " cho phiên bản " + version
                     + " đã có từ lần chạy trước — không tạo thêm.");
+            return job.id();
+        }
+        if (job.status() != JobStatus.RUNNING) {
+            ctx.ghiSuKien("INFO", "Job chấm lại #" + job.id() + " đang chờ chạy tiếp sẽ chấm lại "
+                    + "mọi bài cũ theo phiên bản " + version + " — không tạo thêm.");
             return job.id();
         }
         return baoLoi(ctx, problemId, version, "đề đang có job chấm lại #" + job.id()
