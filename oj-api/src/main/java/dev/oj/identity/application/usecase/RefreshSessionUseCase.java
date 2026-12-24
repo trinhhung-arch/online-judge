@@ -3,10 +3,10 @@ package dev.oj.identity.application.usecase;
 import dev.oj.identity.application.SessionIssuer;
 import dev.oj.identity.application.port.RefreshTokenRepository;
 import dev.oj.identity.application.port.UserRepository;
+import dev.oj.identity.domain.Credentials;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.RefreshToken;
 import dev.oj.identity.domain.RefreshTokenSecret;
-import dev.oj.identity.domain.User;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.security.PublicAccess;
 import org.springframework.stereotype.Service;
@@ -45,6 +45,8 @@ public class RefreshSessionUseCase {
         String bam = RefreshTokenSecret.bam(tokenTho);
         RefreshToken token = refreshTokens.timTheoBam(bam)
                 .orElseThrow(IdentityException::phienKhongHopLe);
+        Credentials nguoiDung = users.khoaDong(token.userId())
+                .orElseThrow(IdentityException::phienKhongHopLe);
 
         if (token.daThuHoi()) {
             throw tuChoiTokenDaThuHoi(token);
@@ -52,9 +54,6 @@ public class RefreshSessionUseCase {
         if (token.daHetHan(clock.instant())) {
             throw IdentityException.phienKhongHopLe();
         }
-
-        User nguoiDung = users.timTheoId(token.userId())
-                .orElseThrow(IdentityException::phienKhongHopLe);
         if (!nguoiDung.status().canLogIn()) {
             throw IdentityException.phienKhongHopLe();
         }
@@ -63,7 +62,7 @@ public class RefreshSessionUseCase {
             // Một request khác vừa thu hồi nó: đọc lại mới biết là xoay vòng, hay đăng xuất, đổi mật khẩu.
             throw tuChoiTokenDaThuHoi(refreshTokens.timTheoBam(bam).orElse(token));
         }
-        return sessions.phat(nguoiDung.id(), nguoiDung.handle(), nguoiDung.role(),
+        return sessions.phat(nguoiDung.userId(), nguoiDung.handle(), nguoiDung.role(),
                 userAgent, clientIp, token.id());
     }
 

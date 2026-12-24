@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -53,6 +55,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public long luu(long userId, String tokenSha256, Instant phatLuc, Instant hetHan,
                     String userAgent, String clientIp) {
         return jdbc.sql(LUU)
@@ -86,6 +89,7 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public int thuHoiTatCa(long userId, String lyDo) {
         return jdbc.sql(THU_HOI_TAT_CA).param("lyDo", lyDo).param("userId", userId).update();
     }

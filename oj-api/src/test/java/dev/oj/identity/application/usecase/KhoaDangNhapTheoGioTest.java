@@ -85,7 +85,8 @@ class KhoaDangNhapTheoGioTest {
         var totp = new TotpChecker(new IdentityFakes.HaiLopGia(), new IdentityFakes.MaHoaGia(),
                 props, new IdentityFakes.NhatKyGia(), dongHo);
         return new LoginUseCase(users, new IdentityFakes.BamGia(), lanThu, phatPhien, props,
-                dongHo, totp, userId -> { }).thucHien("nan-nhan", matKhau, "curl", IP, null);
+                dongHo, totp, userId -> { }, new IdentityFakes.TxGia())
+                .thucHien("nan-nhan", matKhau, "curl", IP, null);
     }
 
     private void saiLuc(Instant luc) {

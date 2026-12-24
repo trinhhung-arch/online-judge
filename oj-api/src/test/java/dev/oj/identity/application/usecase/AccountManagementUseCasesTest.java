@@ -58,7 +58,8 @@ class AccountManagementUseCasesTest {
 
     private LoginUseCase dangNhap() {
         return new LoginUseCase(users, hasher, lanThu, phatPhien, props,
-                Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), (id) -> { });
+                Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), (id) -> { },
+                new IdentityFakes.TxGia());
     }
 
     private PasswordChecker matKhauDung() {
@@ -82,7 +83,8 @@ class AccountManagementUseCasesTest {
             var hai = dangNhap().thucHien("nguoi-f", "matkhau-tot-123", "firefox", IP, null);
 
             new ChangePasswordUseCase(IdentityFakes.nguoiGoi(id, Role.USER), users, hasher,
-                    matKhauDung(), tokens, nhatKy).thucHien("matkhau-tot-123", "mat-khau-moi-456");
+                    matKhauDung(), tokens, nhatKy, new IdentityFakes.TxGia())
+                    .thucHien("matkhau-tot-123", "mat-khau-moi-456");
 
             for (var phien : new SessionIssuer.Session[]{mot, hai}) {
                 assertThat(tokens.timTheoBam(RefreshTokenSecret.bam(phien.refreshToken())))
@@ -98,7 +100,8 @@ class AccountManagementUseCasesTest {
             long id = themNguoiDung("nguoi-g", Role.USER);
 
             assertThatThrownBy(() -> new ChangePasswordUseCase(
-                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy)
+                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy,
+                    new IdentityFakes.TxGia())
                     .thucHien("khong-phai-mat-khau-cu", "mat-khau-moi-456"))
                     .isInstanceOf(IdentityException.class)
                     .hasFieldOrPropertyWithValue("code", "identity.sai_mat_khau_cu");
@@ -112,7 +115,8 @@ class AccountManagementUseCasesTest {
             long id = themNguoiDung("nguoi-h", Role.USER);
 
             assertThatThrownBy(() -> new ChangePasswordUseCase(
-                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy)
+                    IdentityFakes.nguoiGoi(id, Role.USER), users, hasher, matKhauDung(), tokens, nhatKy,
+                    new IdentityFakes.TxGia())
                     .thucHien("matkhau-tot-123", "ngan"))
                     .hasFieldOrPropertyWithValue("code", "identity.mat_khau_qua_ngan");
         }
@@ -204,7 +208,7 @@ class AccountManagementUseCasesTest {
         private ManageUserUseCase useCase(long adminId) {
             return new ManageUserUseCase(
                     () -> new CurrentUserProvider.CurrentUser(adminId, "quan-tri", Role.ADMIN),
-                    users, tokens, nhatKy);
+                    users, tokens, nhatKy, new IdentityFakes.TxGia());
         }
 
         @Test

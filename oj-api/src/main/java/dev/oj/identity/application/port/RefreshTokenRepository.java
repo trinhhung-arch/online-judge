@@ -5,6 +5,7 @@ import dev.oj.identity.domain.RefreshToken;
 import java.time.Instant;
 import java.util.Optional;
 
+/** {@code luu} và {@code thuHoiTatCa} chạy trong giao dịch đã giữ {@link UserRepository#khoaDong}. */
 public interface RefreshTokenRepository {
 
     long luu(long userId, String tokenSha256, Instant phatLuc, Instant hetHan,

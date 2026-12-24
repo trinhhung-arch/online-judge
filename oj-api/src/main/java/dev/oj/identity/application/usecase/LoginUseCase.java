@@ -12,7 +12,10 @@ import dev.oj.identity.domain.User;
 import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.security.ClientIp;
 import dev.oj.platform.security.PublicAccess;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -31,11 +34,13 @@ public class LoginUseCase {
     private final SessionIssuer sessions;
     private final AppProperties properties;
     private final Clock clock;
+    private final TransactionTemplate tx;
 
     public LoginUseCase(UserRepository users, PasswordHasher hasher,
                         LoginAttemptRepository attempts, SessionIssuer sessions,
                         AppProperties properties, Clock clock, TotpChecker totp,
-                        LoginRateLimiter gioiHan) {
+                        LoginRateLimiter gioiHan,
+                        @Qualifier("appTransactionManager") PlatformTransactionManager txManager) {
         this.users = users;
         this.hasher = hasher;
         this.attempts = attempts;
@@ -44,6 +49,7 @@ public class LoginUseCase {
         this.sessions = sessions;
         this.properties = properties;
         this.clock = clock;
+        this.tx = new TransactionTemplate(txManager);
     }
 
     public SessionIssuer.Session thucHien(String handleHoacEmail, String matKhau,
@@ -59,14 +65,13 @@ public class LoginUseCase {
 
         boolean matKhauDung = khop && tim.isPresent() && tim.get().coTheDangNhap();
         if (!matKhauDung) {
-            attempts.ghiNhan(handleHoacEmail, clientIp, false);
-            khoaNeuQuaNhieu(clientIp);
-            throw IdentityException.saiThongTinDangNhap();
+            throw tuChoi(handleHoacEmail, clientIp);
         }
 
         Credentials c = tim.get();
 
-        if (totp.dangBat(c.userId())) {
+        boolean coHaiLop = totp.dangBat(c.userId());
+        if (coHaiLop) {
             if (maHaiLop == null || maHaiLop.isBlank()) {
                 throw IdentityException.canTotp();
             }
@@ -81,8 +86,28 @@ public class LoginUseCase {
 
         gioiHan.kiemVaGhiNhan(c.userId());
 
-        attempts.ghiNhan(handleHoacEmail, clientIp, true);
-        return sessions.phat(c.userId(), c.handle(), c.role(), userAgent, clientIp, null);
+        Optional<SessionIssuer.Session> phien = tx.execute(status -> khoaVaKiemLai(c, coHaiLop)
+                .map(moi -> {
+                    attempts.ghiNhan(handleHoacEmail, clientIp, true);
+                    return sessions.phat(moi.userId(), moi.handle(), moi.role(), userAgent, clientIp, null);
+                }));
+        return phien.orElseThrow(() -> tuChoi(handleHoacEmail, clientIp));
+    }
+
+    // BCrypt chạy ngoài giao dịch, nên từ lúc đối chiếu tới lúc phát phiên tài khoản có thể đã đổi.
+    private Optional<Credentials> khoaVaKiemLai(Credentials daKiem, boolean daQuaHaiLop) {
+        Optional<Credentials> moi = users.khoaDong(daKiem.userId())
+                .filter(c -> c.coTheDangNhap() && c.passwordHash().equals(daKiem.passwordHash()));
+        if (moi.isPresent() && !daQuaHaiLop && totp.dangBat(daKiem.userId())) {
+            throw IdentityException.canTotp();
+        }
+        return moi;
+    }
+
+    private IdentityException tuChoi(String handleHoacEmail, String clientIp) {
+        attempts.ghiNhan(handleHoacEmail, clientIp, false);
+        khoaNeuQuaNhieu(clientIp);
+        return IdentityException.saiThongTinDangNhap();
     }
 
     private void kiemKhoa(String clientIp) {

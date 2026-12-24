@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -32,6 +34,15 @@ public class JdbcUserRepository implements UserRepository {
             SELECT id, handle, role, status, password_hash
               FROM users
              WHERE id = :id
+            """;
+
+    // NO KEY UPDATE: SHARE thì hai lượt làm mới cùng giữ, rồi cùng nâng khoá để thu hồi, là deadlock;
+    // UPDATE thì bài đang nộp (khoá ngoại tới users) phải chờ.
+    private static final String KHOA_DONG = """
+            SELECT id, handle, role, status, password_hash
+              FROM users
+             WHERE id = :id
+               FOR NO KEY UPDATE
             """;
 
     private static final String TIM_THEO_ID = """
@@ -117,6 +128,12 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public Optional<Credentials> timCredentialsTheoId(long userId) {
         return jdbc.sql(TIM_CREDENTIALS_THEO_ID).param("id", userId).query(CREDENTIALS).optional();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Credentials> khoaDong(long userId) {
+        return jdbc.sql(KHOA_DONG).param("id", userId).query(CREDENTIALS).optional();
     }
 
     @Override

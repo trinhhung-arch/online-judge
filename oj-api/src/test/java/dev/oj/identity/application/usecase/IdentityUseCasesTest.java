@@ -73,7 +73,8 @@ class IdentityUseCasesTest {
 
     private LoginUseCase dangNhap() {
         return new LoginUseCase(users, hasher, lanThu, phatPhien, props,
-                Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), gioiHanDangNhap);
+                Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), gioiHanDangNhap,
+                new IdentityFakes.TxGia());
     }
 
     private long themNguoiDung(String handle, Role role) {
@@ -228,7 +229,8 @@ class IdentityUseCasesTest {
                 }
             };
             var uc = new LoginUseCase(users, hasherDem, lanThu, phatPhien, props,
-                    Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), gioiHanDangNhap);
+                    Clock.fixed(BAY_GIO, ZoneOffset.UTC), totpChecker(), gioiHanDangNhap,
+                    new IdentityFakes.TxGia());
 
             assertThatThrownBy(() -> uc.thucHien("khong-ai-ca", "matkhau-tot-123", "curl", IP, null))
                     .isInstanceOf(IdentityException.class);

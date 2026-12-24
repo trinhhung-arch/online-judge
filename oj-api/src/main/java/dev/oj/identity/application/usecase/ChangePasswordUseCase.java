@@ -8,7 +8,10 @@ import dev.oj.identity.domain.PasswordPolicy;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.RequiresRole;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Map;
 
@@ -22,16 +25,19 @@ public class ChangePasswordUseCase {
     private final PasswordChecker matKhauDung;
     private final RefreshTokenRepository refreshTokens;
     private final AuditLog auditLog;
+    private final TransactionTemplate tx;
 
     public ChangePasswordUseCase(CurrentUserProvider currentUser, UserRepository users,
                                  PasswordHasher hasher, PasswordChecker matKhauDung,
-                                 RefreshTokenRepository refreshTokens, AuditLog auditLog) {
+                                 RefreshTokenRepository refreshTokens, AuditLog auditLog,
+                                 @Qualifier("appTransactionManager") PlatformTransactionManager txManager) {
         this.currentUser = currentUser;
         this.users = users;
         this.hasher = hasher;
         this.matKhauDung = matKhauDung;
         this.refreshTokens = refreshTokens;
         this.auditLog = auditLog;
+        this.tx = new TransactionTemplate(txManager);
     }
 
     public void thucHien(String matKhauCu, String matKhauMoi) {
@@ -39,8 +45,11 @@ public class ChangePasswordUseCase {
         PasswordPolicy.kiemTra(matKhauMoi);
         matKhauDung.kiem(userId, matKhauCu);
 
-        users.doiMatKhau(userId, hasher.bam(matKhauMoi));
-        int daThuHoi = refreshTokens.thuHoiTatCa(userId, "đổi mật khẩu (FR-AUTH-04)");
+        String bamMoi = hasher.bam(matKhauMoi);
+        int daThuHoi = tx.execute(status -> {
+            users.doiMatKhau(userId, bamMoi);
+            return refreshTokens.thuHoiTatCa(userId, "đổi mật khẩu (FR-AUTH-04)");
+        });
         auditLog.ghi("PASSWORD_CHANGED", "user", userId,
                 Map.of("soPhienDaThuHoi", daThuHoi));
     }

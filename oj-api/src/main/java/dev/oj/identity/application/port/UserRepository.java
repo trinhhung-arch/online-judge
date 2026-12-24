@@ -15,6 +15,12 @@ public interface UserRepository {
 
     Optional<Credentials> timCredentialsTheoId(long userId);
 
+    /**
+     * Khoá dòng {@code users} tới hết giao dịch. Phát hay thu hồi hàng loạt refresh token của một người
+     * thì lấy khoá này trước (UPDATE dòng ấy cũng là lấy), để lượt sau thấy mọi token lượt trước đã ghi.
+     */
+    Optional<Credentials> khoaDong(long userId);
+
     boolean daCoHandle(String handle);
 
     boolean daCoEmail(String email);

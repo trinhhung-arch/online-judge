@@ -56,7 +56,7 @@ class TwoFactorUseCaseTest {
     }
 
     private TwoFactorUseCase useCase() {
-        return new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), haiLop,
+        return new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN), users, haiLop,
                 maHoa, matKhauDung(), checker(), tokens, nhatKy,
                 Clock.fixed(BAY_GIO, ZoneOffset.UTC));
     }
@@ -251,7 +251,7 @@ class TwoFactorUseCaseTest {
         @DisplayName("đủ mật khẩu và mã thì tắt, và xoá sạch cả mã dự phòng")
         void tat_thanh_cong() {
             var ucSau = new TwoFactorUseCase(IdentityFakes.nguoiGoi(userId, Role.ADMIN),
-                    haiLop, maHoa, matKhauDung(),
+                    users, haiLop, maHoa, matKhauDung(),
                     new TotpChecker(haiLop, maHoa, dev.oj.platform.config.AppPropertiesGia.macDinh(), nhatKy,
                             Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC)),
                     tokens, nhatKy, Clock.fixed(BAY_GIO.plusSeconds(60), ZoneOffset.UTC));

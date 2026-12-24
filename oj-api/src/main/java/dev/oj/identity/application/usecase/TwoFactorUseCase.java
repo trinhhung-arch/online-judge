@@ -5,6 +5,7 @@ import dev.oj.identity.application.TotpChecker;
 import dev.oj.identity.application.port.RefreshTokenRepository;
 import dev.oj.identity.application.port.SecretCipher;
 import dev.oj.identity.application.port.TwoFactorRepository;
+import dev.oj.identity.application.port.UserRepository;
 import dev.oj.identity.domain.IdentityException;
 import dev.oj.identity.domain.MaDuPhong;
 import dev.oj.identity.domain.Totp;
@@ -25,6 +26,7 @@ public class TwoFactorUseCase {
     private static final int SO_MA_DU_PHONG = 10;
 
     private final CurrentUserProvider currentUser;
+    private final UserRepository users;
     private final TwoFactorRepository repository;
     private final SecretCipher cipher;
     private final PasswordChecker matKhauDung;
@@ -34,11 +36,13 @@ public class TwoFactorUseCase {
     private final java.time.Clock clock;
     private final String issuer;
 
-    public TwoFactorUseCase(CurrentUserProvider currentUser, TwoFactorRepository repository,
+    public TwoFactorUseCase(CurrentUserProvider currentUser, UserRepository users,
+                            TwoFactorRepository repository,
                             SecretCipher cipher, PasswordChecker matKhauDung, TotpChecker checker,
                             RefreshTokenRepository refreshTokens, AuditLog auditLog,
                             java.time.Clock clock) {
         this.currentUser = currentUser;
+        this.users = users;
         this.repository = repository;
         this.cipher = cipher;
         this.matKhauDung = matKhauDung;
@@ -67,6 +71,7 @@ public class TwoFactorUseCase {
     @Transactional
     public List<String> xacNhan(String ma) {
         var nguoi = currentUser.current();
+        users.khoaDong(nguoi.id());
         var tf = repository.tim(nguoi.id()).orElseThrow(IdentityException::chuaBatHaiLop);
         if (tf.enabled()) {
             throw IdentityException.daBatHaiLop();
