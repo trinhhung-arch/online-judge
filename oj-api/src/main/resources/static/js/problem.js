@@ -10,6 +10,8 @@ const o = document.getElementById('thong-bao');
 const chonNgonNgu = document.getElementById('ngon-ngu');
 const nutNop = document.getElementById('nop');
 const demNguoc = document.getElementById('dem-nguoc');
+const chonTep = document.getElementById('tep');
+const baoTep = document.getElementById('bao-tep');
 const code = thamSo('code');
 
 let de = null;
@@ -55,19 +57,22 @@ async function taiNgonNgu() {
         opt.value = l.code;
         chonNgonNgu.append(opt);
     }
-    if (!ds.length) {
-        bao(o, 'Hệ thống chưa bật ngôn ngữ chấm nào.', 'loi');
-        nutNop.disabled = true;
-    }
+    if (!ds.length) bao(o, 'Hệ thống chưa bật ngôn ngữ chấm nào.', 'loi');
 }
 
 const luuNhap = nhap.hoanLai((ma) => {
-    nhap.luu(de.code, chonNgonNgu.value, ma);
-    document.getElementById('trang-thai-nhap').textContent =
-        'Nháp đã lưu trong trình duyệt của bạn.';
+    const duoc = nhap.luu(de.code, chonNgonNgu.value, ma);
+    const nhan = document.getElementById('trang-thai-nhap');
+    nhan.className = duoc ? 'goi-y' : 'goi-y loi';
+    nhan.textContent = duoc
+        ? 'Nháp đã lưu trong trình duyệt của bạn.'
+        : 'Trình duyệt không lưu được nháp. Chép mã ra chỗ khác trước khi đóng trang.';
 });
 
 async function dungTrinhSoan() {
+    chonNgonNgu.value = nhap.ngonNguChonSan(de.code, Array.from(chonNgonNgu.children, (x) => x.value));
+    chonNgonNgu.addEventListener('change', () => nhap.nhoNgonNgu(de.code, chonNgonNgu.value));
+
     soan = await gan(
         document.getElementById('khung-soan'),
         document.getElementById('ma-nguon'),
@@ -108,6 +113,10 @@ async function nop() {
             body: { problemId: de.problemId, languageCode: chonNgonNgu.value, source: ma },
         });
         location.href = `/submission.html?id=${kq.submissionId}`;
+        window.addEventListener('pagehide', () => {
+            bao(o, '');
+            nutNop.disabled = false;
+        }, { once: true });
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.', 'loi');
         if (e instanceof LoiApi && e.status === 429) {
@@ -118,7 +127,36 @@ async function nop() {
     }
 }
 
+const TRAN_MA_NGUON = 65536;
+
+async function docTep() {
+    const tep = chonTep.files[0];
+    chonTep.value = '';
+    if (!tep.size || tep.size > TRAN_MA_NGUON) {
+        bao(baoTep, `${tep.name} ${tep.size ? 'lớn hơn 64KB' : 'là tệp trống'}.`, 'loi');
+        return;
+    }
+    bao(baoTep, `Đang đọc ${tep.name}…`);
+    let ma;
+    try {
+        ma = new TextDecoder('utf-8', { fatal: true }).decode(await tep.arrayBuffer());
+    } catch {
+        bao(baoTep, `Không đọc được ${tep.name}. Tệp phải là văn bản UTF-8. `
+            + 'Lưu lại tệp ở dạng UTF-8, hoặc dán mã vào khung soạn.', 'loi');
+        return;
+    }
+    if (soan.doc().trim()
+        && !confirm(`Thay mã trong khung soạn bằng nội dung ${tep.name}? Mã đang có sẽ mất.`)) {
+        bao(baoTep, 'Giữ nguyên mã trong khung soạn.');
+        return;
+    }
+    soan.dat(ma);
+    luuNhap(soan.doc());
+    bao(baoTep, `Đã đưa ${tep.name} vào khung soạn. Xem lại ngôn ngữ và mã rồi bấm "Nộp bài".`);
+}
+
 nutNop.addEventListener('click', nop);
+chonTep.addEventListener('change', docTep);
 
 (async () => {
     if (!code) {
@@ -128,6 +166,8 @@ nutNop.addEventListener('click', nop);
     try {
         await Promise.all([taiDe(), taiNgonNgu()]);
         await dungTrinhSoan();
+        nutNop.disabled = !chonNgonNgu.value;
+        chonTep.disabled = false;
         await kiemBaoTri();
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không tải được đề bài.', 'loi');

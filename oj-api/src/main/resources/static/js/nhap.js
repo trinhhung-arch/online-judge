@@ -16,7 +16,9 @@ export function luu(problemCode, languageCode, ma) {
     try {
         if (ma.trim()) localStorage.setItem(khoa(problemCode, languageCode), ma);
         else localStorage.removeItem(khoa(problemCode, languageCode));
+        return true;
     } catch {
+        return false;
     }
 }
 
@@ -26,4 +28,16 @@ export function hoanLai(fn, cho = 800) {
         clearTimeout(hen);
         hen = setTimeout(() => fn(...args), cho);
     };
+}
+
+const NGON_NGU = 'ngon-ngu';
+
+export function ngonNguChonSan(problemCode, cacMa) {
+    const daNho = doc(problemCode, NGON_NGU);
+    const cac = cacMa.includes(daNho) ? [daNho, ...cacMa] : cacMa;
+    return cac.find((ma) => doc(problemCode, ma)) ?? cac[0];
+}
+
+export function nhoNgonNgu(problemCode, languageCode) {
+    luu(problemCode, NGON_NGU, languageCode);
 }

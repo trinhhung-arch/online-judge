@@ -78,15 +78,21 @@ export function gan(contestId, { o }) {
         }
     }
 
+    let loiDaBao = '';
+
+    function baoLoi(cau) {
+        if (o.textContent && o.textContent !== loiDaBao) return;
+        loiDaBao = cau;
+        bao(o, cau, 'loi');
+    }
+
     async function taiRest(imLang = false) {
         try {
             ve(await goi(DUONG.kyThi.bangXepHang(contestId)));
-            if (!imLang) bao(o, '');
+            baoLoi('');
             return true;
         } catch (e) {
-            if (!imLang) {
-                bao(o, e instanceof LoiApi ? e.message : 'Không tải được bảng xếp hạng.', 'loi');
-            }
+            if (!imLang) baoLoi(e instanceof LoiApi ? e.message : 'Không tải được bảng xếp hạng.');
             return false;
         }
     }

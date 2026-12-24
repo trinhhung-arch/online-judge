@@ -93,16 +93,32 @@ function ngungTheoDoi() {
     clearTimeout(henPoll);
 }
 
+async function hoiKetQua() {
+    try {
+        const ct = await taiChiTiet();
+        if (!xong(ct.status)) poll();
+    } catch (e) {
+        if (e instanceof LoiApi && e.status === 401) baoHetPhien();
+        else poll();
+    }
+}
+
 function poll() {
     clearTimeout(henPoll);
-    henPoll = setTimeout(async () => {
-        try {
-            const ct = await taiChiTiet();
-            if (!xong(ct.status)) poll();
-        } catch {
-            poll();
-        }
-    }, 3000);
+    henPoll = setTimeout(hoiKetQua, 3000);
+}
+
+function baoHetPhien() {
+    bao(o, 'Bạn không còn đăng nhập. ', 'loi');
+    const vao = chu('a', 'Đăng nhập lại để xem kết quả');
+    vao.href = `/login.html?tiep=${encodeURIComponent(location.pathname + location.search)}`;
+    o.append(vao);
+    oTienDo.textContent = '';
+}
+
+function khongMoDuoc(cau) {
+    bao(o, cau, 'loi');
+    oTrangThai.textContent = 'Không mở được bài nộp';
 }
 
 function theoDoi() {
@@ -112,7 +128,7 @@ function theoDoi() {
             veTrangThai(e);
             if (xong(e.status)) {
                 ngungTheoDoi();
-                taiChiTiet().catch(() => {});
+                hoiKetQua();
             }
         },
         onDut: () => {
@@ -124,7 +140,7 @@ function theoDoi() {
 
 (async () => {
     if (!id) {
-        bao(o, 'Thiếu mã bài nộp trên đường dẫn.', 'loi');
+        khongMoDuoc('Thiếu mã bài nộp trên đường dẫn.');
         return;
     }
     if (!canDangNhap()) return;
@@ -132,7 +148,7 @@ function theoDoi() {
         const ct = await taiChiTiet();
         if (!xong(ct.status)) theoDoi();
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Không tải được bài nộp.', 'loi');
+        khongMoDuoc(e instanceof LoiApi ? e.message : 'Không tải được bài nộp.');
     }
 })();
 

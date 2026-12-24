@@ -3,11 +3,10 @@ import { bao } from './khung.js';
 
 export function taoPhanTrang({ ds, boLoc, veDong, vao, nutThem, o, khiTrong, loiChung }) {
     let cursor = null;
-    let dangTai = false;
+    let luot = 0;
 
     async function tai(noiTiep = false) {
-        if (dangTai) return;
-        dangTai = true;
+        const lanNay = ++luot;
         nutThem.disabled = true;
 
         if (!noiTiep) {
@@ -20,18 +19,17 @@ export function taoPhanTrang({ ds, boLoc, veDong, vao, nutThem, o, khiTrong, loi
             const q = boLoc();
             if (cursor) q.set('cursor', cursor);
             const trang = await goi(`${ds.url}?${q}`);
+            if (lanNay !== luot) return;
 
             for (const item of trang.items) vao.append(veDong(item));
 
             cursor = trang.nextCursor || null;
-            nutThem.hidden = !cursor;
 
             if (!vao.childElementCount) bao(o, khiTrong);
         } catch (e) {
-            bao(o, e instanceof LoiApi ? e.message : loiChung, 'loi');
-            nutThem.hidden = true;
+            if (lanNay === luot) bao(o, e instanceof LoiApi ? e.message : loiChung, 'loi');
         } finally {
-            dangTai = false;
+            nutThem.hidden = !cursor;
             nutThem.disabled = false;
         }
     }

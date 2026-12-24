@@ -1,0 +1,41 @@
+{
+  "phien": {"accessToken": "t1", "refreshToken": "r1", "expiresIn": 900, "userId": 7, "handle": "thi-sinh", "role": "USER"},
+  "dongKyThi": {
+    "id": 5, "slug": "thi-thu", "title": "Thi thử", "format": "ICPC", "startsAt": "2026-12-24T01:00:00Z",
+    "endsAt": "2026-12-24T04:00:00Z", "registrationRequired": true, "trangThai": "SAP_DIEN_RA"
+  },
+  "kyThi": {
+    "id": 5, "slug": "thi-thu", "title": "Thi thử", "format": "ICPC", "startsAt": "2026-12-24T01:00:00Z",
+    "endsAt": "2026-12-24T04:00:00Z", "freezeAt": null, "daCongBo": false, "registrationRequired": true,
+    "daDangKy": false, "trangThai": "SAP_DIEN_RA", "duocSoan": false,
+    "cacDe": [
+      {"problemId": 11, "code": "A-PLUS-B", "label": "A", "points": 100, "soanRieng": false},
+      {"problemId": 12, "code": "C&D", "label": "B", "points": 200, "soanRieng": true}
+    ]
+  },
+  "dongDe": {"code": "A-PLUS-B", "title": "A cộng B", "timeLimitMs": 1000, "memoryLimitKb": 262144, "daGiai": false},
+  "de": {
+    "problemId": 11, "code": "A-PLUS-B", "title": "A cộng B", "statement": "Tính a + b.",
+    "statementHtml": "<p>Tính a + b.</p>", "timeLimitMs": 1000, "memoryLimitKb": 262144, "checkerType": "token",
+    "scoringMode": "ALL_OR_NOTHING", "feedbackLevel": "TEST_INDEX", "acceptsSubmissions": true
+  },
+  "ngonNgu": [
+    {"id": 1, "code": "cpp20", "displayName": "C++20", "versionLabel": "g++ 12"},
+    {"id": 2, "code": "py311", "displayName": "Python 3", "versionLabel": "CPython 3.11"}
+  ],
+  "heThong": {"dangNhanBai": true, "dangCho": 0, "dangCham": 0, "mayChamSong": 1, "choLauNhatMs": 0, "choUocTinhMs": 0},
+  "nhanBai": {"submissionId": 77, "status": "QUEUED"},
+  "suKien": {
+    "submissionId": 77, "attempt": 1, "status": "JUDGING", "verdict": null, "testsDone": null, "totalTests": null,
+    "at": "2026-12-24T08:00:01Z", "terminal": false
+  },
+  "baiNop": {
+    "submissionId": 77, "problemId": 11, "languageId": 1, "status": "QUEUED", "verdict": null, "explanation": null,
+    "score": null, "maxScore": null, "timeMs": null, "memoryKb": null, "measurementNote": null,
+    "failedTestOrdinal": null, "compileLog": null, "attempt": 1, "createdAt": "2026-12-24T08:00:00Z", "judgedAt": null
+  },
+  "dongBaiNop": {
+    "submissionId": 77, "problemId": 11, "problemCode": "A-PLUS-B", "problemTitle": "A cộng B", "languageId": 1,
+    "status": "DONE", "verdict": "AC", "score": 100, "timeMs": 20, "createdAt": "2026-12-24T08:00:00Z"
+  }
+}
