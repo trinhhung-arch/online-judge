@@ -187,7 +187,8 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 > và lưu ngay khi đổi ngôn ngữ hoặc rời trang.
 > (2026-12-24) Nháp gắn với người đang đăng nhập: người dùng sau trên cùng trình duyệt không thấy nháp của người
 > trước, và **đăng xuất là xoá nháp** của người đó. Phiên tự hết hạn thì nháp còn nguyên. Nháp gõ lúc chưa đăng nhập
-> thuộc về người đăng nhập đầu tiên mở đề ấy.
+> thuộc về người đăng nhập đầu tiên mở đề ấy. Bấm Back sau khi đăng xuất hay đổi người thì trang tải lại, không hiện
+> lại nội dung của người trước.
 
 ### 2.4 — FR-CON · Kỳ thi  *(M5, tuần 10–12 — Người A)*
 

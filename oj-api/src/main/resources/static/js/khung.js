@@ -9,6 +9,14 @@ export function chu(the, vanBan, lop) {
     return el;
 }
 
+// Đăng xuất hay đổi người rồi bấm Back: trình duyệt hiện lại trang cũ từ bộ nhớ, còn nguyên mã của người trước.
+let nguoiMoTrang = phien()?.userId;
+window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted || phien()?.userId === nguoiMoTrang) return;
+    document.body.replaceChildren();   // tải lại có thể chậm, hoặc bị bấm dừng
+    location.reload();
+});
+
 const THU_BAC = ['USER', 'SETTER', 'ADMIN'];
 
 export function vaiTroItNhat(canCo) {
@@ -75,6 +83,7 @@ async function dangXuat() {
     }
     xoaPhien();
     xoaKhiDangXuat();
+    nguoiMoTrang = null;   // chính người này vào lại cũng phải tải lại: trang cũ không còn lưu nháp
     location.href = '/';
 }
 
