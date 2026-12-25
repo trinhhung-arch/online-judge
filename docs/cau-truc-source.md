@@ -461,8 +461,10 @@ oj-worker/src/test/
 │   ├── sandbox/SandboxHarness.java               chạy file tấn công qua ĐÚNG IsolateCommand
 │   ├── sandbox/{IsolateCommand,IsolateMeta,CommandTemplate}Test.java
 │   │                                             nửa chạy được trên MỌI máy, kể cả macOS
-│   └── run/IsolateJudgeRunnerIT.java             7 verdict + early exit + cache biên dịch
-└── resources/attacks/              14 file mã tấn công, mỗi file một case
+│   ├── run/IsolateJudgeRunnerIT.java             7 verdict + early exit + cache biên dịch
+│   └── run/ChuongTrinhThiSinhIT.java             bài thí sinh hay viết phải ra đúng verdict
+├── resources/attacks/              14 file mã tấn công, mỗi file một case
+└── resources/thi-sinh/             mỗi file một bài: <tên>.<verdict>.<cpp|py>
 ```
 
 **Tên lớp là `SandboxAttackIT`, không phải `AttackSuiteTest`** (`build-order.md` Bước 2.2 gọi

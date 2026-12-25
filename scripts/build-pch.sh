@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-FLAGS="${1:--std=gnu++20 -O2}"
+FLAGS="${1:--std=gnu++20 -O2 -fsigned-char}"
 PCH_DIR="${PCH_DIR:-/opt/oj/pch}"
 
 HEADER="$(g++ -std=gnu++20 -E -x c++ - -v </dev/null 2>&1 \
