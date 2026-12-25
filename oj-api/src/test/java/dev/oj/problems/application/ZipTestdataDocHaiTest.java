@@ -104,6 +104,23 @@ class ZipTestdataDocHaiTest {
         }
 
         @Test
+        @DisplayName("★ BM-18 · tên mục lạ → câu lỗi trích tối đa 64 ký tự, không mang ký tự điều khiển")
+        void cau_loi_trich_ten_muc() {
+            String dai64 = "x".repeat(64);
+
+            cauLoiTrich(dai64, dai64);
+            cauLoiTrich(dai64 + "y", dai64 + "…");
+            cauLoiTrich("x".repeat(60_000), dai64 + "…");
+            cauLoiTrich("tests/a\0b\n\u202Ec.in", "tests/a?b??c.in");
+        }
+
+        private void cauLoiTrich(String ten, String trich) {
+            assertThatThrownBy(() -> kiem(zip(muc(ten, "1"))))
+                    .hasFieldOrPropertyWithValue("code", "problem.zip_ten_file_la")
+                    .hasMessageStartingWith("Gói chứa một mục không hợp lệ: '" + trich + "'. ");
+        }
+
+        @Test
         @DisplayName("BM-10 · hai tên chỉ khác hoa thường là hai test khác nhau — không ghi đè nhau")
         void khac_hoa_thuong_la_khac_test() {
             assertThat(kiem(zip(muc("problem.yaml", ""),

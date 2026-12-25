@@ -5,11 +5,17 @@ import dev.oj.problems.domain.TestdataLimits;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static dev.oj.problems.application.ZipTestdataDocHaiTest.biTuChoi;
 import static dev.oj.problems.application.ZipTestdataDocHaiTest.goiVoiManifest;
@@ -17,6 +23,7 @@ import static dev.oj.problems.application.ZipTestdataDocHaiTest.kiem;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class ProblemYamlDocHaiTest {
 
@@ -85,12 +92,27 @@ class ProblemYamlDocHaiTest {
                 "problem.manifest_samples");
     }
 
-    @Test
-    @DisplayName("★ BM-18 · khoá lạ dài 60 000 ký tự trong problem.yaml → câu lỗi không chép lại cả khoá")
-    void khoa_dai_khong_chep_vao_cau_loi() {
-        assertThatThrownBy(() -> kiem(goiVoiManifest(
-                ("? " + "k".repeat(60_000) + "\n: 1").getBytes(StandardCharsets.UTF_8))))
-                .isInstanceOfSatisfying(ProblemsException.class, e ->
-                        assertThat(e.publicMessage().length()).isLessThan(1_000));
+    static Stream<Arguments> khoaLa() {
+        String dai = new Random(18).ints(60_000, 'a', 'z' + 1)
+                .mapToObj(Character::toString).collect(Collectors.joining());
+        String long12Tang = IntStream.rangeClosed(1, 12)
+                .mapToObj(i -> ", &a%d [*a%d, *a%d]".formatted(i, i - 1, i - 1))
+                .collect(Collectors.joining("", "[&a0 [x, x]", "]"));
+        return Stream.of(
+                arguments("60 000 chữ ngẫu nhiên", dai, "'" + dai.substring(0, 64) + "…'"),
+                arguments("ký tự điều khiển", "\"a\\0b\\n\\u202Ec\"", "'a?b??c'"),
+                arguments("danh sách lồng 12 tầng bằng bí danh", long12Tang, "lồng nhau"),
+                arguments("bỏ trống", "", "'null'"));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-18 · khoá lạ trong problem.yaml → câu lỗi trích tối đa 64 ký tự, không mang ký tự điều khiển, không bung bí danh")
+    @MethodSource("khoaLa")
+    void cau_loi_trich_khoa_la(String ten, String khoa, String trich) {
+        byte[] goi = goiVoiManifest(("? " + khoa + "\n: 1").getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> kiem(goi))
+                .hasFieldOrPropertyWithValue("code", "problem.manifest_khoa_la")
+                .hasMessageStartingWith("Khoá " + trich + " trong problem.yaml không được đọc. ");
     }
 }
