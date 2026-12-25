@@ -50,8 +50,9 @@ public class ZipTestdataValidator {
                 boolean laManifest = TestdataLimits.MANIFEST.equals(ten);
                 if (!laManifest && !TestdataLimits.TEN_FILE_TEST.matcher(ten).matches()) {
                     throw loi("problem.zip_ten_file_la",
-                            "Gói chứa một mục không hợp lệ: '" + ten + "'. Chỉ chấp nhận "
-                                    + TestdataLimits.MANIFEST + " và tests/<tên>.in|.out.");
+                            "Gói chứa một mục không hợp lệ: " + TestdataManifest.trich(ten)
+                                    + ". Chỉ chấp nhận " + TestdataLimits.MANIFEST
+                                    + " và tests/<tên>.in|.out.");
                 }
                 if (byteTheoTen.size() >= TestdataLimits.MAX_TEST * 2 + 1) {
                     throw quaNhieuTest();

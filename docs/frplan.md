@@ -325,7 +325,7 @@ Bổ sung một mâu thuẫn chưa nhắc: **FR-AI-05 — AI không được đ�
 
 **NFR bị phá:** SEC2 (zip bomb: file 1MB giải nén thành 100GB), R (đầy đĩa trên máy host — mà đây là laptop cá nhân), và Quy tắc 5 (upload 200MB không thể là request đồng bộ).
 
-**Cách viết lại — FR-PROB-03** với giới hạn **nằm trong đặc tả, không phải trong config ẩn**: ≤200MB nén · ≤2GB sau giải nén · tỉ lệ nén ≤100:1 · ≤1000 testcase · chặn đường dẫn tuyệt đối và `..` bằng **danh sách cho phép** · validate `problem.yaml` trước khi ghi bất cứ file nào · chạy như job nền có tiến độ.
+**Cách viết lại — FR-PROB-03** với giới hạn **nằm trong đặc tả, không phải trong config ẩn**: ≤200MB nén · ≤2GB sau giải nén · tỉ lệ nén ≤100:1 · ≤1000 testcase · chặn đường dẫn tuyệt đối và `..` bằng **danh sách cho phép** · validate `problem.yaml` trước khi ghi bất cứ file nào · câu lỗi trích tối đa 64 ký tự của tên tệp hay khoá bị từ chối, ký tự điều khiển thành `?` · chạy như job nền có tiến độ.
 
 > **Về symlink** — bản trước liệt kê "chặn symlink" cùng với `..` và đường dẫn tuyệt đối.
 > Ba thứ đó chống cùng một mối nguy: *ghi ra ngoài thư mục đích*. `ZipTestdataValidator`

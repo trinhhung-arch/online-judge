@@ -45,14 +45,13 @@ final class TestdataManifest {
     }
 
     private static void kiemKhoaLa(Map<?, ?> map) {
-        for (Object khoaTho : map.keySet()) {
-            String khoa = String.valueOf(khoaTho);
+        for (Object khoa : map.keySet()) {
             if (KHOA_SAMPLES.equals(khoa)) {
                 continue;
             }
             throw loi("problem.manifest_khoa_la",
-                    "Khoá '" + khoa + "' trong " + TestdataLimits.MANIFEST + " không được đọc. "
-                            + giaiThich(khoa));
+                    "Khoá " + trich(khoa) + " trong " + TestdataLimits.MANIFEST + " không được đọc. "
+                            + giaiThich(khoa instanceof String s ? s : ""));
         }
     }
 
@@ -113,12 +112,14 @@ final class TestdataManifest {
         return sample;
     }
 
-    private static String trich(Object giaTri) {
+    static String trich(Object giaTri) {
         if (giaTri instanceof Collection<?> || giaTri instanceof Map<?, ?>) {
             return "lồng nhau";
         }
         String viet = String.valueOf(giaTri);
-        return "'" + viet.substring(0, Math.min(40, viet.length())).replaceAll("\\p{C}", "?") + "'";
+        int toiDa = TestdataLimits.MAX_DAI_TEN_TEST;
+        return "'" + (viet.length() > toiDa ? viet.substring(0, toiDa) + "…" : viet)
+                .replaceAll("\\p{C}", "?") + "'";
     }
 
     private static ProblemsException loi(String code, String thongDiep) {

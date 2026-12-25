@@ -1,8 +1,10 @@
 package dev.oj.it;
 
 import dev.oj.platform.audit.AuditLog;
+import dev.oj.platform.config.AppPropertiesGia;
 import dev.oj.platform.contest.ContestWindowQuery;
 import dev.oj.platform.jobs.JobParams;
+import dev.oj.platform.jobs.JobRunner;
 import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
 import dev.oj.problems.application.NghiaVuChamLai;
@@ -22,9 +24,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -220,6 +224,21 @@ class TestdataImportIT extends PostgresIT {
 
         assertThat(jdbc.sql("SELECT current_testdata_version FROM problems WHERE id = :id")
                 .param("id", PROBLEM_ID).query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("★ BM-18 · tên mục chứa ký tự NUL → việc nạp gói kết thúc hẳn và ghi được lý do, không kẹt ở RUNNING")
+    void ten_co_nul_khong_lam_ket_viec() throws InterruptedException {
+        var goi = goiChuan();
+        goi.put("tests/a\0b.in", b("1"));
+        long id = jobs.tao(JobType.TESTDATA_IMPORT, luuGoi(goi), SETTER_ID);
+
+        new JobRunner(jobs, List.of(job), AppPropertiesGia.macDinh(), Clock.systemUTC()).nhip();
+        for (int i = 0; i < 100 && jobs.timTheoId(id).orElseThrow().finishedAt() == null; i++) {
+            Thread.sleep(50);
+        }
+
+        assertThat(jobs.timTheoId(id).orElseThrow().errorMessage()).contains("'tests/a?b.in'");
     }
 
     private static Map<String, byte[]> goiChuan() {
