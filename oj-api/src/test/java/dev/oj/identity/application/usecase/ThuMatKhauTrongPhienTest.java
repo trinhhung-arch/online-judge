@@ -61,11 +61,11 @@ class ThuMatKhauTrongPhienTest {
         haiLop.luuBanNhap(nan, maHoa.maHoa("JBSWY3DPEHPK3PXP"));
         haiLop.bat(nan, 1L);
         var nguoiGoi = IdentityFakes.nguoiGoi(nan, Role.USER);
-        var haiLopUc = new TwoFactorUseCase(nguoiGoi, haiLop, maHoa, checker,
+        var haiLopUc = new TwoFactorUseCase(nguoiGoi, users, haiLop, maHoa, checker,
                 new TotpChecker(haiLop, maHoa, props, nhatKy, DONG_HO),
                 new IdentityFakes.TokensGia(), nhatKy, DONG_HO);
         var doiMatKhau = new ChangePasswordUseCase(nguoiGoi, users, hasher, checker,
-                new IdentityFakes.TokensGia(), nhatKy);
+                new IdentityFakes.TokensGia(), nhatKy, new IdentityFakes.TxGia());
 
         for (int i = 0; i < 4; i++) {
             assertThatThrownBy(() -> haiLopUc.batDau("doan-mo"))

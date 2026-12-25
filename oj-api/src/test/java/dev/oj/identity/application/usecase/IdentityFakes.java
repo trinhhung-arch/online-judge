@@ -20,6 +20,10 @@ import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.DemTocDo;
 import dev.oj.platform.security.Role;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -93,6 +97,15 @@ final class IdentityFakes {
             return Optional.ofNullable(theoId.get(userId))
                     .map(u -> new Credentials(u.id(), u.handle(), u.role(), u.status(),
                             bamMatKhau.get(u.id())));
+        }
+
+        /** Request khác đổi tài khoản ngay trước khi lượt này khoá được dòng. */
+        Runnable truocKhiKhoa = () -> { };
+
+        @Override
+        public Optional<Credentials> khoaDong(long userId) {
+            truocKhiKhoa.run();
+            return timCredentialsTheoId(userId);
         }
 
         @Override
@@ -510,6 +523,14 @@ final class IdentityFakes {
         String maMoiNhat() {
             return daGui.getLast().ma();
         }
+    }
+
+    static final class TxGia implements PlatformTransactionManager {
+        @Override public TransactionStatus getTransaction(TransactionDefinition d) {
+            return new SimpleTransactionStatus();
+        }
+        @Override public void commit(TransactionStatus s) { }
+        @Override public void rollback(TransactionStatus s) { }
     }
 
     static final class NhatKyGia implements AuditLog {
