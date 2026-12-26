@@ -170,16 +170,16 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
-| FR-SUB-01 | Nộp bài: chọn ngôn ngữ, dán hoặc upload source **≤ 64KB** | AI2 (giới hạn prompt), SEC | Must |
+| FR-SUB-01 | Nộp bài: chọn ngôn ngữ, dán hoặc upload source **≤ 64KB**. Chọn tệp thì mã hiện ở khung soạn để xem lại rồi mới nộp; tệp phải là văn bản UTF-8, và trang hỏi trước khi thay mã đang có (2026-12-24) | AI2 (giới hạn prompt), SEC | Must |
 | FR-SUB-02 | **Hệ thống trả `submissionId` + trạng thái `QUEUED` trong ≤300ms. Verdict đến sau.** | **P2, R1, S1** | **Must** |
 | FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026) | R1, R3 | Must |
 | FR-SUB-04 | Bảy verdict: `AC` `WA` `TLE` `MLE` `RE` `CE` `IE` | — | Must |
-| FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22) | U, A (tunnel ngắt) | Must |
+| FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22). Hết phiên trong lúc chờ thì trang nói rõ và mời đăng nhập lại; tải kết quả hỏng thì trang tự tải lại (2026-12-24) | U, A (tunnel ngắt) | Must |
 | FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan), và luôn ghi rõ bài có tính vào kỳ thi hay chỉ là bài luyện tập: nộp sau giờ kết thúc là bài luyện tập (2026-12-24) | U3 | Must |
 | FR-SUB-07 | Lịch sử bài nộp của mình: **cursor-based, ≤50/trang**, lọc theo đề/verdict/ngôn ngữ | P1, S3 | Must |
 | FR-SUB-08 | **Rate limit 1 bài/10s/user** — là quy tắc nghiệp vụ, hiển thị đếm ngược trên UI | SEC2, P4 | Must |
 | FR-SUB-09 | **Không ai được xoá bài nộp.** ADMIN chỉ ẩn được, có ghi `audit_log`. Bài bị ẩn **không được tính điểm** trên bảng xếp hạng; ẩn hay hiện lại một bài trong kỳ thi thì dòng của người đó (bảng thật và bản chụp đóng băng) được tính lại ngay, kể cả khi bảng đã chốt; ẩn rồi hiện lại không làm mất điểm (ADR 027) | R1, audit | Must |
-| FR-SUB-10 | Giữ nháp code trong trình duyệt, khôi phục khi mở lại | U | Should |
+| FR-SUB-10 | Giữ nháp code trong trình duyệt, khôi phục khi mở lại. Mở lại đề thì chọn sẵn ngôn ngữ dùng gần nhất; ngôn ngữ ấy chưa có nháp thì mở nháp đang có. Trình duyệt không lưu được nháp thì trang nói rõ (2026-12-24) | U | Should |
 | FR-SUB-11 | Hiển thị thời gian chạy **làm tròn 10ms**, kèm chú thích máy chấm chuẩn. Bộ nhớ **làm tròn lên tới MB** (không bao giờ thấp hơn số đo); số đo thô giữ trong DB (2026-11-15, BM-2) | P7, C (ARM/x86) | Must |
 | FR-SUB-12 | Bài `IE` được tự động chấm lại tối đa 2 lần trước khi báo lỗi cho người dùng | R3 | Must |
 

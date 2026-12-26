@@ -76,12 +76,17 @@ if (o) {
         return de.problemId;
     }
 
+    let lanLoc = 0;
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        const lanNay = ++lanLoc;
         const ma = form.maDe.value.trim();
         try {
-            deId = await phanGiaiDe(ma);
+            const id = await phanGiaiDe(ma);
+            if (lanNay !== lanLoc) return;
+            deId = id;
         } catch (e) {
+            if (lanNay !== lanLoc) return;
             bao(o, e instanceof LoiApi && e.status === 404
                 ? `Không có đề nào mang mã “${ma}”.`
                 : (e instanceof LoiApi ? e.message : 'Không tra được mã đề.'), 'loi');

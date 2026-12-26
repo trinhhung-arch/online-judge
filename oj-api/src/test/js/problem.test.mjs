@@ -16,6 +16,7 @@ async function go(ma) { o.value = ma; await o.ban('input'); }
 async function doiSang(ma) { ngonNgu.value = ma; await ngonNgu.ban('change'); }
 
 test('★ đổi ngôn ngữ ngay sau khi gõ: mỗi nháp nằm đúng ngôn ngữ của nó', async () => {
+    await doiSang('cpp20');
     await go('mã C++ vừa gõ');
     await doiSang('py311');
     await troi(1000);

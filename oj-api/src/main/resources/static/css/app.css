@@ -494,6 +494,7 @@ h1.verdict, h2.verdict, h3.verdict { color: var(--v-chu); }
     border-left: 4px solid var(--nhan);
     background: var(--tin-nen);
     margin: 12px 0;
+    overflow-wrap: anywhere;
 }
 .thong-bao.loi {
     border-color: var(--sai);

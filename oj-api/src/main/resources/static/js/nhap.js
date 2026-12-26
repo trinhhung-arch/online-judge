@@ -30,11 +30,13 @@ function nhanNhapVoChu(problemCode, languageCode) {
 }
 
 export function luu(problemCode, languageCode, ma) {
-    if (daDangXuat) return;   // rời trang sau khi đăng xuất vẫn gọi vào đây, không được lưu lại nháp vừa xoá
+    if (daDangXuat) return false;   // rời trang sau khi đăng xuất vẫn gọi vào đây, không được lưu lại nháp vừa xoá
     try {
         if (ma.trim()) localStorage.setItem(khoa(problemCode, languageCode), ma);
         else localStorage.removeItem(khoa(problemCode, languageCode));
+        return true;
     } catch {
+        return false;
     }
 }
 
@@ -60,4 +62,16 @@ export function hoanLai(fn, cho = 800) {
             chay();
         },
     };
+}
+
+const NGON_NGU = 'ngon-ngu';
+
+export function ngonNguChonSan(problemCode, cacMa) {
+    const daNho = doc(problemCode, NGON_NGU);
+    const cac = cacMa.includes(daNho) ? [daNho, ...cacMa] : cacMa;
+    return cac.find((ma) => doc(problemCode, ma)) ?? cac[0];
+}
+
+export function nhoNgonNgu(problemCode, languageCode) {
+    luu(problemCode, NGON_NGU, languageCode);
 }

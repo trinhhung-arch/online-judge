@@ -32,8 +32,12 @@
             <textarea id="ma-nguon" hidden aria-hidden="true"></textarea>
             <p class="goi-y" id="trang-thai-nhap">Nháp được lưu trong trình duyệt này, và bị xoá khi bạn đăng xuất.</p>
 
+            <label for="tep">Hoặc chọn tệp mã nguồn (tối đa 64KB)</label>
+            <input id="tep" type="file" disabled>
+            <p id="bao-tep" class="thong-bao" role="status" aria-live="polite"></p>
+
             <div class="hang-nop">
-                <button id="nop">Nộp bài</button>
+                <button id="nop" disabled>Nộp bài</button>
                 <span id="dem-nguoc" class="goi-y" role="status" aria-live="polite"></span>
             </div>
         </section>
