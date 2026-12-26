@@ -1,6 +1,7 @@
 package dev.oj.judging.infrastructure;
 
 import dev.oj.judging.application.port.JudgeQueueRepository;
+import dev.oj.judging.domain.DomainRules;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,21 +20,37 @@ public class JdbcJudgeQueueRepository implements JudgeQueueRepository {
             """;
 
     private static final String CLAIM = """
-            WITH picked AS (
-                SELECT submission_id
-                  FROM judge_queue
-                 WHERE claimed_at IS NULL
-                 ORDER BY priority, enqueued_at, submission_id
-                 LIMIT 1
-                   FOR UPDATE SKIP LOCKED
+            WITH dang_giu AS (
+                SELECT (SELECT s.user_id FROM submissions s WHERE s.id = g.submission_id) AS user_id
+                  FROM judge_queue g
+                 WHERE g.claimed_at IS NOT NULL
             )
             UPDATE judge_queue q
                SET claimed_at      = now(),
                    lease_until     = now() + make_interval(secs => :leaseSeconds),
                    claimed_by_host = (SELECT id FROM judge_hosts WHERE name = :hostName),
                    attempt         = q.attempt + 1
-              FROM picked p
-             WHERE q.submission_id = p.submission_id
+             WHERE q.submission_id = COALESCE(
+                   (SELECT c.submission_id
+                      FROM judge_queue c
+                     WHERE c.claimed_at IS NULL
+                       AND c.priority = :uuTienLive
+                       AND (SELECT s.user_id FROM submissions s WHERE s.id = c.submission_id)
+                           NOT IN (SELECT user_id FROM dang_giu)
+                     ORDER BY c.enqueued_at, c.submission_id
+                     LIMIT 1
+                       FOR UPDATE SKIP LOCKED),
+                   (SELECT c.submission_id
+                      FROM judge_queue c
+                     WHERE c.claimed_at IS NULL
+                     ORDER BY c.priority,
+                              (SELECT count(*)
+                                 FROM dang_giu d
+                                WHERE d.user_id = (SELECT s.user_id FROM submissions s
+                                                    WHERE s.id = c.submission_id)),
+                              c.enqueued_at, c.submission_id
+                     LIMIT 1
+                       FOR UPDATE SKIP LOCKED))
             RETURNING q.submission_id, q.attempt
             """;
 
@@ -133,6 +150,7 @@ public class JdbcJudgeQueueRepository implements JudgeQueueRepository {
         Optional<long[]> picked = judgeJdbc.sql(CLAIM)
                 .param("hostName", hostName)
                 .param("leaseSeconds", leaseSeconds)
+                .param("uuTienLive", DomainRules.PRIORITY_LIVE)
                 .query((rs, n) -> new long[]{rs.getLong("submission_id"), rs.getInt("attempt")})
                 .optional();
         if (picked.isEmpty()) {

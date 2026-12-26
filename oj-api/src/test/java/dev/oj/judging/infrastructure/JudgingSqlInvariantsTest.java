@@ -19,10 +19,15 @@ class JudgingSqlInvariantsTest {
     void claim_giu_skip_locked_va_tang_attempt() {
         String claim = sql("JdbcJudgeQueueRepository.CLAIM");
 
-        assertThat(claim).contains("FOR UPDATE SKIP LOCKED");
+        assertThat(claim)
+                .as("cả hai nhánh chọn bài đều phải khoá dòng")
+                .containsSubsequence("LIMIT 1 FOR UPDATE SKIP LOCKED", "LIMIT 1 FOR UPDATE SKIP LOCKED");
         assertThat(claim).contains("attempt = q.attempt + 1");
         assertThat(claim).contains("RETURNING");
-        assertThat(claim).contains("ORDER BY priority, enqueued_at, submission_id");
+        assertThat(claim)
+                .as("ADR 031: mức ưu tiên đứng đầu, rồi số slot chủ bài đang giữ, rồi mới tới giờ vào hàng")
+                .contains("ORDER BY c.priority, (SELECT count(*) FROM dang_giu d")
+                .contains("c.enqueued_at, c.submission_id LIMIT 1");
     }
 
     @Test
@@ -89,8 +94,10 @@ class JudgingSqlInvariantsTest {
             assertThat(sql).as("%s dùng SELECT * — thêm một cột TEXT lớn là mọi truy vấn "
                     + "danh sách chậm đi mà không ai hay", name).doesNotContain("SELECT *");
             if (sql.contains("FROM submissions")) {
-                assertThat(sql).as("%s đếm trên submissions — bảng đó sẽ có hàng triệu dòng. "
-                        + "Đếm trên judge_queue (truy vấn 12)", name).doesNotContain("count(");
+                assertThat(sql.replace("count(*) FROM dang_giu", ""))
+                        .as("%s đếm trên submissions — bảng đó sẽ có hàng triệu dòng. "
+                                + "Đếm trên judge_queue (truy vấn 12); dang_giu là phần đang chấm của "
+                                + "judge_queue nên được phép", name).doesNotContain("count(");
             }
         });
     }

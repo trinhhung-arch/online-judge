@@ -237,3 +237,4 @@ oj:
       password: ${OJ_DB_APP_PASSWORD:ojpass}
       maximum-pool-size: 6
       pool-name: oj-judge
+      connection-init-sql: SET jit = off
