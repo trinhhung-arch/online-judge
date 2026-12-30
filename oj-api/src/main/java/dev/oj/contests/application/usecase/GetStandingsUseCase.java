@@ -5,7 +5,6 @@ import dev.oj.contests.application.port.StandingsReader;
 import dev.oj.contests.domain.Contest;
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.platform.config.AppProperties;
-import dev.oj.platform.security.AuthorizationException;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
 import dev.oj.platform.security.PublicAccess;
@@ -66,11 +65,7 @@ public class GetStandingsUseCase {
     }
 
     public CurrentUser nguoiGoiHienTai() {
-        try {
-            return currentUser.current();
-        } catch (AuthorizationException e) {
-            return null;
-        }
+        return currentUser.currentOrNull();
     }
 
     public record BangXepHang(Contest contest, boolean dongBang,

@@ -308,6 +308,8 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
   `@codemirror/state` ("multiple instances … breaking instanceof checks"). Trang nộp bài lùi về
   `<textarea>` từ lâu, không ai biết vì `catch {}` nuốt lỗi. Nộp bài vẫn chạy (đúng thiết kế). Giờ
   `console.warn`. Sửa tận gốc cần một bundle MỘT bản state — cần một bước build JS, **chờ quyết**.
+  ✅ **Đã sửa trong mã 2026-12-30**, không cần bước build: giữ 20 module, mỗi gói một bản, chỉ đổi đường
+  import (`static/vendor/codemirror-1/`). CSP giữ nguyên. Xem `chi-tiet.md`.
 - **Base backup vật lý không chạy định kỳ**: job `dev.oj.sao-luu-goc` chưa từng được cài; bản gần
   nhất 51 giờ tuổi, `kiem-wal.sh` báo **không PITR được**. Đã cài theo hướng dẫn trong plist, kích
   chạy qua launchd (exit 0, 12M, file `600`); `kiem-wal.sh` xanh toàn bộ — R4 = 1 phút.
@@ -327,7 +329,7 @@ Kết luận: **0 đường rò** tại thời điểm quét. 59 endpoint (`grep
 | A4 | Đăng ký thử một tài khoản (xác nhận hostname Turnstile) |
 | A5 | Dọn jar cũ `~/oj-release`, ảnh `oj-worker:truoc-cve-20260924` |
 | Deploy | ✅ 2026-09-24 12:34 — `oj-api-8e78041` lên sau 5s, V15 áp dụng trong 8ms (schema 14 → 15), profile `prod` qua chốt F-7. Sao lưu ngay trước đó: `ojdb_prod/gio/oj-20260924-1234.dump`. Sau deploy: `kiem-tunnel.sh` 36/36, CSP mới không còn jsdelivr, 67/67 tệp vendor qua Cloudflare khớp SHA-256, Turnstile hiện đúng, worker nối lại sau 5s. Jar lùi: `oj-api-52727b6-20260924.jar` (chạy được trên schema 15 — `MigrationTrenDuLieuCoSanIT.v15_…`) |
-| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · bundle CodeMirror |
+| Quyết | D(b) máy ảo riêng cho worker · E3 bản sao lưu ngoài máy · ~~bundle CodeMirror~~ (xong 2026-12-30) |
 
 ---
 

@@ -1,5 +1,9 @@
 {
   "phien": {"accessToken": "t1", "refreshToken": "r1", "expiresIn": 900, "userId": 7, "handle": "thi-sinh", "role": "USER"},
+  "hoSo": {
+    "id": 7, "handle": "thi-sinh", "email": "thi-sinh@example.test", "displayName": "Thí sinh", "role": "USER",
+    "preferredLanguageId": null, "createdAt": "2026-12-01T00:00:00Z", "emailVerified": true
+  },
   "dongKyThi": {
     "id": 5, "slug": "thi-thu", "title": "Thi thử", "format": "ICPC", "startsAt": "2026-12-24T01:00:00Z",
     "endsAt": "2026-12-24T04:00:00Z", "registrationRequired": true, "trangThai": "SAP_DIEN_RA"

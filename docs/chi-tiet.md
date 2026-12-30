@@ -86,7 +86,7 @@ Khi API đã lên (`chay-dev.sh api`), mở **http://localhost:8080** — giao d
 | Trang | Nội dung | Đợt |
 |---|---|---|
 | `/` | danh sách đề, lọc theo tag và theo "đã giải", phân trang cursor | 4.12 |
-| `/problem.html?code=…` | đề bài (Markdown render server-side, KaTeX vẽ ở trình duyệt) + ô soạn mã (CodeMirror 6 — hiện lùi về `<textarea>`, xem dưới) + chọn tệp mã nguồn + nộp bài | 4.12 |
+| `/problem.html?code=…` | đề bài (Markdown render server-side, KaTeX vẽ ở trình duyệt) + ô soạn mã (CodeMirror 6, xem dưới) + chọn tệp mã nguồn + nộp bài | 4.12 |
 | `/submission.html?id=…` | chi tiết bài nộp, cập nhật realtime qua SSE, **fallback polling 3 giây** | 4.12 |
 | `/login.html` | đăng nhập và đăng ký | 4.12 |
 | `/bai-nop.html` | lịch sử bài nộp của mình, lọc đề/verdict/ngôn ngữ | G1 |
@@ -108,11 +108,18 @@ mỗi người chỉ thấy nháp của mình, và bấm "Đăng xuất" là xo�
 đăng nhập thuộc về người đăng nhập đầu tiên mở đề ấy. Nháp **cố ý không gửi lên server**: đó là lời giải chưa nộp, và một
 bảng chứa nó là một bảng ADMIN đọc được giữa kỳ thi.
 
-Trình soạn mã **hiện luôn hạ xuống `<textarea>` thường** — mất tô màu cú pháp, **giữ nguyên
-khả năng nộp bài**. CodeMirror được tự phục vụ từ `static/vendor/` (không còn CDN), nhưng cây
-import của nó kéo bốn bản `@codemirror/state` và chưa từng dựng được trình soạn, kể cả hồi còn
-nạp từ CDN; lỗi nay được ghi ra console thay vì bị nuốt. Sửa tận gốc cần một bundle MỘT bản
-state — xem [rà soát 2026-09-24](ra-soat-bao-mat-2026-09-24.md), Phần 7.
+Trình soạn mã là CodeMirror 6, tự phục vụ từ `static/vendor/codemirror-1/`: số dòng, tô màu, Tab và
+Enter thụt 4 dấu cách, `Esc` rồi `Tab` để rời ô bằng bàn phím. Nó chạy được từ 2026-12-30, và dễ hỏng
+lại nếu quên ba điều:
+
+- **Mỗi gói đúng một bản.** Hai bản `@codemirror/state` là trình soạn không dựng được. Trước đây cây
+  import kéo nhiều bản nên nó chưa từng chạy. `TaiNguyenGiaoDienTest` và `editor.test.mjs` canh việc này.
+- **Nằm trong shadow root**, vì ở ngoài thì CodeMirror chèn thẻ `<style>` và CSP chặn.
+- **Sửa một tệp trong thư mục ấy thì đổi tên cả thư mục** (`codemirror-2`): trình duyệt giữ `/vendor/**`
+  tới một năm.
+
+Không dựng được thì trang lùi về `<textarea>` thường và ghi lỗi ra console: mất tô màu, **giữ nguyên khả
+năng nộp bài**.
 
 ### Đăng nhập — từ M4 thì mọi endpoint đều cần token
 

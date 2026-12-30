@@ -43,6 +43,7 @@ class HopDongTrangThiSinhIT extends PhongThiHttpIT {
         khop("dongDe", doc("/api/v1/problems").get("items").get(0));
         khop("de", doc("/api/v1/problems/A-PLUS-B"));
         khop("ngonNgu", doc("/api/v1/languages"));
+        khop("hoSo", doc("/api/v1/me"));
         khop("heThong", doc("/api/v1/status"));
     }
 

@@ -188,7 +188,7 @@ export function trinhDuyet({ phien = MAU.phien, webLocks = true } = {}) {
             removeItem: (k) => kho.delete(k),
         },
     });
-    console.warn = () => {};   // không có CodeMirror ở đây nên trang dùng textarea thường, y như bản đang chạy
+    console.warn = () => {};   // không có CodeMirror ở đây nên trang dùng textarea thường; CodeMirror thử ở editor.test.mjs
     return may;
 }
 
@@ -259,5 +259,6 @@ export function mayCoDe(tuyChon) {
         .tra('GET /api/v1/problems/A-PLUS-B', DE)
         .tra('GET /api/v1/languages', NGON_NGU)
         .tra('GET /api/v1/status', HE_THONG)
+        .tra('GET /api/v1/me', MAU.hoSo)
         .tra(NOP, json(MAU.nhanBai, 202));
 }
