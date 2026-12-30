@@ -179,7 +179,7 @@ test('CD-20 · hết phiên trong lúc chờ chấm: nói ra, mời đăng nhậ
     assert.equal(trang.chu('thong-bao'), 'Bạn không còn đăng nhập. Đăng nhập lại để xem kết quả');
     assert.equal(trang.o('thong-bao').children[0].href, `/login.html?tiep=${encodeURIComponent(TRANG_BAI)}`);
     assert.equal(trang.chu('tien-do'), '');
-    assert.equal(may.daGui(CHI_TIET).length, 2);
+    assert.equal(may.daGui(CHI_TIET).length, 3, 'mở trang, lượt bị từ chối, hỏi lại một lần không kèm token, rồi thôi');
 });
 
 test('CD-20 · máy chủ quá tải hoặc rớt mạng lúc làm mới phiên: vẫn chờ tiếp, không báo hết phiên', async () => {

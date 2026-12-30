@@ -93,11 +93,11 @@ export async function goi(duongDan, tuyChon = {}) {
     if (res.ok) return doc(res);
 
     const loi = await loiTu(res);
-    if (loi.code === 'auth.token_het_han' && !tuyChon.khongLamMoi
-            && await lamMoi(p?.accessToken)) {
-        return goi(duongDan, { ...tuyChon, khongLamMoi: true });
-    }
-    throw loi;
+    if (loi.code !== 'auth.token_het_han' || tuyChon.khongLamMoi) throw loi;
+    const conPhien = await lamMoi(p?.accessToken);
+    // Phiên mất hẳn thì hỏi lại như khách: trang công khai vẫn mở được, chỗ cần đăng nhập thì vẫn báo hết phiên.
+    return goi(duongDan, { ...tuyChon, khongLamMoi: true })
+        .catch((e) => { throw conPhien ? e : loi; });
 }
 
 export function damBaoPhienConHan() {

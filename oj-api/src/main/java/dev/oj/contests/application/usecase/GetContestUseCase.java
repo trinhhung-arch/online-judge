@@ -3,8 +3,8 @@ package dev.oj.contests.application.usecase;
 import dev.oj.contests.application.port.ContestRepository;
 import dev.oj.contests.domain.Contest;
 import dev.oj.contests.domain.ContestsException;
-import dev.oj.platform.security.AuthorizationException;
 import dev.oj.platform.security.CurrentUserProvider;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
 import dev.oj.platform.security.PublicAccess;
 import org.springframework.stereotype.Service;
 
@@ -32,17 +32,9 @@ public class GetContestUseCase {
         Contest contest = contests.timTheoSlug(slug == null ? "" : slug.trim())
                 .orElseThrow(ContestsException::khongTimThay);
 
-        Long userId = null;
-        boolean laAdmin = false;
-        try {
-            var nguoiGoi = currentUser.current();
-            userId = nguoiGoi.id();
-            laAdmin = nguoiGoi.isAdmin();
-        } catch (AuthorizationException e) {
-            userId = null;
-        }
-
-        boolean duocSoan = laAdmin || contest.createdBy() == (userId == null ? -1L : userId);
+        CurrentUser nguoiGoi = currentUser.currentOrNull();
+        boolean duocSoan = nguoiGoi != null
+                && (nguoiGoi.isAdmin() || nguoiGoi.owns(contest.createdBy()));
 
         Instant bayGio = clock.instant();
         boolean hienDe = duocSoan || !contest.chuaMo(bayGio);
@@ -50,7 +42,7 @@ public class GetContestUseCase {
         return new ChiTiet(
                 contest,
                 hienDe ? contests.deCua(contest.id()) : List.of(),
-                userId != null && contests.daDangKy(contest.id(), userId),
+                nguoiGoi != null && contests.daDangKy(contest.id(), nguoiGoi.id()),
                 duocSoan,
                 bayGio);
     }

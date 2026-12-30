@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PHIEN, TRANG_DE, json, lang, loi, matMang, mayCoDe, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
+import { MAU, PHIEN, TRANG_DE, json, lang, loi, matMang, mayCoDe, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
 
 const LAM_MOI = 'POST /api/v1/auth/refresh';
 const DANG_XUAT = 'POST /api/v1/auth/logout';
@@ -92,4 +92,15 @@ test('MP-08 · đang chờ làm mới phiên mà bấm nộp thêm lần nữa: 
     await lang();
     assert.equal(may.daGui('POST /api/v1/submissions').length, 2);
     assert.equal(trang.den, '/submission.html?id=90');
+});
+
+test('MP-21 · lâu ngày quay lại, phiên đã mất hẳn: trang công khai vẫn mở được như khách, không bị câu "hết hạn" chặn', async () => {
+    const DS_DE = 'GET /api/v1/problems';
+    const may = trinhDuyet().tra(DS_DE, HET_HAN, { items: [MAU.dongDe], nextCursor: null })
+        .tra(LAM_MOI, loi(401, 'identity.phien_khong_hop_le', 'x'));
+    const trang = await may.mo('/index.html');
+    assert.equal(trang.dong('bang').length, 1);
+    assert.equal(trang.chu('thong-bao'), '');
+    assert.deepEqual(may.daGui(DS_DE).map((y) => y.headers.Authorization), ['Bearer t1', undefined]);
+    assert.equal(may.phien(), null);
 });
