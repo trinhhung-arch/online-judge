@@ -525,8 +525,6 @@ select[aria-invalid="true"] {
     background: var(--nen);
 }
 .khung-soan:focus-within { border-color: var(--nhan); box-shadow: 0 0 0 3px var(--tin-nen); }
-.cm-editor { height: 55vh; font-size: 14px; }
-.cm-editor.cm-focused { outline: none; }
 
 .hang-nop { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
 .hang-nop select { width: auto; min-width: 180px; }
