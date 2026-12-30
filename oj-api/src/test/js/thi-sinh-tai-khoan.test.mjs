@@ -1,7 +1,8 @@
 // Trang đăng nhập và đăng ký, ngay trước giờ thi.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { MAU, PHIEN, json, lang, loi, matMang, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
+import { MAU, PHIEN, docTrang, json, lang, loi, matMang, moi, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
 
 const CAPTCHA = 'GET /api/v1/auth/captcha';
 const DANG_KY = 'POST /api/v1/auth/register';
@@ -181,4 +182,12 @@ test('TK-22 · trình duyệt không cho lưu dữ liệu: đăng nhập đúng 
     may.khoHong = null;
     await trang.guiForm('form-dang-nhap');
     assert.equal(trang.den, '/');
+});
+
+test('TK-23 · bấm gửi lúc script chưa tải xong thì trình duyệt tự gửi form: mật khẩu và mã một lần không nằm trên đường dẫn', () => {
+    const cacForm = readdirSync(new URL('../../main/resources/static/', import.meta.url)).filter((tep) => tep.endsWith('.html'))
+        .flatMap((tep) => moi(docTrang(tep)).filter((e) => e.the === 'form'));
+    const coBiMat = cacForm.filter((f) => moi(f).some((e) => e.thuoc.type === 'password' || e.thuoc.autocomplete === 'one-time-code'));
+    assert.equal(coBiMat.length, 7);
+    assert.deepEqual(coBiMat.filter((f) => f.thuoc.method !== 'post').map((f) => f.thuoc.id), []);
 });
