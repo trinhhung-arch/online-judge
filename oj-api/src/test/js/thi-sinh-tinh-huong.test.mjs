@@ -230,15 +230,6 @@ test('CD-21 · chấm xong mà lượt tải chi tiết hỏng: tải lại tớ
     assert.equal(may.daGui(CHI_TIET).length, 4);
 });
 
-test('XQ-20 · không mở được bài nộp: khung trạng thái cũng nói vậy', async () => {
-    const khongCo = loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.');
-    for (const [traLoi, diaChi] of [[khongCo, TRANG_BAI], [matMang, TRANG_BAI], [khongCo, '/submission.html']]) {
-        const trang = await trinhDuyet().tra(CHI_TIET, traLoi).mo(diaChi);
-        assert.equal(trang.chu('trang-thai'), 'Không mở được bài nộp');
-        assert.notEqual(trang.chu('thong-bao'), '');
-    }
-});
-
 const DS = 'GET /api/v1/submissions';
 const trangDs = (cacId, nextCursor = null) => json({
     items: cacId.map((submissionId) => ({ ...MAU.dongBaiNop, submissionId })), nextCursor,

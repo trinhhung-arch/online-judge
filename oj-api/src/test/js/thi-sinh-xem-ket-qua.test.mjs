@@ -80,6 +80,15 @@ test('XQ-08 · chưa đăng nhập: sang đăng nhập rồi quay lại đúng b
     assert.equal(may.daGoi.length, 0);
 });
 
+test('XQ-20 · không mở được bài nộp: khung trạng thái cũng nói vậy', async () => {
+    const khongCo = loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.');
+    for (const [traLoi, diaChi] of [[khongCo, TRANG], [matMang, TRANG], [khongCo, '/submission.html']]) {
+        const trang = await trinhDuyet().tra(CHI_TIET, traLoi).mo(diaChi);
+        assert.equal(trang.chu('trang-thai'), 'Không mở được bài nộp');
+        assert.notEqual(trang.chu('thong-bao'), '');
+    }
+});
+
 const dong = (o = {}) => ({ ...MAU.dongBaiNop, ...o });
 const trangDs = (items, nextCursor = null) => json({ items, nextCursor });
 const cacBai = (trang) => trang.o('bang').children.map((tr) => tr.children[3].children[0].href);
