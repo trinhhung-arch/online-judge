@@ -11,7 +11,12 @@ export function phien() {
 }
 
 export function luuPhien(p) {
-    localStorage.setItem(KHOA_PHIEN, JSON.stringify(p));
+    try {
+        localStorage.setItem(KHOA_PHIEN, JSON.stringify(p));
+    } catch {
+        throw new LoiApi(0, 'trang.khong_luu_duoc_phien', 'Trình duyệt không cho trang lưu dữ liệu '
+            + '(đang chặn hoặc đã đầy), nên không giữ được phiên đăng nhập.');
+    }
 }
 
 export function xoaPhien() {
