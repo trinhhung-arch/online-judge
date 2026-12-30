@@ -283,6 +283,7 @@ pre {
     max-height: 60vh;
     overflow: auto;
 }
+mark { background: var(--sai-nen); color: var(--sai); }
 
 button, .nut {
     display: inline-flex;

@@ -38,6 +38,14 @@ test('XQ-02 · log biên dịch chứa thẻ HTML hiện y như chữ, giữ ngu
     assert.equal(trang.o('compile-log').innerHTML, undefined);
 });
 
+test('XQ-22 · bài CE: đúng những dòng báo lỗi trong log được tô nổi, chữ không đổi (nfrplan 6.2)', async () => {
+    const dong = ["a.cpp: In function 'int main()':", "a.cpp:3:5: error: 'x' was not declared in this scope", '    3 |     x = 1;',
+        'a.cpp:9:10: fatal error: boost/any.hpp: No such file or directory', 'compilation terminated.', ''];
+    const trang = await xem({ verdict: 'CE', score: 0, compileLog: dong.join('\n') });
+    assert.equal(trang.chu('compile-log'), dong.join('\n'));
+    assert.deepEqual(trang.o('compile-log').children.map((e) => [e.the, e.textContent]), [['mark', dong[1]], ['mark', dong[3]]]);
+});
+
 test('XQ-03 · đề tính điểm từng phần: hiện số điểm đạt trên tổng', async () => {
     const trang = await xem({ verdict: 'WA', score: 40, timeMs: 0, memoryKb: 1024 });
     const dong = Object.fromEntries(trang.dong('chi-tiet'));

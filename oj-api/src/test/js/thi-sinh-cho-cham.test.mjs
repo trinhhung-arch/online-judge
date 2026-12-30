@@ -153,3 +153,41 @@ test('CD-14 · chờ rất lâu (10 phút, không máy chấm nào): trang vẫn
     assert.equal(trang.chu('thong-bao'), '');
     assert.equal(may.daGui(CHI_TIET).length, 201);
 });
+
+test('CD-22 · tin "chấm xong" không tới mà luồng vẫn mở: trang tự hỏi lại, có kết quả thì đóng luồng và thôi hỏi', async () => {
+    const { may, l, trang } = await dangCho({ sauDo: [matMang, SAI] });
+    for (let i = 0; i < 10; i++) {
+        await troi(15_000);
+        if (l.dangMo) l.guiTho(':ping\n\n');
+    }
+    assert.equal(trang.chu('trang-thai'), 'Đã chấm xong');
+    assert.equal(trang.chu('verdict'), 'WA');
+    assert.equal(l.dangMo, false);
+    assert.equal(may.daGui(CHI_TIET).length, 3);
+});
+
+test('CD-22 · hỏi lại giữa lúc đang chấm: không xoá số test đã chạy; bài quay lại hàng đợi mà mất tin thì vẫn thấy', async () => {
+    const { l, trang } = await dangCho({ sauDo: [baiNop({ status: 'JUDGING' }), baiNop({ attempt: 2 }), SAI] });
+    l.gui(suKien('JUDGING', { testsDone: 20, totalTests: 50 }));
+    await troi(30_000);
+    assert.equal(trang.chu('tien-do'), 'Đã chạy 20/50 test.');
+    await troi(30_000);
+    assert.equal(trang.chu('trang-thai'), 'Đang chờ chấm');
+    assert.equal(trang.chu('tien-do'), 'Chưa có kết quả. Trang tự cập nhật khi chấm xong.');
+});
+
+test('CD-23 · đang chờ mà bài bị ban tổ chức ẩn, hoặc hết phiên: nói ra, bỏ câu "tự cập nhật", đóng luồng và thôi hỏi', async () => {
+    for (const [tuChoi, cau] of [
+        [loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.'), 'Không tìm thấy bài nộp này.'],
+        [loi(401, 'auth.chua_dang_nhap', 'x'), 'Bạn không còn đăng nhập. Đăng nhập lại để xem kết quả'],
+    ]) {
+        for (const mo of [() => dangCho({ sauDo: [tuChoi] }), () => khongCoLuong(baiNop(), tuChoi)]) {
+            const { may, l, trang } = await mo();
+            await troi(120_000);
+            assert.equal(trang.chu('thong-bao'), cau);
+            assert.equal(trang.chu('tien-do'), '');
+            assert.equal(may.daGui(CHI_TIET).length, 2);
+            assert.ok(!l?.dangMo);
+        }
+    }
+});

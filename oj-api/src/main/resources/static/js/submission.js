@@ -73,7 +73,7 @@ function veChiTiet(ct) {
 
     const khuCompile = document.getElementById('khu-compile');
     if (ct.compileLog) {
-        document.getElementById('compile-log').textContent = ct.compileLog;
+        document.getElementById('compile-log').replaceChildren(...noiDongLoi(ct.compileLog));
         khuCompile.hidden = false;
     } else {
         khuCompile.hidden = true;
@@ -83,8 +83,15 @@ function veChiTiet(ct) {
     document.title = `Bài nộp #${ct.submissionId} · Online Judge`;
 }
 
+function noiDongLoi(log) {
+    return log.split(/(^.*\berror:.*$)/m)
+        .map((doan, i) => (i % 2 ? chu('mark', doan) : document.createTextNode(doan)));
+}
+
 async function taiChiTiet() {
     const ct = await goi(DUONG.baiNop.theoId(id));
+    // Luồng còn mở mà trạng thái vẫn thế thì để yên, kẻo mất dòng "Đã chạy 20/50 test." luồng vừa viết.
+    if (dongLuong && !xong(ct.status) && oTrangThai.textContent === NHAN_TRANG_THAI[ct.status]) return ct;
     veChiTiet(ct);
     veTrangThai(ct);
     return ct;
@@ -99,16 +106,24 @@ function ngungTheoDoi() {
 async function hoiKetQua() {
     try {
         const ct = await taiChiTiet();
-        if (!xong(ct.status)) poll();
-    } catch (e) {
-        if (e instanceof LoiApi && e.status === 401) baoHetPhien();
+        if (xong(ct.status)) ngungTheoDoi();
         else poll();
+    } catch (e) {
+        const khongConXem = e instanceof LoiApi && (e.status === 401 || e.status === 404);
+        if (!khongConXem) {
+            poll();
+            return;
+        }
+        ngungTheoDoi();
+        if (e.status === 401) baoHetPhien();
+        else khongMoDuoc(e.message);
     }
 }
 
 function poll() {
     clearTimeout(henPoll);
-    henPoll = setTimeout(hoiKetQua, 3000);
+    // Luồng còn mở chưa chắc tin còn tới: Redis trục trặc hay mạng giữ gói lại thì trang không hay biết.
+    henPoll = setTimeout(hoiKetQua, dongLuong ? 30_000 : 3000);
 }
 
 function baoHetPhien() {
@@ -120,6 +135,7 @@ function baoHetPhien() {
 function khongMoDuoc(cau) {
     bao(o, cau, 'loi');
     oTrangThai.textContent = 'Không mở được bài nộp';
+    oTienDo.textContent = '';
 }
 
 function theoDoi() {
@@ -137,6 +153,7 @@ function theoDoi() {
             poll();
         },
     });
+    poll();
 }
 
 (async () => {
