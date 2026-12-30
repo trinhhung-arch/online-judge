@@ -1,5 +1,5 @@
 import { goi, LoiApi, phien } from './api.js';
-import { chu, bao, vaiTroItNhat } from './khung.js';
+import { chu, bao, lienKetDangNhap, vaiTroItNhat } from './khung.js';
 import { khoiDong, gio } from './trang.js';
 import { DUONG, DS } from './duong-dan.js';
 import { gan as ganBangXepHang } from './bang-xep-hang.js';
@@ -26,6 +26,7 @@ const NHAN_TRANG_THAI = {
 const NHIP_DO_GIO_MS = 5000;
 const CHO_TRA_LOI_MS = 30_000;
 
+const daDangNhapLucMo = phien() !== null;
 let kyThi = null;
 let lechGio = 0;   // giờ máy chủ trừ giờ máy này
 let hoiLaiTu = 0;
@@ -97,15 +98,29 @@ function nutSua(d) {
 function veDanhSachDe() {
     bangDe.replaceChildren(...kyThi.cacDe.map(veDe));
 
-    if (kyThi.cacDe.length) {
-        viSaoTrong.hidden = true;
-        return;
+    const cau = viSaoKhongVaoThiDuoc();
+    if (!kyThi.cacDe.length) {
+        cau.unshift(chu('span', kyThi.trangThai === 'SAP_DIEN_RA'
+            ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}. Trang tự hiện đề khi tới giờ. `
+            : 'Kỳ thi này chưa có đề nào. '));
     }
-    viSaoTrong.hidden = false;
     viSaoTrong.className = 'thong-bao';
-    viSaoTrong.textContent = kyThi.trangThai === 'SAP_DIEN_RA'
-        ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}. Trang tự hiện đề khi tới giờ.`
-        : 'Kỳ thi này chưa có đề nào.';
+    viSaoTrong.replaceChildren(...cau);
+    viSaoTrong.hidden = !cau.length;
+}
+
+// Đề đang khoá thì trang đề chỉ được nói "không tìm thấy", nên lý do phải nằm ở đây.
+function viSaoKhongVaoThiDuoc() {
+    if (!kyThi.registrationRequired || kyThi.daDangKy || laNguoiRaDe) return [];
+    if (kyThi.trangThai === 'SAP_DIEN_RA') {
+        return phien() ? [] : [chu('span', 'Phải đăng ký trước giờ đó mới vào thi được. '),
+            lienKetDangNhap('Đăng nhập để đăng ký')];
+    }
+    if (kyThi.trangThai !== 'DANG_CHAY') return [];
+    return phien()
+        ? [chu('span', 'Bạn chưa đăng ký kỳ thi này nên không mở được đề. Đăng ký đã đóng khi kỳ thi bắt đầu.')]
+        : [chu('span', `Đề chỉ mở cho thí sinh đã đăng ký. Bạn ${daDangNhapLucMo ? 'không còn' : 'chưa'} đăng nhập. `),
+            lienKetDangNhap('Đăng nhập để vào thi')];
 }
 
 function veDangKy() {
@@ -221,20 +236,22 @@ document.getElementById('cong-bo').addEventListener('click', async () => {
     }
 });
 
-// Tới giờ thì tự tải lại. Mỗi máy mở trang một lúc khác nhau nên nhịp này cũng rải lượt tải ra vài giây.
+// Tới giờ mở và giờ đóng thì tự tải lại. Mỗi máy mở trang một lúc khác nhau nên lượt tải cũng rải ra vài giây.
 setInterval(() => {
+    const moc = { SAP_DIEN_RA: kyThi?.startsAt, DANG_CHAY: kyThi?.endsAt }[kyThi?.trangThai];
     const bayGio = Date.now();
-    if (kyThi?.trangThai !== 'SAP_DIEN_RA' || bayGio < hoiLaiTu
-            || bayGio + lechGio < Date.parse(kyThi.startsAt)) return;
+    if (!moc || bayGio < hoiLaiTu || bayGio + lechGio < Date.parse(moc)) return;
     hoiLaiTu = bayGio + CHO_TRA_LOI_MS;   // máy chủ đang chậm thì không hỏi dồn
     tai().catch(() => {}).finally(() => { hoiLaiTu = 0; });
 }, NHIP_DO_GIO_MS);
 
+function khongMoDuoc(cau) {
+    bao(o, cau, 'loi');
+    tieuDe.textContent = 'Không mở được kỳ thi';
+}
+
 if (!slug) {
-    bao(o, 'Thiếu tham số kỳ thi trên đường dẫn.', 'loi');
+    khongMoDuoc('Thiếu tham số kỳ thi trên đường dẫn.');
 } else {
-    tai().catch((e) => {
-        bao(o, e instanceof LoiApi ? e.message : 'Không tải được kỳ thi.', 'loi');
-        tieuDe.textContent = 'Không mở được kỳ thi';
-    });
+    tai().catch((e) => khongMoDuoc(e instanceof LoiApi ? e.message : 'Không tải được kỳ thi.'));
 }

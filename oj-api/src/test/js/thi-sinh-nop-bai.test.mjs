@@ -161,6 +161,25 @@ test('NT-13 · mở đề lúc bảo trì: nút nộp khoá và có lời giải
     assert.match(trang.chu('dem-nguoc'), /đang bảo trì, tạm ngừng nhận bài nộp/);
 });
 
+test('GD-16 · hết bảo trì, kể cả khi máy chủ có lúc không trả lời: trang đang mở tự mở nút nộp rồi thôi hỏi', async () => {
+    const TRANG_THAI = 'GET /api/v1/status';
+    const baoTri = json({ ...HE_THONG, dangNhanBai: false });
+    const may = mayCoDe().tra(TRANG_THAI, baoTri, baoTri, matMang, loi(502, 'x', 'x'), HE_THONG);
+    const trang = await daGoMa(may);
+    for (let i = 0; i < 3; i++) {
+        await troi(10_000);
+        assert.equal(trang.o('nop').disabled, true);
+        assert.match(trang.chu('dem-nguoc'), /đang bảo trì/);
+    }
+    await troi(10_000);
+    assert.equal(trang.chu('dem-nguoc'), 'Hệ thống đã nhận bài trở lại.');
+    await troi(60_000);
+    assert.equal(may.daGui(TRANG_THAI).length, 5);
+    await trang.bam('nop');
+    assert.equal(may.daGui(NOP)[0].body.source, CPP);
+    assert.equal((await mayCoDe().mo(TRANG_DE)).chu('dem-nguoc'), '', 'không bảo trì thì không nói gì');
+});
+
 test('NT-14 · không hỏi được trạng thái hệ thống: vẫn nộp được', async () => {
     for (const hong of [matMang, loi(500, 'server.error', 'Lỗi.')]) {
         const trang = await daGoMa(mayCoDe().tra('GET /api/v1/status', hong));

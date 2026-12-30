@@ -1,5 +1,5 @@
 import { goi, accessToken, LoiApi } from './api.js';
-import { veThanh, bao, chu, thamSo, canDangNhap } from './khung.js';
+import { veThanh, bao, chu, lienKetDangNhap, thamSo, canDangNhap } from './khung.js';
 import { moLuong } from './sse.js';
 import { DUONG } from './duong-dan.js';
 
@@ -113,9 +113,7 @@ function poll() {
 
 function baoHetPhien() {
     bao(o, 'Bạn không còn đăng nhập. ', 'loi');
-    const vao = chu('a', 'Đăng nhập lại để xem kết quả');
-    vao.href = `/login.html?tiep=${encodeURIComponent(location.pathname + location.search)}`;
-    o.append(vao);
+    o.append(lienKetDangNhap('Đăng nhập lại để xem kết quả'));
     oTienDo.textContent = '';
 }
 

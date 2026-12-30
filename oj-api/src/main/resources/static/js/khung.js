@@ -64,8 +64,8 @@ export function veThanh() {
         ra.addEventListener('click', dangXuat);
         khuPhien.append(ra);
     } else {
-        const vao = chu('a', 'Đăng nhập', 'nut');
-        vao.href = '/login.html';
+        const vao = lienKetDangNhap('Đăng nhập', 'nut');
+        if (location.pathname === '/login.html') vao.href = '/login.html';
         khuPhien.append(vao);
     }
     thanh.append(khuPhien);
@@ -90,6 +90,12 @@ async function dangXuat() {
 export function bao(o, thongDiep, loai = '') {
     o.textContent = thongDiep || '';
     o.className = `thong-bao ${loai}`;
+}
+
+export function lienKetDangNhap(nhan, lop) {
+    const vao = chu('a', nhan, lop);
+    vao.href = `/login.html?tiep=${encodeURIComponent(location.pathname + location.search)}`;
+    return vao;
 }
 
 export function canDangNhap() {

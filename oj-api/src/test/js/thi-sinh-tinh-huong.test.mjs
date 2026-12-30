@@ -166,6 +166,31 @@ test('SM-21 · ngôn ngữ dùng gần nhất chưa có nháp hoặc đã bị t
     assert.deepEqual(dangSoan(await may.mo(TRANG_DE)), ['cpp20', '']);
 });
 
+const UA_PYTHON = { ...MAU.hoSo, preferredLanguageId: 2 };
+
+test('SM-23 · hồ sơ ưa dùng Python: mở đề mới là có sẵn Python; nháp và ngôn ngữ đã chọn cho đề đó thì được ưu tiên hơn', async () => {
+    const may = mayCoDe().tra('GET /api/v1/me', UA_PYTHON);
+    assert.deepEqual(dangSoan(await may.mo(TRANG_DE)), ['py311', '']);
+    await (await may.mo(TRANG_DE)).chon('ngon-ngu', 'cpp20');
+    assert.deepEqual(dangSoan(await may.mo(TRANG_DE)), ['cpp20', '']);
+
+    const coNhap = mayCoDe().tra('GET /api/v1/me', UA_PYTHON);
+    coNhap.kho.set('oj.nhap.7.A-PLUS-B.cpp20', CPP);
+    assert.deepEqual(dangSoan(await coNhap.mo(TRANG_DE)), ['cpp20', CPP]);
+});
+
+test('SM-23 · không đọc được hồ sơ, ngôn ngữ ưa dùng đã bị tắt, hay chưa đăng nhập: vẫn soạn được, dùng ngôn ngữ đầu danh sách', async () => {
+    for (const hoSo of [matMang, loi(500, 'server.error', 'x'), { ...MAU.hoSo, preferredLanguageId: 9 }]) {
+        const trang = await mayCoDe().tra('GET /api/v1/me', hoSo).mo(TRANG_DE);
+        assert.deepEqual(dangSoan(trang), ['cpp20', '']);
+        assert.equal(trang.chu('thong-bao'), '');
+        assert.equal(trang.o('nop').disabled, false);
+    }
+    const khach = mayCoDe({ phien: null });
+    assert.deepEqual(dangSoan(await khach.mo(TRANG_DE)), ['cpp20', '']);
+    assert.equal(khach.daGui('GET /api/v1/me').length, 0);
+});
+
 const TRANG_BAI = '/submission.html?id=77';
 const CHI_TIET = 'GET /api/v1/submissions/77';
 const LUONG = 'GET /api/v1/submissions/77/stream';
