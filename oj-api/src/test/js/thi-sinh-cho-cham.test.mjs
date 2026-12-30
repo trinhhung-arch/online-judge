@@ -177,15 +177,16 @@ test('CD-22 · hỏi lại giữa lúc đang chấm: không xoá số test đã 
 });
 
 test('CD-23 · đang chờ mà bài bị ban tổ chức ẩn, hoặc hết phiên: nói ra, bỏ câu "tự cập nhật", đóng luồng và thôi hỏi', async () => {
-    for (const [tuChoi, cau] of [
-        [loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.'), 'Không tìm thấy bài nộp này.'],
-        [loi(401, 'auth.chua_dang_nhap', 'x'), 'Bạn không còn đăng nhập. Đăng nhập lại để xem kết quả'],
+    for (const [tuChoi, cau, conChiTiet] of [
+        [loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.'), 'Không tìm thấy bài nộp này.', false],
+        [loi(401, 'auth.chua_dang_nhap', 'x'), 'Bạn không còn đăng nhập. Đăng nhập lại để xem kết quả', true],
     ]) {
         for (const mo of [() => dangCho({ sauDo: [tuChoi] }), () => khongCoLuong(baiNop(), tuChoi)]) {
             const { may, l, trang } = await mo();
             await troi(120_000);
             assert.equal(trang.chu('thong-bao'), cau);
             assert.equal(trang.chu('tien-do'), '');
+            assert.equal(trang.dong('chi-tiet').length > 0, conChiTiet);
             assert.equal(may.daGui(CHI_TIET).length, 2);
             assert.ok(!l?.dangMo);
         }

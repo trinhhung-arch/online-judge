@@ -136,6 +136,7 @@ function khongMoDuoc(cau) {
     bao(o, cau, 'loi');
     oTrangThai.textContent = 'Không mở được bài nộp';
     oTienDo.textContent = '';
+    oChiTiet.replaceChildren();
 }
 
 function theoDoi() {
