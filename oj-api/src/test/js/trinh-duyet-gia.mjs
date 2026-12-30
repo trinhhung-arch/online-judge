@@ -38,7 +38,10 @@ class PhanTu {
     }
     append(...c) { this.con.push(...c); }
     appendChild(c) { this.con.push(c); return c; }
-    prepend(...c) { this.con.unshift(...c); }
+    after(...c) {
+        const { con } = [document.body, ...moi(document.body)].find((e) => e.con.includes(this));
+        con.splice(con.indexOf(this) + 1, 0, ...c);
+    }
     replaceChildren(...c) { this.con = c; }
     insertAdjacentElement(_, c) { this.keBen = c; }
     setAttribute(k, v) { this.thuoc[k] = String(v); }

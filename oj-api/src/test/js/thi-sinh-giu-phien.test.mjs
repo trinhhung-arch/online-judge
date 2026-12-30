@@ -57,7 +57,7 @@ test('MP-05 · tài khoản bị khoá giữa giờ: làm mới bị từ chối
     assert.equal(may.phien(), null);
 });
 
-const nutRa = (trang) => trang.document.body.children[0].children.at(-1).children.at(-1);
+const nutRa = (trang) => trang.document.body.querySelector('header').children.at(-1).children.at(-1);
 
 test('MP-06 · đăng xuất: báo máy chủ thu hồi, xoá phiên, về trang chủ; máy chủ hỏng vẫn ra được', async () => {
     for (const traLoi of [new Response(null, { status: 204 }), matMang]) {
@@ -72,11 +72,11 @@ test('MP-06 · đăng xuất: báo máy chủ thu hồi, xoá phiên, về trang
 
 test('MP-07 · thanh trên cùng: thí sinh thấy tên mình, không thấy mục của người ra đề và ADMIN', async () => {
     const trang = await mayCoDe().mo(TRANG_DE);
-    const [, nav, phien] = trang.document.body.children[0].children;
+    const [, nav, phien] = trang.document.body.querySelector('header').children;
     assert.deepEqual(nav.children.map((a) => a.textContent), ['Đề bài', 'Kỳ thi', 'Bài nộp của tôi', 'Trạng thái']);
     assert.equal(phien.children[0].textContent, 'thi-sinh');
     const khach = await mayCoDe({ phien: null }).mo(TRANG_DE);
-    assert.deepEqual(khach.document.body.children[0].children[1].children.map((a) => a.textContent),
+    assert.deepEqual(khach.document.body.querySelector('header').children[1].children.map((a) => a.textContent),
         ['Đề bài', 'Kỳ thi', 'Trạng thái']);
 });
 

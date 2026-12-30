@@ -9,7 +9,7 @@
 
     --nhan: #1f5fbf;
     --nhan-dam: #16468f;
-    --nhan-sang: #2980b9;
+    --nhan-sang: #2372a5;
 
     --thanh-nen: #2f3239;
     --thanh-nen-dam: #24272d;
@@ -25,7 +25,7 @@
 
     --ac: #197a3d;
     --sai: #b3261e;
-    --cho: #8a6d00;
+    --cho: #7a6000;
 
     --ac-nen: #e7f5ec;
     --sai-nen: #fdecea;
@@ -61,7 +61,7 @@
 
         --nhan: #7fb2ff;
         --nhan-dam: #a9cbff;
-        --nhan-sang: #3d95d6;
+        --nhan-sang: #2372a5;
 
         --thanh-nen: #1f232b;
         --thanh-nen-dam: #171a20;
@@ -72,7 +72,7 @@
         --bang-dau-vien: #3f4756;
 
         --nut-nen: #2f6fd0;
-        --nut-nen-hover: #3d81e8;
+        --nut-nen-hover: #2a63bd;
         --nut-chu: #ffffff;
 
         --ac: #5cc98a;
@@ -85,7 +85,7 @@
         --tin-nen: #17263a;
 
         --nguy-nen: #c33d33;
-        --nguy-nen-hover: #d94e43;
+        --nguy-nen-hover: #a9332a;
         --nguy-chu: #ffffff;
 
         --soc: rgba(255, 255, 255, .03);
@@ -109,14 +109,15 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-::selection { background: var(--nhan); color: #fff; }
+::selection { background: var(--nhan); color: var(--nen); }
+::placeholder { color: var(--chu-nhat); }
 
 .bo-qua {
     position: absolute;
     left: -9999px;
     top: 0;
     background: var(--nhan);
-    color: #fff;
+    color: var(--nen);
     padding: 12px 16px;
     border-radius: 0 0 var(--ban-kinh) 0;
     z-index: 100;

@@ -1,9 +1,11 @@
 // Tiếp cận mức A (nfrplan 6.3): bàn phím và trình đọc màn hình dùng được mọi trang của thí sinh.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CAC_TRANG, docTrang, mayDuDuLieu, moi } from './trinh-duyet-gia.mjs';
 
+const TINH = new URL('../../main/resources/static/', import.meta.url);
+const CSS = readFileSync(new URL('css/app.css', TINH), 'utf8');
 const O_NHAP = ['input', 'select', 'textarea'];
 const tep = (trang) => trang.split('?')[0].slice(1);
 const thuoc = (e, ten) => e[ten] || e.thuoc[ten];
@@ -93,7 +95,62 @@ test('TC-08 · trang đã có dữ liệu: chỗ nào bấm chuột được th�
 });
 
 test('TC-09 · đi bằng bàn phím thì luôn thấy mình đang ở đâu: không chỗ nào tắt viền chọn', () => {
-    const css = readFileSync(new URL('../../main/resources/static/css/app.css', import.meta.url), 'utf8');
-    assert.match(css, /:focus-visible \{\s*outline: 3px solid/);
-    assert.doesNotMatch(css, /outline(-width|-style)?:\s*(none|0)\b/);
+    assert.match(CSS, /:focus-visible \{\s*outline: 3px solid/);
+    assert.doesNotMatch(CSS, /outline(-width|-style)?:\s*(none|0)\b/);
+});
+
+test('TC-10 · mở trang rồi bấm Tab: tới ngay "Bỏ qua tới nội dung chính", không phải đi hết thanh đầu trang', async () => {
+    for (const trang of CAC_TRANG) {
+        const cac = moi((await mayDuDuLieu().mo(trang)).document.body);
+        assert.equal(cac.find((e) => ['a', 'button', ...O_NHAP].includes(e.the)).textContent, 'Bỏ qua tới nội dung chính', trang);
+        assert.ok(cac.some((e) => e.the === 'header'), `${trang}: thiếu thanh đầu trang`);
+    }
+    for (const t of readdirSync(TINH).filter((ten) => ten.endsWith('.html'))) {
+        assert.equal(moi(docTrang(t)).find((e) => e.the === 'body').children[0].className, 'bo-qua', `${t}: thanh đầu trang chèn sau liên kết này`);
+    }
+});
+
+const [SANG, TOI] = [...CSS.matchAll(/:root \{([^}]*)\}/g)].map(([, khoi]) =>
+    Object.fromEntries([...khoi.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|rgba\([^)]*\))/g)].map(([, bien, mau]) => [bien, mau])));
+const HAI_NEN = [['nền sáng', SANG], ['nền tối', { ...SANG, ...TOI }]];
+
+const rgba = (mau) => (mau[0] !== '#' ? mau.match(/[\d.]+/g).map(Number)
+    : (mau.length === 4 ? [...mau.slice(1)].map((c) => c + c) : mau.match(/\w\w/g)).map((c) => parseInt(c, 16)));
+const chong = (tren, duoi) => duoi.map((d, i) => tren[i] * (tren[3] ?? 1) + d * (1 - (tren[3] ?? 1)));
+
+function tuongPhan(a, b) {
+    const [thap, cao] = [a, b].map((mau) => {
+        const [r, g, bl] = mau.map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    }).sort((x, y) => x - y);
+    return (cao + 0.05) / (thap + 0.05);
+}
+
+/** Màu chữ và màu nền đọc thẳng từ quy tắc CSS, để đổi bên nào thì test cũng hiểu. */
+const quyTac = (boChon) => ['color', 'background'].map((ten) =>
+    CSS.split(`\n${boChon} {`)[1].split('}')[0].match(new RegExp(`(?<![\\w-])${ten}: (?:var\\(--)?([#\\w-]+)`))[1]);
+
+test('TC-11, TC-12 · chữ đọc được ở cả nền sáng lẫn nền tối: tương phản ít nhất 4,5:1 (nfrplan 6.3)', () => {
+    assert.equal(tuongPhan(rgba('#767676'), rgba('#ffffff')).toFixed(2), '4.54', 'công thức phải khớp ví dụ chuẩn của WCAG');
+    const CHU_TREN_NEN = {
+        'chữ thường': ['chu', 'nen'], 'chữ phụ': ['chu-nhat', 'nen'], 'chữ phụ trong khung con': ['chu-nhat', 'nen-phu'],
+        'liên kết': ['nhan', 'nen'], 'câu báo thường': ['chu', 'tin-nen'], 'câu báo lỗi': ['sai', 'sai-nen'], 'câu báo xong': ['ac', 'ac-nen'],
+        'nhãn "đang chấm", "Chưa bắt đầu"': ['cho', 'cho-nen'], 'nút': ['nut-chu', 'nut-nen'], 'nút đang trỏ chuột': ['nut-chu', 'nut-nen-hover'],
+        'nút nguy hiểm': ['nguy-chu', 'nguy-nen'], 'nút nguy hiểm đang trỏ chuột': ['nguy-chu', 'nguy-nen-hover'],
+        'đầu bảng': ['bang-dau-chu', 'bang-dau-nen'], 'thanh đầu trang': ['thanh-chu', 'thanh-nen'],
+        'liên kết trong dòng đang trỏ chuột': ['nhan', 'noi-bat'], 'con số trong mã, dòng đang gõ': ['cho', 'noi-bat'],
+        'chuỗi trong mã, dòng đang gõ': ['ac', 'noi-bat'], 'chú thích trong mã, dòng đang gõ': ['chu-nhat', 'noi-bat'],
+        'mục đang mở trên thanh đầu trang': quyTac('header.thanh nav a[aria-current="page"]'),
+        '"Bỏ qua tới nội dung chính"': quyTac('.bo-qua'), 'chữ đang bôi chọn': quyTac('::selection'), 'dòng lỗi trong log': quyTac('mark'),
+        // Phải tự đặt màu: màu mặc định của Chrome vẫn là rgb(117, 117, 117) ở nền tối, khai color-scheme cũng vậy.
+        'chữ gợi ý trong ô nhập': [CSS.match(/::placeholder\s*\{[^}]*\bcolor:\s*var\(--([\w-]+)\)/)?.[1] ?? '#757575', 'nen'],
+    };
+    const khongDat = [];
+    for (const [nen, bang] of HAI_NEN) {
+        for (const [cho, [chu, duoi]] of Object.entries(CHU_TREN_NEN)) {
+            const ti = tuongPhan(rgba(bang[chu] ?? chu), chong(rgba(bang[duoi] ?? duoi), rgba(bang.nen)));
+            if (ti < 4.5) khongDat.push(`${nen}: ${cho} ${ti.toFixed(2)}`);
+        }
+    }
+    assert.deepEqual(khongDat, []);
 });
