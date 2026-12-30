@@ -5,6 +5,7 @@ import dev.oj.judging.api.VerdictExplainer.Facts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +42,19 @@ class VerdictExplainerTest {
         assertThat(satHan).contains("hằng số");
         assertThat(vuotXa).contains("độ phức tạp");
         assertThat(satHan).isNotEqualTo(vuotXa);
+    }
+
+    @ParameterizedTest(name = "CPU {0} ms, đồng hồ {1} ms trên hạn 1000 ms")
+    @CsvSource({"0, 2010, true", "300, 2010, true", "990, 2010, true", "1010, 1300, false", "1400, 2010, false"})
+    @DisplayName("★ XQ-21 · TLE vì ngồi chờ thì nói là chờ, không khuyên tối ưu; TLE vì tính lâu giữ lời khuyên cũ; không in thêm số đo nào")
+    void tle_ngoi_cho_khac_tle_tinh_lau(int cpuMs, int dongHoMs, boolean ngoiCho) {
+        String text = VerdictExplainer.explain(Verdict.TLE, new Facts(cpuMs, 1000, null, null, null, null,
+                "TO signal=9 cpu=" + cpuMs + "ms wall=" + dongHoMs + "ms mem=3000KB"));
+
+        assertThat(text.contains("chờ quá lâu")).isEqualTo(ngoiCho);
+        assertThat(text.contains("hằng số")).isNotEqualTo(ngoiCho);
+        assertThat(text).contains(RuntimeFormatter.seconds(cpuMs) + " / 1.00s")
+                .doesNotContain("2010", "2.01", "1.30", "3000");
     }
 
     @Test
