@@ -101,9 +101,9 @@ test('TC-09 · đi bằng bàn phím thì luôn thấy mình đang ở đâu: kh
 
 test('TC-10 · mở trang rồi bấm Tab: tới ngay "Bỏ qua tới nội dung chính", không phải đi hết thanh đầu trang', async () => {
     for (const trang of CAC_TRANG) {
-        const cac = moi((await mayDuDuLieu().mo(trang)).document.body);
-        assert.equal(cac.find((e) => ['a', 'button', ...O_NHAP].includes(e.the)).textContent, 'Bỏ qua tới nội dung chính', trang);
-        assert.ok(cac.some((e) => e.the === 'header'), `${trang}: thiếu thanh đầu trang`);
+        const { body } = (await mayDuDuLieu().mo(trang)).document;
+        assert.equal(moi(body).find((e) => ['a', 'button', ...O_NHAP].includes(e.the)).textContent, 'Bỏ qua tới nội dung chính', trang);
+        assert.equal(body.children[1].the, 'header', `${trang}: thanh đầu trang vẫn phải ở trên cùng`);
     }
     for (const t of readdirSync(TINH).filter((ten) => ten.endsWith('.html'))) {
         assert.equal(moi(docTrang(t)).find((e) => e.the === 'body').children[0].className, 'bo-qua', `${t}: thanh đầu trang chèn sau liên kết này`);

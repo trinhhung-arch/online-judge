@@ -40,7 +40,7 @@ test('XQ-02 · log biên dịch chứa thẻ HTML hiện y như chữ, giữ ngu
 
 test('XQ-22 · bài CE: đúng những dòng báo lỗi trong log được tô nổi, chữ không đổi (nfrplan 6.2)', async () => {
     const dong = ["a.cpp: In function 'int main()':", "a.cpp:3:5: error: 'x' was not declared in this scope", '    3 |     x = 1;',
-        'a.cpp:9:10: fatal error: boost/any.hpp: No such file or directory', 'compilation terminated.', ''];
+        'a.cpp:9:10: fatal error: boost/any.hpp: No such file or directory', '    9 | cerr << "error";', '1 error', ''];
     const trang = await xem({ verdict: 'CE', score: 0, compileLog: dong.join('\n') });
     assert.equal(trang.chu('compile-log'), dong.join('\n'));
     assert.deepEqual(trang.o('compile-log').children.map((e) => [e.the, e.textContent]), [['mark', dong[1]], ['mark', dong[3]]]);
