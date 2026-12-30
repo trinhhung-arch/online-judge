@@ -258,8 +258,15 @@ khởi động và lỗi của chính JVM — `doi-jar` đợi dòng `Started` �
 
 **Khôi phục DB** — [`scripts/khoi-phuc-db.sh`](../scripts/khoi-phuc-db.sh): mặc định là **diễn tập**
 (restore vào DB tạm, đối chiếu số dòng, xoá). Trên host luôn đặt `OJ_DB_NAME=ojdb_prod` — mặc
-định của script là `ojdb` (DB dev), kể cả với `--that`. Script thoát khác 0 nghĩa
-là **khôi phục không trọn vẹn**: đừng bật lại API, chạy lại với bản sao khác.
+định của script là `ojdb` (DB dev), kể cả với `--that`.
+
+`--that` cũng dựng vào DB tạm trước, đạt rồi mới đổi tên: DB đang có thành `ojdb_prod_cu_<ngày>_<giờ>`,
+DB tạm thành `ojdb_prod`. Phải dừng API và worker thì nó mới chạy. Script thoát khác 0 nghĩa là **chưa đổi
+gì**, DB đang có vẫn nguyên: chạy lại với bản sao khác. Hai việc cần biết trước:
+
+* Nó cần chỗ trống bằng một DB nữa. DB cũ nằm lại tới khi bạn tự xoá, bản gốc mỗi đêm cũng chép cả nó.
+* Khôi phục xong mới thấy chọn nhầm bản sao: dừng API, rồi đổi tên ngược lại bằng hai lệnh
+  `ALTER DATABASE … RENAME TO …`.
 
 **Khôi phục về đúng một thời điểm (PITR)** — [`khoi-phuc-pitr.md`](khoi-phuc-pitr.md): khi có người xoá
 hoặc sửa nhầm dữ liệu, hoặc mất cả volume. Mất tối đa khoảng 1 phút, thay vì 15 phút của bản `pg_dump`.

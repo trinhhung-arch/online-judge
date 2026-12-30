@@ -129,6 +129,32 @@ class HopDongTrienKhaiTest {
         }
     }
 
+    @Test
+    @DisplayName("★ Postgres đưa WAL vào kho ít nhất mỗi phút, và không tắt thứ giữ giao dịch qua lúc mất điện")
+    void postgres_giu_dung_r4() throws IOException {
+        String compose = Files.readString(COMPOSE);
+        String postgres = compose.substring(compose.indexOf("  postgres:"), compose.indexOf("  redis:"));
+        Matcher m = Pattern.compile("- archive_timeout=(\\d+)s").matcher(postgres);
+
+        assertThat(m.find()).as("postgres trong %s không khai archive_timeout", COMPOSE).isTrue();
+        assertThat(Integer.parseInt(m.group(1))).as("R4 hứa mất tối đa 1 phút (nfrplan 5.3)").isBetween(1, 60);
+        assertThat(postgres).contains("- archive_mode=on")
+                .doesNotContainPattern("- (fsync|synchronous_commit|full_page_writes)=off");
+    }
+
+    @Test
+    @DisplayName("★ ba job sao lưu và lệnh đổi bản API cùng nhìn vào một database")
+    void cac_job_sao_luu_cung_mot_database() throws IOException {
+        for (String job : java.util.List.of("sao-luu", "sao-luu-goc", "canh-sao-luu")) {
+            assertThat(Files.readString(Path.of("..", "infra", "launchd", "dev.oj." + job + ".plist")))
+                    .as("job %s", job)
+                    .containsPattern("<key>OJ_DB_NAME</key>\\s*<string>ojdb_prod</string>");
+        }
+        assertThat(Files.readString(Path.of("..", "scripts", "khoi-dong-api.sh")))
+                .as("doi-jar đợi bản sao lưu mới ở thư mục của đúng database ấy, sai chỗ thì đợi 90 giây rồi đi tiếp")
+                .contains("oj-backup/ojdb_prod/gio/");
+    }
+
     private static java.util.List<String> thuMucTrongLocations(String locations) {
         java.util.List<String> ra = new java.util.ArrayList<>();
         for (String phan : locations.split(",")) {
