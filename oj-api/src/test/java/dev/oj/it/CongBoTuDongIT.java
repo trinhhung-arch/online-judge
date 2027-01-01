@@ -10,6 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CongBoTuDongIT extends PostgresIT {
 
+    @Autowired ApplicationContext ctx;
     @Autowired ContestRepository contests;
     @Autowired StandingsUpdater updater;
     @Autowired RevealStandingsUseCase reveal;
@@ -82,13 +84,23 @@ class CongBoTuDongIT extends PostgresIT {
 
     @Test
     @DisplayName("★ DB-15 · hai nhịp cùng công bố chen nhau → đúng MỘT dòng audit")
-    void hai_nhip_cung_cong_bo() {
+    void hai_nhip_cung_cong_bo() throws InterruptedException {
         long id = kyThiDaXong(true);
-        henMotNhipChenTruocCauCongBo();
+        var du = new DuLieuBang(ctx);
+        Thread nhipHai = new Thread(updater::nhip, "nhip-hai");
+        DiemHenSql.hen(Thread.currentThread(), "SET unfrozen_at", new CountDownLatch(1), () -> {
+            if (nhipHai.getState() == Thread.State.NEW) {
+                nhipHai.start();
+            }
+            return du.coLuotChoKhoa();
+        });
 
         nhipNhuBoLapLich();
+        nhipHai.join();
 
         chiHeThongCongBoMotLan(id);
+        assertThat(jdbc.sql("SELECT count(*) FROM standings_drift_checks WHERE contest_id = :c")
+                .param("c", id).query(Long.class).single()).as("số lượt chốt").isEqualTo(1);
     }
 
     @Test

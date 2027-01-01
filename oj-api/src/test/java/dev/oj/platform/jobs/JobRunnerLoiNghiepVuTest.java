@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -81,6 +82,25 @@ class JobRunnerLoiNghiepVuTest {
         assertThat(jobs.ketThucCuoi.thongDiep()).contains("đã kết thúc");
     }
 
+    @Test
+    @DisplayName("★ hết suất thì nhịp sau nhận lại ngay; lý do kéo dài thì đợi đủ oj.jobs.pause")
+    void hai_kieu_nghi() throws Exception {
+        assertThat(nghiBaoLau(JobsException.tamNghiMotNhip("đã đủ 2 bài"))).isEqualTo(Duration.ZERO);
+        assertThat(nghiBaoLau(JobsException.tamNghi("đang có kỳ thi")))
+                .isEqualTo(AppPropertiesGia.macDinh().jobs().pause())
+                .isGreaterThan(AppPropertiesGia.macDinh().jobs().pollInterval());
+    }
+
+    private static Duration nghiBaoLau(JobsException lyDo) throws Exception {
+        JobGia jobs = new JobGia();
+        new JobRunner(jobs, List.of(nem(lyDo)), AppPropertiesGia.macDinh(),
+                Clock.fixed(LUC, ZoneOffset.UTC)).nhip();
+        for (int i = 0; i < 200 && jobs.nghi == null; i++) {
+            Thread.sleep(10);
+        }
+        return jobs.nghi;
+    }
+
     private static JobHandler nem(RuntimeException loi) {
         return new JobHandler() {
             @Override
@@ -102,6 +122,7 @@ class JobRunnerLoiNghiepVuTest {
         private final AtomicBoolean daGiao = new AtomicBoolean(false);
         final List<String> suKien = new ArrayList<>();
         volatile KetThuc ketThucCuoi;
+        volatile Duration nghi;
 
         @Override
         public Optional<Job> claim(String leaseOwner, Instant leaseUntil) {
@@ -135,7 +156,7 @@ class JobRunnerLoiNghiepVuTest {
             return true;
         }
         @Override public void luuViTri(long j, Map<String, Object> v) { throw chuaCan(); }
-        @Override public void tamNghi(long j, String l) { throw chuaCan(); }
+        @Override public void tamNghi(long j, String l, Duration d) { nghi = d; }
         @Override public void huy(long j, Instant l) { throw chuaCan(); }
         @Override public List<JobEvent> suKienGanDay(long j, int g) { throw chuaCan(); }
     }

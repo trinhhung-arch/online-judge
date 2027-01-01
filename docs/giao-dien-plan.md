@@ -156,20 +156,24 @@ Job rejudge **tạm nghỉ liên tục theo thiết kế**: mỗi lô đẩy nhi
 rồi tự phanh nhường chỗ cho bài nộp trực tiếp. Ở trạng thái đó `error_message` mang một
 **lời giải thích**, không phải một sự cố:
 
-> "Đã đủ 2 bài chấm lại đang chờ (trần 30% năng lực). Chạy tiếp khi máy chấm rút bớt —
-> đây là nhịp bình thường, không phải sự cố."
+> "Đã đủ 2 bài chấm lại đang chờ hoặc đang chấm (trần 30% năng lực). Chạy tiếp khi máy chấm
+> rút bớt — đây là nhịp bình thường, không phải sự cố."
 
 Tô đỏ nó là nói với người vận hành rằng có sự cố trong khi mọi thứ đang chạy đúng.
 `PAUSED` → màu chờ + văn bản; chỉ `FAILED` mới là đỏ.
 
 ### 3.4 · Đóng băng phải nhìn thấy được
 
-Trong thời gian freeze, `GET .../standings` trả `dongBang: true` và mỗi dòng có
+Trong thời gian freeze, `GET .../standings` trả `dongBang: true`, `dongBangLuc` và mỗi dòng có
 `soBaiChoSauFreeze`. Nếu trang không nói gì, người dùng thấy một bảng ngừng đổi và kết
 luận hệ thống hỏng — đúng vào lúc căng nhất.
 
 Hiện rõ: "Bảng đã đóng băng lúc HH:MM" + cột số bài đang chờ sau đóng băng. Đó cũng chính
 là nghi thức của một kỳ thi ICPC, không phải một thông báo kỹ thuật.
+
+ADMIN nhận bảng thật (`dongBang: false`) nhưng vẫn có `dongBangLuc`, và trang phải nói ra: "mọi người
+đang xem bảng đóng băng, riêng bạn thấy kết quả thật". Không nói thì ADMIN chiếu màn hình của mình lên
+là lộ kết quả trước lúc công bố.
 
 ### 3.5 · 429 phải là đếm ngược, không phải thông báo
 

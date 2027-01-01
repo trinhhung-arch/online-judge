@@ -58,7 +58,8 @@ export async function moTrang(tep, diaChi, traLoi) {
     globalThis.location = { pathname, search, href, origin };
     globalThis.confirm = () => true;
     globalThis.document = {
-        getElementById: id, createElement: phanTu, querySelectorAll: () => [], body: phanTu(), title: '',
+        getElementById: id, createElement: (the) => Object.assign(phanTu(), { tagName: the.toUpperCase() }),
+        querySelectorAll: () => [], body: phanTu(), title: '',
     };
     globalThis.window = { addEventListener: (ten, fn) => (cuaSo[ten] ??= []).push(fn) };
     globalThis.localStorage = kho;

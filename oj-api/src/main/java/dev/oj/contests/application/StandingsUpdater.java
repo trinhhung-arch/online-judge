@@ -3,6 +3,7 @@ package dev.oj.contests.application;
 import dev.oj.contests.application.port.ContestRepository;
 import dev.oj.contests.application.port.StandingsLock;
 import dev.oj.contests.application.port.StandingsRepository;
+import dev.oj.contests.application.port.StandingsRepository.DiemDaLuu;
 import dev.oj.contests.domain.Contest;
 import dev.oj.contests.domain.ContestFormat;
 import dev.oj.contests.domain.ContestFormat.KetQuaDe;
@@ -80,35 +81,88 @@ public class StandingsUpdater {
     private void capNhatRoiChotNeuXong(Contest contest, Instant bayGio) {
         boolean quaAnHan = !bayGio.isBefore(
                 contest.endsAt().plus(properties.contest().standingsGrace()));
-        boolean conBaiCho = quaAnHan && judging.conBaiChoChamTrongContest(contest.id());
+        boolean conBaiCho = quaAnHan && conBaiCho(contest);
         if (capNhat(contest) == 0 && quaAnHan && !conBaiCho) {
-            congBoNeuTuDong(contest, bayGio);
-            contests.chotBangXepHang(contest.id(), bayGio);
-            log.info("Đã chốt bảng xếp hạng contest {}: hết ân hạn, không còn bài chờ chấm",
-                    contest.id());
+            chot(contest);
         }
     }
 
-    private void congBoNeuTuDong(Contest contest, Instant bayGio) {
-        if (!contest.revealAfterEnd() || contest.freezeAt() == null || contest.daCongBo()) {
+    // Watermark không quay lại bài đã tính, nên chấm lại ra kết quả khác hay hiện lại một bài sát giờ
+    // chốt thì nhịp cập nhật không thấy. Vì vậy trước khi ghi dấu chốt phải đối chiếu lại cả bảng.
+    private void chot(Contest contest) {
+        KetQuaChot ketQua = tx.execute(status -> {
+            khoa.khoaKyThi(contest.id());
+            // Lấy giờ trước khi nhìn hàng đợi: đã trống thì mọi kết quả chấm trước giờ này đều ghi xong.
+            Instant luc = clock.instant();
+            if (contests.chotBangLuc(contest.id()).isPresent() || conBaiCho(contest)) {
+                return null;
+            }
+            Map<Long, DiemDaLuu> tinhLai = TinhLaiCaBang.tuDau(contests, judging, contest,
+                    properties.contest().standingsBatchSize(), Long.MAX_VALUE, daDoc -> { });
+            Set<Long> lech = TinhLaiCaBang.nguoiLech(tinhLai, standings.tongKetDaLuu(contest.id()));
+            if (!tinhLaiHetTrongMotNhip(contest, lech, luc)) {
+                return null;
+            }
+            standings.ghiDrift(contest.id(), tinhLai.size(), 0,
+                    Map.of("tinhLaiLucChot", lech.size()));
+            boolean vuaCongBo = congBoNeuTuDong(contest, luc);
+            contests.chotBangXepHang(contest.id(), luc);
+            return new KetQuaChot(lech.size(), vuaCongBo);
+        });
+        if (ketQua == null) {
             return;
         }
-        if (!contests.congBo(contest.id(), bayGio)) {
-            return;
+        if (ketQua.soNguoiTinhLai() > 0 || ketQua.vuaCongBo()) {
+            publisher.bangDaDoi(contest.id());
         }
-        publisher.bangDaDoi(contest.id());
-        auditLog.ghi("CONTEST_STANDINGS_REVEALED", "contest", contest.id(),
-                Map.of("slug", contest.slug(), "tuDong", true));
+        if (ketQua.vuaCongBo()) {
+            auditLog.ghi("CONTEST_STANDINGS_REVEALED", "contest", contest.id(),
+                    Map.of("slug", contest.slug(), "tuDong", true));
+        }
+        log.info("Đã chốt bảng xếp hạng contest {}: hết ân hạn, không còn bài chờ chấm, "
+                + "tính lại {} người", contest.id(), ketQua.soNguoiTinhLai());
+    }
+
+    // Chấm lại cả đề sau một kỳ thi đông thì hàng nghìn người cùng lệch, mà luồng nhịp dùng chung cho mọi
+    // kỳ thi. Hết một nhịp thì nhường; nhịp sau đối chiếu lại và làm tiếp, không còn ai lệch mới chốt.
+    private boolean tinhLaiHetTrongMotNhip(Contest contest, Set<Long> lech, Instant luc) {
+        Instant hetNhip = clock.instant().plus(properties.contest().standingsInterval());
+        int conLai = lech.size();
+        for (Long userId : lech) {
+            tinhLaiDuoiKhoa(contest, userId, luc);
+            if (--conLai > 0 && clock.instant().isAfter(hetNhip)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private record KetQuaChot(int soNguoiTinhLai, boolean vuaCongBo) {
+    }
+
+    private boolean conBaiCho(Contest contest) {
+        return judging.conBaiChoChamTrongContest(contest.id(),
+                BaiChamKyThi.diemCuaDe(contests, contest.id()).keySet());
+    }
+
+    private boolean congBoNeuTuDong(Contest contest, Instant luc) {
+        return contest.revealAfterEnd() && contest.freezeAt() != null && !contest.daCongBo()
+                && contests.congBo(contest.id(), luc);
     }
 
     public int capNhat(Contest contest) {
+        Instant bayGio = clock.instant();
+        // Hết ân hạn thì không còn lượt nộp nào đang ghi: chờ thêm chỉ khiến bảng chốt mà sót bài.
+        Instant anHan = bayGio.minus(properties.contest().standingsGrace());
+        Instant daGhiXongTruoc = anHan.isBefore(contest.endsAt()) ? anHan : bayGio;
         Integer soBai = tx.execute(status -> {
             khoa.khoaKyThi(contest.id());
             long watermark = standings.watermark(contest.id());
-            List<ScoredSubmission> lo = judging.baiDaChamLienMach(
-                    contest.id(), watermark, properties.contest().standingsBatchSize());
+            List<ScoredSubmission> lo = judging.baiDaChamLienMach(contest.id(), daGhiXongTruoc,
+                    watermark, properties.contest().standingsBatchSize());
             if (!lo.isEmpty()) {
                 ghiLo(contest, lo, nguoiBiCham(lo), 0);
+                chupBuBaiChamMuon(contest, lo);
             }
             return lo.size();
         });
@@ -127,54 +181,51 @@ public class StandingsUpdater {
         }
         tx.executeWithoutResult(status -> {
             khoa.khoaKyThi(contestId);
-            long watermark = standings.watermark(contestId);
-            long tran = contests.daChotBangXepHang(contestId) ? Long.MAX_VALUE : watermark;
-            List<ScoredSubmission> cacBai = moiBaiCuaNguoi(contestId, userId);
-            standings.xoaCuaNguoi(contestId, userId);
-            List<ScoredSubmission> daTinh = cacBai.stream()
-                    .filter(b -> b.submissionId() <= tran).toList();
-            if (!daTinh.isEmpty()) {
-                ghiLo(contest, daTinh, Set.of(userId), watermark);
-            }
-            if (contest.freezeAt() != null && standings.daChupDongBang(contestId)) {
-                chupLaiNguoi(contest, userId, cacBai);
-            }
+            tinhLaiDuoiKhoa(contest, userId, contests.chotBangLuc(contestId).orElse(null));
         });
         publisher.bangDaDoi(contestId);
     }
 
-    private List<ScoredSubmission> moiBaiCuaNguoi(long contestId, long userId) {
+    private void tinhLaiDuoiKhoa(Contest contest, long userId, Instant chotLuc) {
+        long watermark = standings.watermark(contest.id());
+        long tran = chotLuc != null ? Long.MAX_VALUE : watermark;
+        List<ScoredSubmission> cacBai = moiBaiCuaNguoi(contest.id(), userId, chotLuc);
+        standings.xoaCuaNguoi(contest.id(), userId);
+        List<ScoredSubmission> daTinh = cacBai.stream()
+                .filter(b -> b.submissionId() <= tran).toList();
+        if (!daTinh.isEmpty()) {
+            ghiLo(contest, daTinh, Set.of(userId), watermark);
+        }
+        if (contest.freezeAt() != null && standings.chupDongBangLuc(contest.id()).isPresent()) {
+            BanDongBang.chupLaiNguoi(contests, standings, contest, userId, cacBai);
+        }
+    }
+
+    private List<ScoredSubmission> moiBaiCuaNguoi(long contestId, long userId, Instant chotLuc) {
         List<ScoredSubmission> tatCa = new ArrayList<>();
         int coLo = properties.contest().standingsBatchSize();
         long sau = 0;
         List<ScoredSubmission> lo;
-        while (!(lo = judging.baiDaChamCuaNguoi(contestId, userId, sau, coLo)).isEmpty()) {
+        while (!(lo = judging.baiDaChamCuaNguoi(contestId, userId, chotLuc, sau, coLo)).isEmpty()) {
             tatCa.addAll(lo);
             sau = lo.get(lo.size() - 1).submissionId();
         }
         return tatCa;
     }
 
-    private void chupLaiNguoi(Contest contest, long userId, List<ScoredSubmission> cacBai) {
-        standings.xoaDongBangCuaNguoi(contest.id(), userId);
-        ContestFormat format = contest.format();
-        Map<Long, Integer> diemCuaDe = BaiChamKyThi.diemCuaDe(contests, contest.id());
-        Map<Long, KetQuaDe> theoDe = new LinkedHashMap<>();
-        for (ScoredSubmission bai : cacBai) {
-            if (bai.nopLuc().isBefore(contest.freezeAt())) {
-                KetQuaDe truoc = theoDe.getOrDefault(bai.problemId(),
-                        KetQuaDe.trong(bai.problemId()));
-                theoDe.put(bai.problemId(),
-                        format.apDung(truoc, BaiChamKyThi.tu(bai, diemCuaDe), contest));
-            }
-        }
-        if (theoDe.isEmpty()) {
+    // Nộp trước giờ đóng băng mà chấm xong sau lúc chụp thì vẫn thuộc bảng mọi người đang xem.
+    private void chupBuBaiChamMuon(Contest contest, List<ScoredSubmission> lo) {
+        if (contest.freezeAt() == null || contest.daCongBo()) {
             return;
         }
-        var cacDe = new ArrayList<>(theoDe.values());
-        standings.ghiTongKetDongBang(contest.id(), userId, format.tongHop(cacDe),
-                format.penaltyGiay(cacDe, contest));
-        cacDe.forEach(kq -> standings.ghiKetQuaDeDongBang(contest.id(), userId, kq));
+        standings.chupDongBangLuc(contest.id()).ifPresent(chupLuc -> {
+            // Giờ chấm đóng dấu trước khi ghi xong, nên lùi một ân hạn: chụp thừa chỉ ra lại đúng dòng cũ.
+            Instant moc = chupLuc.minus(properties.contest().standingsGrace());
+            nguoiBiCham(lo.stream().filter(bai -> bai.nopLuc().isBefore(contest.freezeAt())
+                    && bai.chamSau(moc)).toList())
+                    .forEach(userId -> BanDongBang.chupLaiNguoi(contests, standings, contest,
+                            userId, moiBaiCuaNguoi(contest.id(), userId, null)));
+        });
     }
 
     public void xoaTrang(long contestId) {

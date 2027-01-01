@@ -78,7 +78,7 @@ public class WatchSubmissionUseCase {
     public record Watch(SubmissionEvent current, AutoCloseable subscription)
             implements AutoCloseable {
 
-        public boolean alreadyFinished() {
+        public boolean nothingToWatch() {
             return subscription == null;
         }
 

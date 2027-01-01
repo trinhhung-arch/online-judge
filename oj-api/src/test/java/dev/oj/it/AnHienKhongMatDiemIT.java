@@ -1,8 +1,10 @@
 package dev.oj.it;
 
+import dev.oj.contests.application.RebuildStandingsJob;
 import dev.oj.contests.application.StandingsUpdater;
 import dev.oj.contests.application.port.StandingsReader.Dong;
 import dev.oj.contests.infrastructure.JdbcStandingsReader;
+import dev.oj.contract.Verdict;
 import dev.oj.judging.application.port.RejudgeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +26,7 @@ class AnHienKhongMatDiemIT extends PostgresIT {
     @Autowired JdbcStandingsReader bang;
     @Autowired StandingsUpdater updater;
     @Autowired RejudgeRepository rejudge;
+    @Autowired RebuildStandingsJob dungLai;
 
     private final Instant bayGio = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private DuLieuBang du;
@@ -95,5 +99,48 @@ class AnHienKhongMatDiemIT extends PostgresIT {
         updater.nhip();
 
         assertThat(bang.cuaNguoi(id, a, false)).map(Dong::soBaiDat).hasValue(1);
+    }
+
+    @Test
+    @DisplayName("★ BA-18 · bảng đã chốt rồi đề mới chấm lại ra kết quả khác: ẩn và hiện lại bài của một người → vẫn tính theo verdict lúc chốt như mọi người; dựng lại thì cả bảng theo verdict mới")
+    void ba18_an_hien_sau_khi_cham_lai() {
+        long id = vuaKetThuc();
+        List<Long> bai = du.nhieuNguoi(3).stream()
+                .map(u -> du.nopCho(id, u, PROBLEM_ID, truoc(60))).toList();
+        du.chamHet(Verdict.AC);
+        updater.nhip();
+        updater.nhip();
+
+        rejudge.dayVaoHangDoi(bai);
+        du.chamHet(Verdict.WA);
+        anRoiHien(bai.getFirst());
+        assertThat(bang.top(id, 50, false)).extracting(Dong::soBaiDat).containsExactly(1, 1, 1);
+
+        dungLai.chay(new JobContextGia(Map.of("contestId", id), ADMIN_ID));
+        updater.nhip();
+        anRoiHien(bai.getFirst());
+        assertThat(bang.top(id, 50, false)).extracting(Dong::soBaiDat).containsExactly(0, 0, 0);
+    }
+
+    @Test
+    @DisplayName("★ BA-19 · chấm lại ra kết quả khác khi bảng chưa chốt → chốt rồi thì mọi người cùng theo kết quả mới, ẩn và hiện lại bài của ai cũng vậy")
+    void ba19_cham_lai_truoc_luc_chot_roi_an_hien() {
+        long id = vuaKetThuc();
+        List<Long> bai = du.nhieuNguoi(3).stream()
+                .map(u -> du.nopCho(id, u, PROBLEM_ID, truoc(60))).toList();
+        du.chamHet(Verdict.AC);
+        updater.nhip();
+
+        rejudge.dayVaoHangDoi(bai);
+        du.chamHet(Verdict.WA);
+        updater.nhip();
+        anRoiHien(bai.getFirst());
+
+        assertThat(bang.top(id, 50, false)).extracting(Dong::soBaiDat).containsExactly(0, 0, 0);
+    }
+
+    private void anRoiHien(long bai) {
+        du.anHien(bai, true);
+        du.anHien(bai, false);
     }
 }

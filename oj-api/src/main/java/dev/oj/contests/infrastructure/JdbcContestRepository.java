@@ -101,9 +101,9 @@ public class JdbcContestRepository implements ContestRepository {
              WHERE id = :id AND standings_settled_at IS NULL
             """;
 
-    private static final String DA_CHOT_BANG = """
-            SELECT EXISTS (SELECT 1 FROM contests
-                            WHERE id = :id AND standings_settled_at IS NOT NULL)
+    private static final String CHOT_BANG_LUC = """
+            SELECT standings_settled_at FROM contests
+             WHERE id = :id AND standings_settled_at IS NOT NULL
             """;
 
     private final JdbcClient jdbc;
@@ -192,8 +192,9 @@ public class JdbcContestRepository implements ContestRepository {
     }
 
     @Override
-    public boolean daChotBangXepHang(long contestId) {
-        return jdbc.sql(DA_CHOT_BANG).param("id", contestId).query(Boolean.class).single();
+    public Optional<Instant> chotBangLuc(long contestId) {
+        return jdbc.sql(CHOT_BANG_LUC).param("id", contestId)
+                .query(OffsetDateTime.class).optional().map(OffsetDateTime::toInstant);
     }
 
     @Override

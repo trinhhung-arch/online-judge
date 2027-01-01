@@ -2,12 +2,21 @@ window.addEventListener('pageshow', (ev) => {
     if (ev.persisted) location.reload();
 });
 
+// Máy chủ gửi nhịp giữ kết nối mỗi 15 giây: im quá ba nhịp là luồng đã chết.
+const IM_LANG_MS = 45_000;
+
 export function moLuong(url, token, { onSuKien, onDut }) {
     const dieuKhien = new AbortController();
     let dungHan = false;
+    let canh;
+    const conSong = () => {
+        clearTimeout(canh);
+        canh = setTimeout(() => dieuKhien.abort(), IM_LANG_MS);
+    };
 
     (async () => {
         try {
+            conSong();
             const res = await fetch(url, {
                 headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
                 signal: dieuKhien.signal,
@@ -24,6 +33,7 @@ export function moLuong(url, token, { onSuKien, onDut }) {
             for (;;) {
                 const { value, done } = await doc.read();
                 if (done) break;
+                conSong();
                 dem += giaiMa.decode(value, { stream: true });
 
                 let cat;
@@ -34,8 +44,10 @@ export function moLuong(url, token, { onSuKien, onDut }) {
             }
         } catch (e) {
             if (dungHan) return;
-            onDut?.(String(e));
+            onDut?.(e);
             return;
+        } finally {
+            clearTimeout(canh);
         }
         onDut?.('luồng đã đóng');
     })();
