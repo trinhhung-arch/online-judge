@@ -1,7 +1,22 @@
 package dev.oj.worker;
 
+import dev.oj.contract.CheckerType;
+import dev.oj.contract.JudgeJobDto;
+import dev.oj.contract.ScoringMode;
+import dev.oj.contract.Sha256;
+import dev.oj.contract.TestcaseMetaDto;
+import dev.oj.worker.calibration.HostBenchmark;
+import dev.oj.worker.client.JudgeApiClient;
+import dev.oj.worker.compile.Compiler;
 import dev.oj.worker.config.WorkerProperties;
 import dev.oj.worker.config.WorkerProperties.Sandbox;
+import dev.oj.worker.pipeline.JobExecutor;
+import dev.oj.worker.pipeline.SlotPool;
+import dev.oj.worker.report.BatchReporter;
+import dev.oj.worker.run.IsolateJudgeRunner;
+import dev.oj.worker.run.TestRunner;
+import dev.oj.worker.testdata.ApiTestdataSource;
+import dev.oj.worker.testdata.TestdataFetcher;
 import org.springframework.util.unit.DataSize;
 
 import java.math.BigDecimal;
@@ -46,6 +61,47 @@ public final class WorkerFixtures {
                 Duration.ofSeconds(5), retryMin, retryMax,
                 "http://localhost:8080", "x".repeat(32), new BigDecimal("1.000"),
                 sandbox(cacheDir));
+    }
+
+    public static Sandbox sandbox(Path cacheDir, int firstBoxId, Path isolate, DataSize tranCache, int mocCpuMs) {
+        Sandbox g = sandbox(cacheDir, firstBoxId);
+        return new Sandbox(true, isolate, g.boxRoot(), firstBoxId, g.watchdogSlack(), g.programPath(), g.compile(),
+                g.run(), new Sandbox.Cache(cacheDir, tranCache),
+                new Sandbox.Benchmark(g.benchmark().interval(), g.benchmark().samples(), mocCpuMs, 8.0));
+    }
+
+    public static WorkerProperties properties(Sandbox sandbox, int slots, Duration anHan) {
+        WorkerProperties g = properties(sandbox.cache().dir());
+        return new WorkerProperties(g.hostName(), g.arch(), slots, g.lease(), g.progressInterval(), g.idlePoll(), anHan,
+                g.requestTimeout(), g.resultRetryMin(), g.resultRetryMax(), g.apiBaseUrl(), g.internalSecret(),
+                g.hostFactor(), sandbox);
+    }
+
+    /** Đường chấm thật, lắp như lúc chạy: tải bộ test qua {@code api}, biên dịch và chạy bằng isolate. */
+    public static IsolateJudgeRunner mayCham(WorkerProperties p, JudgeApiClient api) {
+        var doMay = new HostBenchmark(p, null);
+        return new IsolateJudgeRunner(new JobExecutor(p, new SlotPool(p), new Compiler(p),
+                new TestRunner(p, new TestdataFetcher(new ApiTestdataSource(api), p)), doMay, new BatchReporter(api, p)),
+                p, doMay);
+    }
+
+    /** Bài C++ hoặc Python (theo đuôi tệp) cho đề cộng hai số, hai test; {@link ApiGia} có sẵn bộ test ấy. */
+    public static JudgeJobDto bai(long id, String tep, String ma, int gioiHanMs) {
+        boolean cpp = tep.endsWith(".cpp");
+        return JudgeJobDto.builder()
+                .submission(id, 1)
+                .traceId("trace-" + id)
+                .language(cpp ? "cpp20" : "py311", cpp ? "g++ -std=gnu++20 -O2 -pipe -static -o {bin} {src}" : null,
+                        cpp ? "{bin}" : "python3 {src}")
+                .compileLimits(20_000, 524_288)
+                .runLimitsOnReferenceHost(gioiHanMs, 65_536, 65_536)
+                .source(tep, ma, Sha256.hexOf(ma))
+                .checker(CheckerType.TOKEN, null)
+                .scoring(ScoringMode.ALL_OR_NOTHING, 100)
+                .testdata(1, Sha256.hexOf("manifest"), List.of(
+                        new TestcaseMetaDto(1, true, Sha256.hexOf("3 4\n"), Sha256.hexOf("7\n"), null),
+                        new TestcaseMetaDto(2, false, Sha256.hexOf("20 22\n"), Sha256.hexOf("42\n"), null)))
+                .build();
     }
 
     public static void requireIsolate(java.nio.file.Path isolateBinary) {

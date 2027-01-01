@@ -5,6 +5,7 @@ import dev.oj.worker.WorkerFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.util.FileSystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -50,5 +52,34 @@ class TestdataFetcherTest {
         for (Future<?> slot : slots) {
             slot.get();
         }
+    }
+
+    @Test
+    @DisplayName("★ BN-09 · khởi động lại worker: tệp đã có trong cache thì không tải lại")
+    void khoi_dong_lai_khong_tai_lai() throws Exception {
+        byte[] noiDung = "3 4".getBytes();
+        var soLanTai = new AtomicInteger();
+        TestdataSource nguon = sha -> {
+            soLanTai.incrementAndGet();
+            return noiDung;
+        };
+
+        new TestdataFetcher(nguon, WorkerFixtures.properties(root)).fetch(Sha256.hexOf(noiDung));
+        Path tep = new TestdataFetcher(nguon, WorkerFixtures.properties(root)).fetch(Sha256.hexOf(noiDung));
+
+        assertThat(Files.readAllBytes(tep)).isEqualTo(noiDung);
+        assertThat(soLanTai).hasValue(1);
+    }
+
+    @Test
+    @DisplayName("★ BN-10 · ai đó xoá cả thư mục cache lúc worker đang chạy → tải lại, không hỏng bài nào")
+    void xoa_ca_thu_muc_cache() throws Exception {
+        byte[] noiDung = "3 4".getBytes();
+        var fetcher = new TestdataFetcher(sha -> noiDung, WorkerFixtures.properties(root));
+        fetcher.fetch(Sha256.hexOf(noiDung));
+
+        FileSystemUtils.deleteRecursively(root.resolve("testdata"));
+
+        assertThat(Files.readAllBytes(fetcher.fetch(Sha256.hexOf(noiDung)))).isEqualTo(noiDung);
     }
 }
