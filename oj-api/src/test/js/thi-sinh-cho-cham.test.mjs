@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { baiNop, lang, loi, luongGia, matMang, trinhDuyet, troi } from './trinh-duyet-gia.mjs';
+import { baiNop, json, lang, loi, luongGia, matMang, treo, trinhDuyet, troi } from './trinh-duyet-gia.mjs';
 
 const TRANG = '/submission.html?id=77';
 const CHI_TIET = 'GET /api/v1/submissions/77';
@@ -174,6 +174,19 @@ test('CD-22 · hỏi lại giữa lúc đang chấm: không xoá số test đã 
     await troi(30_000);
     assert.equal(trang.chu('trang-thai'), 'Đang chờ chấm');
     assert.equal(trang.chu('tien-do'), 'Chưa có kết quả. Trang tự cập nhật khi chấm xong.');
+});
+
+test('CD-22 · câu trả lời hỏi từ trước về sau tin "chấm xong": kết quả vẫn còn trên màn hình', async () => {
+    const cu = treo();
+    const { l, trang } = await dangCho({ sauDo: [cu.traLoi, SAI] });
+    await troi(30_000);
+    l.gui(suKien('DONE', { verdict: 'WA' }));
+    await lang();
+    cu.xong(json(baiNop({ status: 'JUDGING' })));
+    await lang();
+    assert.equal(trang.chu('trang-thai'), 'Đã chấm xong');
+    assert.equal(trang.chu('verdict'), 'WA');
+    assert.deepEqual(trang.dong('chi-tiet')[1], ['Kết quả', 'WA']);
 });
 
 test('CD-23 · đang chờ mà bài bị ban tổ chức ẩn, hoặc hết phiên: nói ra, bỏ câu "tự cập nhật", đóng luồng và thôi hỏi', async () => {

@@ -90,8 +90,10 @@ function noiDongLoi(log) {
 
 async function taiChiTiet() {
     const ct = await goi(DUONG.baiNop.theoId(id));
-    // Luồng còn mở mà trạng thái vẫn thế thì để yên, kẻo mất dòng "Đã chạy 20/50 test." luồng vừa viết.
-    if (dongLuong && !xong(ct.status) && oTrangThai.textContent === NHAN_TRANG_THAI[ct.status]) return ct;
+    const dangHien = oTrangThai.textContent;
+    // Để yên khi luồng vừa viết "Đã chạy 20/50 test.", hoặc khi câu trả lời cũ về sau tin "chấm xong".
+    if (!xong(ct.status) && (dangHien === NHAN_TRANG_THAI.DONE
+        || (dongLuong && dangHien === NHAN_TRANG_THAI[ct.status]))) return ct;
     veChiTiet(ct);
     veTrangThai(ct);
     return ct;
