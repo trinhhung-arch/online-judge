@@ -36,7 +36,7 @@ let nghe = {};
 let nhip = [];
 let luong;
 globalThis.document = {
-    body: new PhanTu('body'),
+    body: Object.assign(new PhanTu('body'), { querySelector: () => ({ after() {} }) }),
     createElement: (t) => new PhanTu(t),
     getElementById: (id) => theoId[id] ??= new PhanTu(id),
     addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
