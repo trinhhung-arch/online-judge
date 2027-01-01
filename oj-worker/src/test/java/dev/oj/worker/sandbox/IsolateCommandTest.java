@@ -63,10 +63,10 @@ class IsolateCommandTest {
     }
 
     @Test
-    @DisplayName("★ BM-82 · luật --dir chỉ gỡ /proc và /tmp (và gắn PCH chỉ đọc lúc biên dịch); không luật nào mở quyền ghi, chạy hay thiết bị")
+    @DisplayName("★ BM-82 · luật --dir chỉ gỡ /proc và /tmp, đổi /box thành chỉ đọc lúc chạy (và gắn PCH chỉ đọc lúc biên dịch); không luật nào mở quyền ghi, chạy hay thiết bị")
     void luat_dir_khong_mo_them_gi() {
         assertThat(IsolateCommand.run(CFG, 0, META, 1000, 2000, 65536, List.of("/box/p")))
-                .filteredOn(c -> c.startsWith("--dir")).containsExactly("--dir=/proc=", "--dir=/tmp=");
+                .filteredOn(c -> c.startsWith("--dir")).containsExactly("--dir=/box=./box", "--dir=/proc=", "--dir=/tmp=");
         assertThat(IsolateCommand.compile(CFG, 0, META, 10000, 524288, List.of("/usr/bin/g++")))
                 .filteredOn(c -> c.startsWith("--dir")).hasSize(3)
                 .allMatch(c -> c.endsWith("=") || c.endsWith(":maybe"))

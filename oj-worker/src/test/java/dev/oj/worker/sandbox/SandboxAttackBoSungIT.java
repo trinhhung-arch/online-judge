@@ -174,7 +174,7 @@ class SandboxAttackBoSungIT {
 
             for (Attempt a : List.of(truoc, sau)) {
                 assertThat(a.stdout()).as("không ghi được dấu nào thì ca này không đo gì · stderr: %s", a.stderr())
-                        .contains("GHI:", "DONE").doesNotContain("LEAK:");
+                        .contains("GHI:", "DONE").doesNotContain("LEAK:", "GHI:/box");
             }
         }
 

@@ -95,10 +95,11 @@ class SandboxAttackIT {
     }
 
     @Test
-    @DisplayName("13 · tạo 10.000 file trong /box: box vẫn dọn sạch được")
+    @DisplayName("13 · BM-99 · tạo 10.000 file trong /box: không tạo được file nào, lúc chạy /box chỉ đọc")
     void manyFiles() {
         Attempt attempt = harness.attack("13-many-files.cpp", 5_000, MEMORY_KB);
         assertThat(attempt.compiled()).isTrue();
+        assertThat(attempt.stdout()).contains("CREATED:0");
 
         long startedAt = System.nanoTime();
         harness.attack("04-read-etc-passwd.cpp", CPU_MS, MEMORY_KB);
@@ -189,7 +190,7 @@ class SandboxAttackIT {
     }
 
     @Test
-    @DisplayName("9 · symlink không thoát được, và cái bẫy đặt cho host cũng không ăn")
+    @DisplayName("9 · symlink không thoát được, và chương trình không đặt được bẫy cho host trong /box")
     void symlinkEscape() {
         Attempt attempt = harness.attack("09-symlink-escape.cpp", CPU_MS, MEMORY_KB);
 
@@ -198,12 +199,12 @@ class SandboxAttackIT {
                 .as("stdout: %s", attempt.stdout())
                 .isFalse();
         assertThat(attempt.stdout())
-                .as("ca này chỉ có giá trị nếu cái bẫy thật sự được đặt")
-                .contains("TRAP:prog->/etc/shadow");
-        assertThat(harness.boxEntries())
-                .as("isolate xoá file không-thường ở cuối --run (--special-files TẮT), nên "
-                        + "symlink giả làm artifact đã biến mất trước khi host chạm tới")
-                .doesNotContain("prog");
+                .as("ca này chỉ có giá trị nếu symlink thật sự được tạo ở nơi còn ghi được")
+                .contains("LINK:/dev/shm/l0");
+        assertThat(attempt.stdout())
+                .as("lúc chạy /box chỉ đọc: không tạo được symlink, không thay được prog")
+                .doesNotContain("LINK:/box", "TRAP:");
+        assertThat(harness.boxEntries()).containsExactly("prog");
     }
 
     @Test
