@@ -25,14 +25,24 @@ public class JdbcContestAuthoringRepository implements ContestAuthoringRepositor
     private static final String THEM_DE = """
             INSERT INTO contest_problems (contest_id, problem_id, label, points,
                                           created_for_contest)
-            SELECT CAST(:contestId AS bigint), CAST(:problemId AS bigint), CAST(:label AS text),
-                   CAST(:points AS integer), CAST(:soanRieng AS boolean)
-             WHERE EXISTS (SELECT 1 FROM contests c
+            SELECT CAST(:contestId AS bigint), p.id, CAST(:label AS text),
+                   CAST(:points AS integer),
+                   -- Riêng là CHƯA TỪNG ra kho chung, soạn ở trang nào cũng vậy. Gỡ đề dựa vào
+                   -- cột này để biết đề phải về bản nháp hay được trả lại kho.
+                   CAST(:soanRieng AS boolean)
+                   OR p.status = 'DRAFT'
+                   OR EXISTS (SELECT 1
+                                FROM contest_problems k
+                                JOIN contests khac ON khac.id = k.contest_id
+                               WHERE k.problem_id = p.id
+                                 AND k.created_for_contest
+                                 AND khac.ends_at > now())
+              FROM problems p
+             WHERE p.id = :problemId
+               AND (p.owner_id = :nguoiGoi OR :laAdmin)
+               AND EXISTS (SELECT 1 FROM contests c
                             WHERE c.id = :contestId
                               AND (c.created_by = :nguoiGoi OR :laAdmin))
-               AND EXISTS (SELECT 1 FROM problems p
-                            WHERE p.id = :problemId
-                              AND (p.owner_id = :nguoiGoi OR :laAdmin))
             ON CONFLICT (contest_id, problem_id) DO UPDATE
                SET label = EXCLUDED.label,
                    points = EXCLUDED.points,

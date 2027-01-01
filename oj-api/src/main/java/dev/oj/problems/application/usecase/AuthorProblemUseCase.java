@@ -86,6 +86,14 @@ public class AuthorProblemUseCase {
         doiTrangThai(problemId, ProblemStatus.RETIRED);
     }
 
+    // Đề riêng rời kỳ thi cuối cùng của nó thì không còn gì giấu nó nữa, nên phải về bản nháp.
+    // Không lọc theo chủ đề: quyền đã kiểm ở kỳ thi, và ADMIN có thể gắn đề của mình vào đó.
+    public void veBanNhap(long problemId) {
+        if (!lichThi.deNamTrongKyThiNaoDo(problemId)) {
+            doiTrangThai(problemId, ProblemStatus.DRAFT, true);
+        }
+    }
+
     public void xoa(long problemId) {
         Problem de = doc(problemId);
         if (problems.coBaiNop(problemId)) {
@@ -115,8 +123,11 @@ public class AuthorProblemUseCase {
     }
 
     private void doiTrangThai(long problemId, ProblemStatus moi) {
-        var nguoiGoi = currentUser.current();
-        if (!problems.doiTrangThai(problemId, moi, nguoiGoi.id(), nguoiGoi.isAdmin(),
+        doiTrangThai(problemId, moi, currentUser.current().isAdmin());
+    }
+
+    private void doiTrangThai(long problemId, ProblemStatus moi, boolean laAdmin) {
+        if (!problems.doiTrangThai(problemId, moi, currentUser.current().id(), laAdmin,
                 clock.instant())) {
             throw ProblemNotFoundException.byId(problemId);
         }
