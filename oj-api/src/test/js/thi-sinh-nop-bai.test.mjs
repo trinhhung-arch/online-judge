@@ -86,21 +86,26 @@ test('NT-06 · 429 không nói phải chờ bao lâu: đếm 10 giây', async ()
     assert.equal(trang.o('nop').disabled, false);
 });
 
-test('NT-07 · bị từ chối (bảo trì, mã quá dài, ngôn ngữ vừa tắt): hiện câu của máy chủ, mã còn nguyên', async () => {
+test('NT-07 · bị từ chối (bảo trì, mã quá dài, ngôn ngữ vừa tắt, quá nhiều bài chờ): hiện câu của máy chủ, cả ở cạnh nút, mã còn nguyên; nộp lại thì câu cũ biến mất', async () => {
     const cac = [
         [503, 'submission.maintenance', 'Hệ thống đang bảo trì.'],
         [400, 'submission.source_too_large', 'Mã nguồn dài 65537 byte, tối đa 65536 byte.'],
         [400, 'submission.language_not_available', 'Ngôn ngữ này hiện không chấm.'],
         [404, 'problem.not_found', 'Không tìm thấy đề bài này.'],
+        [429, 'submission.qua_nhieu_bai_cho', 'Bài này chưa được nhận.'],
     ];
     for (const [ma, code, cau] of cac) {
-        const may = mayCoDe().tra(NOP, loi(ma, code, cau));
+        const may = mayCoDe().tra(NOP, loi(ma, code, cau), json({ submissionId: 82, status: 'QUEUED' }, 202));
         const trang = await daGoMa(may);
         await trang.bam('nop');
         assert.equal(trang.chu('thong-bao'), cau);
+        assert.equal(trang.chu('dem-nguoc'), cau);
         assert.equal(trang.o('nop').disabled, false);
         assert.equal(trang.o('ma-nguon').value, CPP);
         assert.equal(trang.den, null);
+        await trang.bam('nop');
+        assert.equal(trang.chu('dem-nguoc'), '');
+        assert.equal(trang.den, '/submission.html?id=82');
     }
 });
 

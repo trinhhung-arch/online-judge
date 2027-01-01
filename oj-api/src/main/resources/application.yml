@@ -111,6 +111,8 @@ oj:
   submission:
     max-source-bytes: 65536
     rate-limit: 10s
+    max-pending: 5
+    max-pending-contest: 10
 
   judge:
     lease: 120s

@@ -221,7 +221,7 @@ Tuần 12: chạy worker đồng thời trên **Mac host + WSL của người A 
 | Xác thực | BCrypt cost 12 · JWT ngắn hạn (15ph) + refresh token · không bao giờ lưu mật khẩu thô | 7 |
 | Phân quyền | Chặn ở **tầng use-case**, không chỉ controller. ArchUnit LUẬT 8 ép **mọi** `*UseCase` — kể cả use-case chỉ ĐỌC — phải mang một trong ba tuyên bố `@RequiresRole` · `@PublicAccess` · `@InternalAccess` | 7 |
 | **IDOR** | User chỉ xem được submission của mình. Kiểm ở tầng repository, không phải tầng controller | 7 |
-| Rate limit | Submit: 1 bài/10s/user · Login: 5 lần/phút/IP (chống brute force) · API chung: 100 req/phút/user | 7 |
+| Rate limit | Submit: 1 bài/10s/user, tối đa 5 bài chưa chấm xong/user (trong kỳ thi 10, ADR 035) · Login: 5 lần/phút/IP (chống brute force) · API chung: 100 req/phút/user | 7 |
 | **Upload ZIP đề bài** | Zip bomb (giới hạn tỉ lệ nén + kích thước giải nén) · path traversal (`../../etc`) · symlink trong archive · đường dẫn tuyệt đối | 8 |
 | XSS | Source code người dùng và output AI review render ra HTML → escape hoặc chỉ cho Markdown, kèm CSP header | 8 |
 | SQL injection | JdbcClient với named parameter. **ArchUnit rule cấm nối chuỗi trong SQL** | 1 |
@@ -281,7 +281,7 @@ Tuần 12: chạy worker đồng thời trên **Mac host + WSL của người A 
 | Kill API giữa lúc submit | Đã commit thì còn; chưa commit thì user thấy lỗi rõ ràng và nộp lại được **sau tối đa 10 giây** — lượt rate limit được tính trước khi ghi, và đó là cái giá đã chấp nhận (chốt 2026-11-11) | M1 | ✅ `KillApiDuringSubmitIT` |
 | Kill worker giữa lúc chấm | Sau 120s bài về `QUEUED` và được chấm lại | M1 | ✅ `KillWorkerMidJudgeIT` |
 | Chạy 2 worker, nộp 20 bài | Không bài nào bị chấm 2 lần | M1 | ✅ `TwoWorkersNoDoubleJudgeIT` |
-| **Kill RabbitMQ** | API vẫn nhận bài (ghi DB thành công), reaper nhặt lại khi queue sống lại | M6 | ✅ `PublishFailsButReaperRecoversIT` |
+| **Kill RabbitMQ** | API vẫn nhận bài (ghi DB thành công) tới trần bài chưa chấm xong của mỗi người, reaper nhặt lại khi queue sống lại | M6 | ✅ `PublishFailsButReaperRecoversIT` |
 | **Kill Redis** | Leaderboard sai tạm thời → rebuild từ Postgres. Không mất bài, không sai verdict | M5 | ✅ `SuyGiamIT` · `RedisTreoHttpIT` |
 | Kill Postgres | Toàn hệ thống dừng. **Chấp nhận** — SPOF duy nhất, đã ghi vào ADR | M6 | ❌ diễn tập tay |
 | Đầy disk trên Mac | Alert ở 80%, hệ thống từ chối nộp bài mới ở 95% thay vì hỏng dữ liệu | M6 | ❌ **chưa làm** |

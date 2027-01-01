@@ -128,6 +128,7 @@ Trước khi viết bất kỳ endpoint đọc dữ liệu nào, xác định ô
 | Giới hạn | Giá trị | Hành vi khi chạm |
 |---|---|---|
 | Nộp bài | 1 bài / 10s / user | UI hiện đếm ngược, trả 429 kèm `Retry-After` |
+| Bài chưa chấm xong | 5 bài / user; nộp vào kỳ thi đang chạy thì 10 | 429 mã `submission.qua_nhieu_bai_cho`, không có `Retry-After`; UI hiện lý do, không đếm ngược. Đếm mọi bài chưa có verdict của người đó, bài đang chấm lại không tính. Chạm trần không mất lượt 10s. Đếm lại trong transaction sau khoá theo người, nên hai lượt nộp cùng lúc không cùng lọt (ADR 035) |
 | Đăng nhập sai | 5 lần / phút / IP — IPv6 đếm theo **dải /64** | Khoá tạm 15 phút. Đếm theo dải vì một kết nối IPv6 tự đổi địa chỉ trong /64 của nó (`ClientIp.khoaGioiHan`) |
 | Mã hai lớp sai | 10 lần **liên tiếp** / **tài khoản** | Khoá bước 2FA 15 phút, 429 kèm `Retry-After`; đang khoá thì mã đúng cũng bị từ chối. Theo tài khoản mà không trao ai nút khoá người khác: tới bước này là đã có mật khẩu (V15) |
 | Thử mật khẩu trong phiên | 10 lần / 15 phút / **tài khoản** | 429 kèm `Retry-After`. Đổi mật khẩu, bật và tắt 2FA dùng **chung** một bộ đếm (`PasswordChecker`); đếm mọi lượt, quá trần thì mật khẩu đúng cũng bị từ chối. Không đếm thì cầm một token là dò được mật khẩu |

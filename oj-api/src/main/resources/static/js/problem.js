@@ -112,6 +112,7 @@ async function nop() {
         return;
     }
     nutNop.disabled = true;
+    demNguoc.textContent = '';
     bao(o, 'Đang gửi…');
     try {
         const kq = await goi(DUONG.baiNop.nop, {
@@ -124,10 +125,12 @@ async function nop() {
             nutNop.disabled = false;
         }, { once: true });
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.', 'loi');
-        if (e instanceof LoiApi && e.status === 429) {
+        const lyDo = e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.';
+        bao(o, lyDo, 'loi');
+        if (e instanceof LoiApi && e.status === 429 && e.code !== 'submission.qua_nhieu_bai_cho') {
             demNguocLai(Number(e.retryAfter) || 10);
         } else {
+            demNguoc.textContent = lyDo;
             nutNop.disabled = false;
         }
     }

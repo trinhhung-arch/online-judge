@@ -177,7 +177,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-SUB-05 | Theo dõi tiến độ realtime qua SSE, **có fallback REST polling khi mất kết nối**. Tối đa 10 luồng trực tiếp / người, tính chung với bảng xếp hạng; quá thì trang tự hỏi lại định kỳ (2026-12-22). Sự kiện của một lượt chấm cũ đến trễ thì luồng bỏ qua, không hiện đè lên lượt mới hơn (2026-12-22). Hết phiên trong lúc chờ thì trang nói rõ và mời đăng nhập lại; tải kết quả hỏng thì trang tự tải lại (2026-12-24) | U, A (tunnel ngắt) | Must |
 | FR-SUB-06 | Trang chi tiết bài nộp hiển thị **đủ lý do cho cả 7 verdict** (bảng 6.2 nfrplan), và luôn ghi rõ bài có tính vào kỳ thi hay chỉ là bài luyện tập: nộp sau giờ kết thúc là bài luyện tập (2026-12-24) | U3 | Must |
 | FR-SUB-07 | Lịch sử bài nộp của mình: **cursor-based, ≤50/trang**, lọc theo đề/verdict/ngôn ngữ | P1, S3 | Must |
-| FR-SUB-08 | **Rate limit 1 bài/10s/user** — là quy tắc nghiệp vụ, hiển thị đếm ngược trên UI | SEC2, P4 | Must |
+| FR-SUB-08 | **Rate limit 1 bài/10s/user** — là quy tắc nghiệp vụ, hiển thị đếm ngược trên UI. Thêm: mỗi người có tối đa **5 bài chưa chấm xong** cùng lúc, nộp vào kỳ thi đang chạy thì **10**. Chạm trần thì bài mới không được nhận, trang nói rõ lý do, và có một bài chấm xong là nộp lại được ngay. Bài đang chấm lại không tính (2026-12-27, ADR 035). Máy chủ không nhận lượt nộp thì trang nói lý do ngay cạnh nút nộp (2026-12-27) | SEC2, P4 | Must |
 | FR-SUB-09 | **Không ai được xoá bài nộp.** ADMIN chỉ ẩn được, có ghi `audit_log`. Bài bị ẩn **không được tính điểm** trên bảng xếp hạng; ẩn hay hiện lại một bài trong kỳ thi thì dòng của người đó (bảng thật và bản chụp đóng băng) được tính lại ngay, kể cả khi bảng đã chốt; ẩn rồi hiện lại không làm mất điểm (ADR 027) | R1, audit | Must |
 | FR-SUB-10 | Giữ nháp code trong trình duyệt, khôi phục khi mở lại. Mở lại đề thì chọn sẵn ngôn ngữ dùng gần nhất; ngôn ngữ ấy chưa có nháp thì mở nháp đang có. Trình duyệt không lưu được nháp thì trang nói rõ (2026-12-24) | U | Should |
 | FR-SUB-11 | Hiển thị thời gian chạy **làm tròn 10ms**, kèm chú thích máy chấm chuẩn. Bộ nhớ **làm tròn lên tới MB** (không bao giờ thấp hơn số đo); số đo thô giữ trong DB (2026-11-15, BM-2) | P7, C (ARM/x86) | Must |
@@ -368,7 +368,7 @@ Bổ sung một mâu thuẫn chưa nhắc: **FR-AI-05 — AI không được đ�
 
 **NFR bị phá:** P4 — một người viết script nộp 1000 lần/phút là chiếm trọn năng lực chấm của cả hệ thống.
 
-**Cách viết lại — FR-SUB-08:** rate limit **là quy tắc nghiệp vụ được công bố**, không phải cơ chế kỹ thuật ẩn: 1 bài/10s/user, UI hiển thị đếm ngược. Người dùng hiểu và chấp nhận; một giới hạn ẩn thì bị coi là lỗi.
+**Cách viết lại — FR-SUB-08:** rate limit **là quy tắc nghiệp vụ được công bố**, không phải cơ chế kỹ thuật ẩn: 1 bài/10s/user, UI hiển thị đếm ngược. Người dùng hiểu và chấp nhận; một giới hạn ẩn thì bị coi là lỗi. Nộp đúng nhịp vẫn dồn được hàng dài khi bài nào cũng chấm lâu, nên có thêm trần bài chưa chấm xong: 5 mỗi người, trong kỳ thi 10 (2026-12-27, ADR 035).
 
 ### 3.12 — Sửa đề sau khi đã có bài nộp ↔ tính toàn vẹn dữ liệu
 
