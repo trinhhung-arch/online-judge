@@ -20,8 +20,10 @@ public class LogoutUseCase {
         if (tokenTho == null || tokenTho.isBlank()) {
             return;
         }
+        // Token đã đổi mà còn được gửi tới đây: token mới chưa về tới trang, nên chính nó mới là thứ phải chết.
         refreshTokens.timTheoBam(RefreshTokenSecret.bam(tokenTho))
-                .filter(token -> !token.daThuHoi())
-                .ifPresent(token -> refreshTokens.thuHoi(token.id(), "người dùng đăng xuất", null));
+                .ifPresent(token -> refreshTokens.thuHoi(
+                        token.daXoayVong() ? token.replacedById() : token.id(),
+                        "người dùng đăng xuất", null));
     }
 }

@@ -89,7 +89,7 @@ public class LoginUseCase {
         Optional<SessionIssuer.Session> phien = tx.execute(status -> khoaVaKiemLai(c, coHaiLop)
                 .map(moi -> {
                     attempts.ghiNhan(handleHoacEmail, clientIp, true);
-                    return sessions.phat(moi.userId(), moi.handle(), moi.role(), userAgent, clientIp, null);
+                    return sessions.phat(moi.userId(), moi.handle(), moi.role(), userAgent, clientIp);
                 }));
         return phien.orElseThrow(() -> tuChoi(handleHoacEmail, clientIp));
     }

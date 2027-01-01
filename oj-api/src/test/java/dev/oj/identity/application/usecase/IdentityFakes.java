@@ -207,6 +207,19 @@ final class IdentityFakes {
             return Optional.ofNullable(theoBam.get(tokenSha256));
         }
 
+        /** Đồng hồ của CSDL: {@code revoked_at} được ghi và so theo nó. */
+        Instant bayGio = Instant.EPOCH;
+
+        @Override
+        public Optional<Long> thuHoiTokenThayThe(long tokenId, Duration anHan, String lyDo) {
+            return theoBam.values().stream()
+                    .filter(t -> t.id() == tokenId && t.daXoayVong()
+                            && t.revokedAt().isAfter(bayGio.minus(anHan)))
+                    .findFirst()
+                    .map(RefreshToken::replacedById)
+                    .filter(moi -> doiTrangThai(t -> t.id() == moi, lyDo) == 1);
+        }
+
         /** Request khác chen vào giữa lúc đọc và lúc thu hồi token. */
         Runnable chenGiua = () -> { };
 
@@ -227,13 +240,19 @@ final class IdentityFakes {
             return doiTrangThai(t -> t.userId() == userId, lyDo);
         }
 
+        /** Băm của các token chưa bị thu hồi. */
+        List<String> conSong() {
+            return theoBam.entrySet().stream().filter(muc -> !muc.getValue().daThuHoi())
+                    .map(Map.Entry::getKey).toList();
+        }
+
         private int doiTrangThai(java.util.function.Predicate<RefreshToken> loc, String lyDo) {
             int n = 0;
             for (var muc : new ArrayList<>(theoBam.entrySet())) {
                 RefreshToken t = muc.getValue();
                 if (loc.test(t) && !t.daThuHoi()) {
                     theoBam.put(muc.getKey(), new RefreshToken(t.id(), t.userId(), t.issuedAt(),
-                            t.expiresAt(), Instant.EPOCH, t.replacedById()));
+                            t.expiresAt(), bayGio, t.replacedById()));
                     lyDoThuHoi.put(t.id(), lyDo);
                     n++;
                 }

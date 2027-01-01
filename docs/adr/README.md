@@ -40,3 +40,4 @@ Quy tắc: ADR **không sửa, chỉ thay thế**. Đổi ý thì viết file m�
 | [030](030-api-chay-java-25.md) | API chạy trên Java 25, mã vẫn biên dịch ở mức 21 | vận hành |
 | [031](031-slot-trong-ve-nguoi-dang-giu-it-slot-hon.md) | Slot trống về người đang giữ ít slot hơn, rồi mới tới giờ nộp | v1.1 |
 | [032](032-cham-lai-toi-khi-het-bai-lech.md) | Chấm lại chạy tới khi không còn bài lệch bộ test; dựng lại bảng chờ chấm lại xong | v1.1 |
+| [034](034-token-phien-vua-doi-con-doi-lai-duoc-30-giay.md) | Token phiên vừa đổi còn đổi lại được trong 30 giây, khi token mới chưa ai dùng | v1.1 |

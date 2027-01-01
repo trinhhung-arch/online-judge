@@ -95,7 +95,7 @@ Ngưỡng: **bất cứ thao tác nào có thể vượt 5 giây**. Ba cái tron
 - Upload và validate ZIP đề bài (có thể 200MB)
 - Rebuild leaderboard từ Postgres
 
-Cả ba đều phải: trả về `jobId` ngay · có endpoint xem tiến độ · **chạy được tiếp sau khi restart** · và với rejudge thì **ưu tiên thấp hơn bài nộp trực tiếp** (xem mâu thuẫn #2).
+Cả ba đều phải: trả về `jobId` ngay · có endpoint xem tiến độ · **chạy được tiếp sau khi restart** · và với rejudge thì **ưu tiên thấp hơn bài nộp trực tiếp** (xem mâu thuẫn #2). Trang đang theo dõi một job mà mất mạng, gặp 429 hay máy chủ lỗi thì báo rồi tự hỏi lại, tới khi job xong (2026-12-26).
 
 ---
 
@@ -108,8 +108,8 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
 | FR-AUTH-01 | Đăng ký bằng email + mật khẩu. Mật khẩu ≥ 8 ký tự, băm BCrypt cost 12. **Giới hạn 10 tài khoản/giờ/IP** (đếm cả lượt hỏng) + **Cloudflare Turnstile** — token phải được giải trên chính tên miền của ta (`hostname` của siteverify ∈ `OJ_TURNSTILE_HOSTNAMES`, từ 2026-09-24) | SEC2, A (chống tạo hàng loạt) | Must |
-| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory**. Trang chỉ xoá phiên khi máy chủ từ chối refresh token (401); quá tải, máy chủ lỗi hay mất mạng thì giữ phiên và báo đúng lý do (2026-12-23). Chỉ refresh token đã đổi lấy token mới mà còn được gửi lại mới bị coi là lộ và làm chết mọi phiên; token chết vì đổi mật khẩu, đăng xuất hay đổi vai trò thì chỉ báo hết phiên (2026-12-24) | S2, S1 | Must |
-| FR-AUTH-03 | Đăng xuất — thu hồi refresh token | — | Must |
+| FR-AUTH-02 | Đăng nhập trả JWT (15 phút) + refresh token (7 ngày). **Không dùng session in-memory**. Trang chỉ xoá phiên khi máy chủ từ chối refresh token (401); quá tải, máy chủ lỗi hay mất mạng thì giữ phiên và báo đúng lý do (2026-12-23). Chỉ refresh token đã đổi lấy token mới mà còn được gửi lại mới bị coi là lộ và làm chết mọi phiên; token chết vì đổi mật khẩu, đăng xuất hay đổi vai trò thì chỉ báo hết phiên (2026-12-24). Token **vừa đổi chưa quá 30 giây** mà token mới chưa ai dùng thì được cặp khác, vì câu trả lời trước có thể chưa về tới trang; trang mở sau đó đổi tiếp ngay khi mở (2026-12-26, ADR 034) | S2, S1 | Must |
+| FR-AUTH-03 | Đăng xuất — thu hồi refresh token; lệnh mang token đã đổi thì thu hồi token thay thế nó (2026-12-26) | — | Must |
 | FR-AUTH-04 | Đổi mật khẩu (yêu cầu mật khẩu cũ), thu hồi mọi refresh token. **10 lần thử mật khẩu / 15 phút / tài khoản**, chung bộ đếm với bật và tắt 2FA (2026-12-22). Phiên phát đúng lúc đang đổi cũng bị thu hồi, và lượt đăng nhập bằng mật khẩu cũ còn dở thì bị từ chối (2026-12-24) | SEC2 | Must |
 | FR-AUTH-05 | Xem và sửa hồ sơ: tên hiển thị, ngôn ngữ ưa dùng | — | Must |
 | FR-AUTH-06 | Ba vai trò USER / SETTER / ADMIN. **Kiểm quyền ở tầng use-case** | SEC2, M-ArchUnit | Must |

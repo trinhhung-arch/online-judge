@@ -59,6 +59,7 @@ async function lamMoiMotLan(accessTokenBiTuChoi) {
     const p = phien();
     if (!p?.refreshToken) return false;
     if (p.accessToken && p.accessToken !== accessTokenBiTuChoi) return true;
+    luuPhien({ ...p, expiresIn: 0 });
     const res = await fetch(DUONG.auth.lamMoi, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -107,3 +108,7 @@ export function damBaoPhienConHan() {
 export function accessToken() {
     return phien()?.accessToken || null;
 }
+
+// Trang trước bị rời giữa lúc đổi phiên: đổi tiếp ngay, vì token cũ chỉ còn đổi lại được trong 30 giây.
+const dangDo = phien();
+if (dangDo?.expiresIn === 0) lamMoi(dangDo.accessToken).catch(() => {});

@@ -37,14 +37,14 @@ public class SessionIssuer {
     }
 
     public Session phat(long userId, String handle, Role role,
-                        String userAgent, String clientIp, Long thayThe) {
+                        String userAgent, String clientIp, long... thayThe) {
         Instant bayGio = clock.instant();
         RefreshTokenSecret secret = RefreshTokenSecret.sinh();
         long tokenId = refreshTokens.luu(userId, secret.sha256Hex(), bayGio,
                 bayGio.plus(properties.auth().refreshTtl()), userAgent, clientIp);
 
-        if (thayThe != null) {
-            refreshTokens.ganThayThe(thayThe, tokenId);
+        for (long cu : thayThe) {
+            refreshTokens.ganThayThe(cu, tokenId);
         }
 
         String accessToken = jwt.phat(new CurrentUser(userId, handle, role));
