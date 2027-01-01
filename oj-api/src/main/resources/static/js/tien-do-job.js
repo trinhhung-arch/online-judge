@@ -67,11 +67,13 @@ export function theoDoi(jobId, { vao, khiXong }) {
                 return;
             }
         } catch (e) {
-            vao.replaceChildren(chu('p',
-                e instanceof LoiApi ? e.message : 'Mất liên lạc khi theo dõi tiến độ. '
-                    + 'Việc vẫn đang chạy ở máy chủ — tải lại trang để xem tiếp.', 'loi'));
-            song = false;
-            return;
+            const tuChoi = e instanceof LoiApi && e.status < 500 && e.status !== 429;
+            vao.replaceChildren(chu('p', tuChoi ? e.message
+                : 'Tạm mất liên lạc với máy chủ, đang thử lại. Việc vẫn chạy ở máy chủ.', 'loi'));
+            if (tuChoi) {
+                song = false;
+                return;
+            }
         }
         nhip = Math.min(Math.round(nhip * HE_SO_GIAN), NHIP_TRAN_MS);
         hen = setTimeout(hoi, nhip);
