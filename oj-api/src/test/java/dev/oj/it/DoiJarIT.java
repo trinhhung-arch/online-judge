@@ -52,8 +52,7 @@ class DoiJarIT {
     private static final GenericContainer<?> MAY = new GenericContainer<>("rabbitmq:3.13-management-alpine")
             .withCreateContainerCmdModifier(lenh -> lenh.withEntrypoint("/bin/sleep", "infinity"))
             .withEnv("HOME", "/nha").withEnv("OJ_JAVA", "/bin/true")
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath("../scripts/khoi-dong-api.sh", 0755), "/repo/scripts/khoi-dong-api.sh")
+            .withCopyFileToContainer(MountableFile.forHostPath("../scripts", 0755), "/repo/scripts")
             .withCopyToContainer(Transferable.of("OJ_X=1\n"), "/repo/.env")
             .withCopyToContainer(Transferable.of(LAUNCHCTL_GIA, 0755), "/usr/local/bin/launchctl")
             .withCopyToContainer(Transferable.of(CURL_GIA, 0755), "/usr/local/bin/curl")
@@ -157,6 +156,29 @@ class DoiJarIT {
         assertThat(kq.ra()).contains(loi);
         assertThat(dangTro()).isEqualTo("oj-api-cu.jar");
         assertThat(ra("cat /tmp/launchctl 2>/dev/null || true")).doesNotContain("kickstart");
+    }
+
+    @Test
+    @DisplayName("★ DJ-12 · cài lần đầu mà chưa có jar nào: nói rõ là thiếu jar")
+    void cai_khi_chua_co_jar() {
+        ra("rm ~/oj-release/*.jar");
+
+        KetQua kq = MaySaoLuu.chay(MAY, "/repo/scripts/khoi-dong-api.sh cai");
+
+        assertThat(kq.ma()).isNotZero();
+        assertThat(kq.ra()).contains("Chưa có jar nào");
+    }
+
+    @Test
+    @DisplayName("★ DJ-13 · job sao lưu chạy bản chép trong ~/oj-backup/bin: đổi bản API thì các bản chép ấy mới theo")
+    void lam_moi_ban_chep_cua_job_sao_luu() {
+        String lenhCai = MaySaoLuu.trich("docs/chi-tiet.md", "(?m)^(cp scripts/\\{.*)$");
+        ra("mkdir ~/oj-backup/bin && cd /repo && " + lenhCai + " && for t in ~/oj-backup/bin/*; do echo cu > $t; done");
+
+        KetQua kq = doiJar("oj-api-moi.jar");
+
+        assertThat(kq.ma()).as(kq.ra()).isZero();
+        ra("for t in ~/oj-backup/bin/*; do cmp $t /repo/scripts/${t##*/} && [ -x $t ] || exit 1; done");
     }
 
     /** JSON do đúng lớp trả lời của API sinh ra: đổi tên trường ở API mà quên script thì ca DJ-04 đỏ. */

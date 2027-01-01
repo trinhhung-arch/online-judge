@@ -14,6 +14,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -75,7 +77,7 @@ class KhoiPhucHongGiuaChungIT {
     }
 
     @ParameterizedTest(name = "★ KP-23 · nối vào {0}")
-    @CsvSource({"database đang có, ''", "bản đang dựng, _tap"})
+    @CsvSource({"database đang có, ''", "bản đang dựng, _dientap"})
     @DisplayName("có chương trình nối vào giữa lúc đang dựng bản sao: không đổi tên nào cả")
     void noi_vao_giua_chung(String ca, String duoi) {
         MAY.copyFileToContainer(Transferable.of("""
@@ -87,12 +89,43 @@ class KhoiPhucHongGiuaChungIT {
         vanNguyen(khoiPhuc("PATH=/gia:$PATH", ""), "is being accessed by other users");
     }
 
+    @Test
+    @DisplayName("★ KP-26 · bản sao trống một bảng mà database đang có thì không: từ chối; máy trắng thì vẫn nhận")
+    void ban_sao_trong_mot_bang() {
+        ra("createdb -U ojuser -T goc nguon && psql -q -U ojuser -d nguon -c 'TRUNCATE judge_runs CASCADE'");
+        ra("pg_dump -U ojuser -Fc nguon > /tmp/trong-bang.dump && dropdb -U ojuser nguon");
+
+        vanNguyen(khoiPhuc("", "/tmp/trong-bang.dump"), "KHÔNG TRỌN VẸN");
+
+        ra("dropdb -U ojuser " + db);
+        KetQua mayTrang = khoiPhuc("", "/tmp/trong-bang.dump");
+        assertThat(mayTrang.ma()).as(mayTrang.ra()).isZero();
+    }
+
+    @ParameterizedTest(name = "★ KP-27 · {0}")
+    @CsvSource({"đĩa của container, PGDATA", "đĩa của máy, HOME"})
+    @DisplayName("không đủ chỗ cho bản thứ hai: từ chối trước khi dựng, vì hết đĩa giữa chừng thì cả Postgres có thể tắt")
+    void khong_du_cho(String ca, String bien) {
+        vanNguyen(khoiPhuc(bien + "=" + MaySaoLuu.DIA_NHO, ""), "Dọn chỗ rồi chạy lại");
+    }
+
+    @Test
+    @DisplayName("★ SL-24 · khôi phục bản nhỏ hơn hẳn bản sao mới nhất: lệnh sao lưu in ở bước 3 vẫn tạo được bản mới")
+    void sao_luu_sau_khi_khoi_phuc_ban_nho_hon() {
+        ra("truncate -s 50M " + kho + "/gio/oj-20991231-2359.dump");
+        KetQua kq = khoiPhuc("", banSao);
+
+        Matcher buoc3 = Pattern.compile("3\\. (.*sao-luu-db\\.sh)").matcher(kq.ra());
+        assertThat(buoc3.find()).as(kq.ra()).isTrue();
+        ra("ln -sfn /kiem /scripts && cd / && OJ_BACKUP_DIR=" + kho + " " + buoc3.group(1));
+    }
+
     private void vanNguyen(KetQua kq, String lyDo) {
         assertThat(kq.ma()).as(kq.ra()).isNotZero();
         assertThat(kq.ra()).contains(lyDo);
         assertThat(MaySaoLuu.noiDung(MAY, db)).isEqualTo(truoc);
         assertThat(ra("psql -U ojuser -d postgres -tAc 'SELECT datname FROM pg_database'").lines())
-                .as("database tạm phải được dọn").doesNotContain(db + "_tap");
+                .as("database tạm phải được dọn").doesNotContain(db + "_dientap");
     }
 
     private String saoLuu() {
@@ -101,8 +134,8 @@ class KhoiPhucHongGiuaChungIT {
     }
 
     private KetQua khoiPhuc(String moiTruong, String tep) {
-        return MaySaoLuu.goTrongTerminal(MAY, "OJ_DB_NAME=" + db + " OJ_BACKUP_DIR=" + kho + " OJ_DB_DRILL_NAME=" + db
-                + "_tap " + moiTruong + " /kiem/khoi-phuc-db.sh --that " + tep, db);
+        return MaySaoLuu.goTrongTerminal(MAY, "OJ_DB_NAME=" + db + " OJ_BACKUP_DIR=" + kho + " " + moiTruong
+                + " /kiem/khoi-phuc-db.sh --that " + tep, db);
     }
 
     private static String ra(String lenh) {

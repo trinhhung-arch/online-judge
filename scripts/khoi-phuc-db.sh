@@ -6,7 +6,7 @@ CONTAINER=${OJ_PG_CONTAINER:-oj-postgres}
 DB=${OJ_DB_NAME:-ojdb}
 THU_MUC=${OJ_BACKUP_DIR:-$HOME/oj-backup/$DB}
 NGUOI_DUNG=${OJ_DB_DUMP_USER:-ojuser}
-DB_TAM=${OJ_DB_DRILL_NAME:-ojdb_dientap}
+DB_TAM=${DB}_dientap
 RTO_GIAY=${OJ_RTO_SECONDS:-1800}
 
 loi()   { echo "✗ $*" >&2; exit 1; }
@@ -31,8 +31,6 @@ for a in "$@"; do
         *)  file=$a ;;
     esac
 done
-
-[ "$DB_TAM" != "$DB" ] || loi "OJ_DB_DRILL_NAME trùng tên database thật '$DB'. Không làm gì cả."
 
 [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" = true ] \
     || loi "Container $CONTAINER không chạy."
@@ -70,6 +68,15 @@ fi
 echo "── Dựng bản sao vào '$DB_TAM' (KHÔNG đụng '$DB') ──"
 bat_dau=$(date +%s)
 xoa_tam
+# Ba phần: bản mới, WAL của nó, và WAL ấy trong kho. Hết đĩa giữa chừng thì Postgres có thể tắt, không chỉ lệnh này hỏng.
+# shortcut: tính theo database đang có; nó vừa bị xoá sạch thì con số quá nhỏ, khi ấy phải tính theo tệp dump.
+can=$(docker exec "$CONTAINER" psql -U "$NGUOI_DUNG" -d postgres -tAc \
+    "SELECT pg_database_size(oid) * 3 / 1048576 FROM pg_database WHERE datname = '$DB'" 2>/dev/null | tr -d ' \r')
+# Hỏi cả máy lẫn container rồi lấy số nhỏ hơn: kho WAL nằm trên máy, và đĩa ảo của container có thể báo trống nhiều hơn thật.
+con=$({ df -Pk "$HOME"; docker exec "$CONTAINER" sh -c 'df -Pk "$PGDATA"'; } 2>/dev/null \
+    | awk '$4 ~ /^[0-9]+$/ && (!n++ || $4 + 0 < m) { m = $4 + 0 } END { print int(m / 1024) }')
+[ "$con" -ge "${can:-0}" ] \
+    || loi "Ổ đĩa còn trống $con MB, dựng bản sao cần $can MB. Dọn chỗ rồi chạy lại; '$DB' chưa bị đụng tới."
 docker exec "$CONTAINER" createdb -U "$NGUOI_DUNG" "$DB_TAM" || loi "Không tạo được $DB_TAM"
 
 log=$(mktemp)
@@ -91,8 +98,10 @@ hong=0
 printf "  %-16s %10s %10s\n" "bảng" "khôi phục" "đang chạy"
 for bang in users problems testcases submissions judge_runs judge_hosts; do
     a=$(dem "$DB_TAM" "$bang"); a=${a:-?}
-    b=-
-    [ "$that" -eq 1 ] || { b=$(dem "$DB" "$bang"); b=${b:-?}; }
+    b=$(dem "$DB" "$bang")
+    # Khôi phục thật lên máy trắng: chưa có gì để so thì không tính là hỏng.
+    [ "$that" -eq 0 ] || b=${b:--}
+    b=${b:-?}
     dau=" "
     ghi_chu=""
     case "$a:$b" in
@@ -139,7 +148,7 @@ SQL
     echo "  Ba việc còn lại, đúng thứ tự:"
     echo "   1. đổi OJ_JWT_SECRET trong .env — id người dùng sắp được cấp lại, token cũ của người này sẽ vào tài khoản người khác"
     echo "   2. bật lại API rồi worker. Trên host: ./scripts/khoi-dong-api.sh cai && docker start oj-worker"
-    echo "   3. OJ_DB_NAME=$DB ./scripts/sao-luu-db.sh — bản sao đầu tiên của đời sống mới"
+    echo "   3. OJ_BACKUP_MIN_RATIO=0 OJ_DB_NAME=$DB ./scripts/sao-luu-db.sh — bản sao đầu tiên của đời sống mới, nhỏ hơn bản trước cũng nhận"
     if [ "$co_cu" = 1 ]; then
         echo
         luu_y "Dữ liệu trước khi khôi phục còn nguyên trong database '$cu', và vẫn chiếm chỗ."

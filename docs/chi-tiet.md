@@ -215,10 +215,10 @@ cp oj-api/target/oj-api-0.0.1-SNAPSHOT.jar ~/oj-release/oj-api-$(git rev-parse -
 ```
 
 `doi-jar` từ chối nếu có kỳ thi đang chạy hoặc mở trong 30 phút · chép `.env` sang
-`~/oj-release/api.env` · sao lưu DB · đổi symlink · khởi động lại (downtime ~5 giây) · đợi dòng
-`Started` mới và `/status` 200 · **không lên thì tự lùi về jar cũ**. Máy chưa có Java 25
-(`brew install openjdk@25`) thì script dừng ngay, chưa đổi gì. Migration Flyway chạy lúc
-bản mới khởi động — ngay sau bản sao lưu ấy.
+`~/oj-release/api.env` · chép lại các script sao lưu sang `~/oj-backup/bin` · sao lưu DB ·
+đổi symlink · khởi động lại (downtime ~5 giây) · đợi dòng `Started` mới và `/status` 200 ·
+**không lên thì tự lùi về jar cũ**. Máy chưa có Java 25 (`brew install openjdk@25`) thì script
+dừng ngay, chưa đổi gì. Migration Flyway chạy lúc bản mới khởi động — ngay sau bản sao lưu ấy.
 
 * **Lùi bản API:** `./scripts/khoi-dong-api.sh doi-jar ~/oj-release/<jar cũ>` — jar cũ không bị xoá.
 * **Sửa `.env`:** chạy lại `doi-jar` với jar đang dùng (`readlink ~/oj-release/oj-api-hien-tai.jar`).
@@ -264,7 +264,8 @@ khởi động và lỗi của chính JVM — `doi-jar` đợi dòng `Started` �
 DB tạm thành `ojdb_prod`. Phải dừng API và worker thì nó mới chạy. Script thoát khác 0 nghĩa là **chưa đổi
 gì**, DB đang có vẫn nguyên: chạy lại với bản sao khác. Hai việc cần biết trước:
 
-* Nó cần chỗ trống bằng một DB nữa. DB cũ nằm lại tới khi bạn tự xoá, bản gốc mỗi đêm cũng chép cả nó.
+* Nó cần chỗ trống gấp ba DB đang có: bản mới, WAL của nó, và WAL ấy trong kho. Thiếu thì nó từ chối ngay
+  từ đầu, diễn tập cũng vậy. DB cũ nằm lại tới khi bạn tự xoá, bản gốc mỗi đêm cũng chép cả nó.
 * Khôi phục xong mới thấy chọn nhầm bản sao: dừng API, rồi đổi tên ngược lại bằng hai lệnh
   `ALTER DATABASE … RENAME TO …`.
 
@@ -318,6 +319,9 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oj.canh-sao-luu.plis
    phải có thư, rồi chạy lại lệnh `launchctl bootstrap` ở bước 3.
 
 Đổi URL thì sửa `.env`, `bootout` như bước 5, rồi làm lại bước 3.
+
+Các job này chạy bản chép trong `~/oj-backup/bin`, không chạy script trong repo. Mỗi lần deploy API,
+`doi-jar` tự chép lại. Đổi script sao lưu mà không deploy API thì chạy lại dòng `cp` ở bước 3.
 
 ## Trạng thái
 

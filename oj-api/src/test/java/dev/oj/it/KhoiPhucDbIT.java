@@ -61,7 +61,20 @@ class KhoiPhucDbIT {
         assertThat(kq.ma()).as(kq.ra()).isZero();
         assertThat(kq.ra()).contains("Diễn tập đạt").doesNotContain("chưa tới một nửa");
         assertThat(noiDung()).isEqualTo(dangChay);
-        assertThat(coDb(db + "_tap")).as("DB tạm còn sót").isFalse();
+        assertThat(coDb(db + "_dientap")).as("DB tạm còn sót").isFalse();
+    }
+
+    @ParameterizedTest(name = "★ {0}")
+    @CsvSource({"KP-18 · chính database ấy, ''", "KP-25 · một database khác, _khac"})
+    @DisplayName("diễn tập khi máy còn đặt OJ_DB_DRILL_NAME trỏ vào một database thật: không database nào bị xoá")
+    void ten_dien_tap_la_database_that(String ca, String duoi) {
+        ra("createdb -U ojuser -T goc " + db + "_khac");
+        saoLuu();
+
+        KetQua kq = MaySaoLuu.chay(MAY, lenh("OJ_DB_DRILL_NAME=" + db + duoi, ""));
+
+        assertThat(kq.ma()).as(kq.ra()).isZero();
+        assertThat(noiDung()).isEqualTo(MaySaoLuu.noiDung(MAY, db + "_khac"));
     }
 
     @ParameterizedTest(name = "★ KP-02 · còn {0}% đầu tệp")
@@ -77,7 +90,7 @@ class KhoiPhucDbIT {
         assertThat(kq.ma()).as(kq.ra()).isNotZero();
         assertThat(kq.ra()).contains("KHÔNG KHÔI PHỤC TRỌN VẸN");
         assertThat(noiDung()).isEqualTo(dangChay);
-        assertThat(coDb(db + "_tap")).isFalse();
+        assertThat(coDb(db + "_dientap")).isFalse();
     }
 
     static Stream<Arguments> cacLoiGoSai() {
@@ -87,8 +100,6 @@ class KhoiPhucDbIT {
                 arguments("KP-05 · quên hai gạch trước tham số", "", "that", "Không thấy file"),
                 arguments("KP-06 · container Postgres không chạy", "DOCKER_CHAY=false", "--that", "không chạy"),
                 arguments("KP-07 · khôi phục thật khi không có terminal", "", "--that", "Không có terminal"),
-                arguments("KP-18 · tên diễn tập trùng tên thật, diễn tập", "OJ_DB_DRILL_NAME=$OJ_DB_NAME", "", "trùng tên"),
-                arguments("KP-18 · như trên, khôi phục thật", "OJ_DB_DRILL_NAME=$OJ_DB_NAME", "--that", "trùng tên"),
                 arguments("KP-21 · worker chưa dừng", "WORKER_CHAY=true", "--that", "docker stop oj-worker"));
     }
 
@@ -131,7 +142,7 @@ class KhoiPhucDbIT {
         String luocDoLucSaoLuu = MaySaoLuu.luocDo(MAY, db);
         themNguoi();
         String truocKhoiPhuc = noiDung();
-        ra("createdb -U ojuser " + db + "_tap"); // lượt trước bị ngắt giữa chừng để lại
+        ra("createdb -U ojuser " + db + "_dientap"); // lượt trước bị ngắt giữa chừng để lại
 
         KetQua kq = khoiPhucThat("");
 
@@ -146,7 +157,7 @@ class KhoiPhucDbIT {
         assertThat(MaySaoLuu.noiDung(MAY, dbCu)).as("KP-17: dữ liệu sau lần sao lưu cuối").isEqualTo(truocKhoiPhuc);
         ra(xoaDbCu.group());
         assertThat(coDb(dbCu)).as("lệnh dọn mà script in ra phải dọn được").isFalse();
-        assertThat(coDb(db + "_tap")).isFalse();
+        assertThat(coDb(db + "_dientap")).isFalse();
     }
 
     @Test
@@ -269,8 +280,7 @@ class KhoiPhucDbIT {
     }
 
     private String lenh(String moiTruong, String thamSo) {
-        return "OJ_DB_NAME=" + db + " OJ_BACKUP_DIR=" + kho + " OJ_DB_DRILL_NAME=" + db + "_tap " + moiTruong
-                + " /kiem/khoi-phuc-db.sh " + thamSo;
+        return "OJ_DB_NAME=" + db + " OJ_BACKUP_DIR=" + kho + " " + moiTruong + " /kiem/khoi-phuc-db.sh " + thamSo;
     }
 
     private boolean coDb(String ten) {
