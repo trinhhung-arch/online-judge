@@ -70,7 +70,8 @@ function docHtml(html) {
     for (const form of tim(chong[0], 'form')) {
         const cac = Object.fromEntries(moi(form).filter((e) => e.thuoc.name).map((e) => [e.thuoc.name, e]));
         for (const [ten, e] of Object.entries(cac)) Object.defineProperty(form, ten, { value: e });
-        Object.assign(form, { elements: cac, requestSubmit: () => ban(form, 'submit') });
+        const reset = () => Object.values(cac).forEach((e) => { e.giaTri = e.thuoc.value; });
+        Object.assign(form, { elements: cac, reset, requestSubmit: () => ban(form, 'submit') });
     }
     return chong[0];
 }

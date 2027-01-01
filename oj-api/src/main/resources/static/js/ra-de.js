@@ -16,6 +16,7 @@ const kyThiDich = (() => {
     const v = new URLSearchParams(location.search).get('kyThi');
     return v && /^[0-9]+$/.test(v) ? Number(v) : null;
 })();
+const slugKyThi = new URLSearchParams(location.search).get('slug');
 const tieuDeForm = document.getElementById('tieu-de-form');
 const nutLuu = document.getElementById('luu');
 const nutXuatBan = document.getElementById('xuat-ban');
@@ -45,7 +46,7 @@ const GIAI_THICH_PHAN_HOI = {
 
 const NHAN_TRANG_THAI = {
     DRAFT: 'Bản nháp — chưa ai ngoài bạn thấy đề này.',
-    PUBLISHED: 'Đã xuất bản — mọi người thấy đề và nộp bài được.',
+    PUBLISHED: 'Đã xuất bản — mọi người thấy đề và nộp bài được. Đề nằm trong kỳ thi thì kín tới giờ mở.',
     RETIRED: 'Đã gỡ xuống — không nhận bài nộp mới. Bài đã nộp giữ nguyên.',
 };
 
@@ -97,6 +98,22 @@ function docTuForm() {
     };
 }
 
+const docViTri = () => ({ label: form.label.value.trim(), points: Number(form.points.value) });
+
+async function timTrongKyThi(id) {
+    if (!slugKyThi) return undefined;   // liên kết mở từ trước chỉ mang ?kyThi=
+    const { cacDe } = await goi(DUONG.kyThi.theoSlug(slugKyThi));
+    return cacDe.find((d) => d.problemId === id);
+}
+
+// Chạy TRƯỚC khi lưu hay xuất bản, để hỏng giữa chừng thì đề vẫn kín. Hỏi lại mỗi lần vì đề có
+// thể vừa bị gỡ ở tab khác; không đổi gì thì thôi, mỗi lượt gắn là một dòng trong nhật ký.
+async function ganVaoKyThi(id, viTri) {
+    const dangCo = await timTrongKyThi(id);
+    if (dangCo?.label === viTri.label && dangCo.points === viTri.points) return;
+    await goi(DUONG.kyThi.themDe(kyThiDich), { method: 'POST', body: { problemId: id, ...viTri } });
+}
+
 function veGiaiThichPhanHoi() {
     canhBaoPhanHoi.textContent = GIAI_THICH_PHAN_HOI[form.feedbackLevel.value] || '';
 }
@@ -105,12 +122,16 @@ async function moDe(id) {
     bao(o, '');
     try {
         const de = await goi(DUONG.de.soan(id));
+        const trongKyThi = kyThiDich === null ? null : await timTrongKyThi(id);
         doVaoForm(de);
+        form.label.value = trongKyThi?.label ?? '';
+        form.points.value = trongKyThi?.points ?? 100;
         datCheDo(id, de.code, de.status);
         nhoLai(id, de.code);
         veDsGanDay(ganDay, moDe);
         ganTestdata(id, { o });
-        bao(o, `Đã mở đề #${id}.`, 'on');
+        bao(o, `Đã mở đề #${id}.${kyThiDich === null || trongKyThi ? ''
+            : ' Đề chưa nằm trong kỳ thi: điền nhãn rồi bấm “Lưu thay đổi”.'}`, 'on');
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không mở được đề.', 'loi');
     }
@@ -122,26 +143,27 @@ async function luu(ev) {
     bao(o, '');
     try {
         const than = docTuForm();
-        if (deHienTai) {
-            await goi(DUONG.de.sua(deHienTai), { method: 'PUT', body: than });
-            nhoLai(deHienTai, than.code);
+        const viTri = docViTri();
+        const id = deHienTai;
+        if (id) {
+            if (kyThiDich !== null) await ganVaoKyThi(id, viTri);
+            await goi(DUONG.de.sua(id), { method: 'PUT', body: than });
+            nhoLai(id, than.code);
             veDsGanDay(ganDay, moDe);
-            bao(o, 'Đã lưu.', 'on');
+            bao(o, kyThiDich === null ? 'Đã lưu.'
+                : `Đã lưu. Đề nằm trong kỳ thi #${kyThiDich} với nhãn ${viTri.label}.`
+                    + (nutXuatBan.hidden ? '' : ' Nhớ xuất bản trước giờ mở.'), 'on');
         } else if (kyThiDich !== null) {
             const kq = await goi(DUONG.kyThi.soanDe(kyThiDich), {
                 method: 'POST',
-                body: {
-                    de: than,
-                    label: form.label.value.trim(),
-                    points: Number(form.points.value),
-                },
+                body: { de: than, ...viTri },
             });
             datCheDo(kq.problemId, than.code, 'DRAFT');
             nhoLai(kq.problemId, than.code);
             veDsGanDay(ganDay, moDe);
             ganTestdata(kq.problemId, { o });
             bao(o, `Đã tạo đề #${kq.problemId} và gắn vào kỳ thi với nhãn `
-                + `${form.label.value.trim()}. Nạp bộ test rồi xuất bản thì thí sinh mới `
+                + `${viTri.label}. Nạp bộ test rồi xuất bản thì thí sinh mới `
                 + 'mở được.', 'on');
         } else {
             const kq = await goi(DUONG.de.tao, { method: 'POST', body: than });
@@ -164,6 +186,7 @@ async function doiTrangThai(duongDan, hoi, xong, trangThaiMoi) {
     const id = deHienTai;
     bao(o, '');
     try {
+        if (trangThaiMoi === 'PUBLISHED' && kyThiDich !== null) await ganVaoKyThi(id, docViTri());
         await goi(duongDan, { method: 'POST' });
         if (id === deHienTai) veTrangThai(id, trangThaiMoi);
         bao(o, xong, 'on');
@@ -176,8 +199,8 @@ function batCheDoKyThi() {
     if (kyThiDich === null) return;
     khuKyThi.hidden = false;
     form.label.required = true;
-    nhanKyThi.textContent = `Đề này sẽ được soạn RIÊNG cho kỳ thi #${kyThiDich}. `
-        + 'Nó không xuất hiện ở trang Đề bài cho tới khi kỳ thi kết thúc.';
+    nhanKyThi.textContent = `Bạn đang soạn đề cho kỳ thi #${kyThiDich}. Tạo, lưu hay xuất bản ở đây `
+        + 'là đưa đề vào kỳ thi với nhãn và điểm dưới đây, và đề kín tới giờ mở.';
     document.getElementById('tieu-de-form').textContent = 'Đề mới cho kỳ thi';
 }
 
@@ -228,7 +251,8 @@ if (o) {
 
     nutXuatBan.addEventListener('click', () => doiTrangThai(
         DUONG.de.xuatBan(deHienTai),
-        'Xuất bản đề này? Sau đó mọi người thấy đề và nộp bài được.',
+        kyThiDich === null ? 'Xuất bản đề này? Sau đó mọi người thấy đề và nộp bài được.'
+            : 'Xuất bản đề này cho kỳ thi? Thí sinh đọc được từ giờ mở kỳ thi, trước đó đề vẫn kín.',
         'Đã xuất bản.', 'PUBLISHED'));
 
     nutGoXuong.addEventListener('click', () => doiTrangThai(
