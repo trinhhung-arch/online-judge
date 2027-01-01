@@ -103,6 +103,7 @@ public class TestdataImportJob implements JobHandler {
 
         Map<String, NoiDung> theoTen = new HashMap<>();
         int daDoc = 0;
+        int kieuWindows = 0;
         try (ZipInputStream in = new ZipInputStream(store.doc(zipSha))) {
             ZipEntry entry;
             while ((entry = in.getNextEntry()) != null) {
@@ -110,7 +111,11 @@ public class TestdataImportJob implements JobHandler {
                     continue;
                 }
                 ctx.kiemHuy();
-                byte[] noiDung = doc(in);
+                byte[] tho = doc(in);
+                byte[] noiDung = ChuanHoaVanBan.kieuLinux(entry.getName(), tho);
+                if (noiDung != tho) {
+                    kieuWindows++;
+                }
                 String sha = bam(noiDung);
                 if (!store.daCo(sha)) {
                     store.luu(sha, new java.io.ByteArrayInputStream(noiDung), noiDung.length);
@@ -124,6 +129,10 @@ public class TestdataImportJob implements JobHandler {
             }
         } catch (IOException e) {
             throw ProblemsException.khongHopLe("problem.zip_hong", "Không đọc được gói đã tải lên.");
+        }
+        if (kieuWindows > 0) {
+            ctx.ghiSuKien("INFO", "Đã đổi " + kieuWindows + " tệp test soạn trên Windows sang kiểu "
+                    + "Linux: bỏ \\r ở cuối dòng, bỏ BOM ở đầu tệp");
         }
         return theoTen;
     }
