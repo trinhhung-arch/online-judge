@@ -207,7 +207,7 @@ class InternalJudgeHttpIT extends PostgresIT {
 
         var row = jdbc.sql("""
                 SELECT b.host_factor, b.drift_pct, b.note,
-                h.host_factor AS host_current, h.last_seen_at
+                h.host_factor AS host_current
                 FROM host_benchmarks b JOIN judge_hosts h ON h.id = b.host_id
                 WHERE h.name = 'mac-m1max-host'
                 ORDER BY b.measured_at DESC LIMIT 1
@@ -222,7 +222,6 @@ class InternalJudgeHttpIT extends PostgresIT {
         assertThat(row.get("note").toString())
                 .as("con số thô mới là thứ so được giữa hai lần đo; host_factor là số dẫn xuất")
                 .contains("630ms", "arm64");
-        assertThat(row.get("last_seen_at")).isNotNull();
     }
 
     @Test

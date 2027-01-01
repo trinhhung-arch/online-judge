@@ -245,7 +245,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-ADM-02 | Xem `audit_log`, lọc theo người thực hiện / hành động / thời gian, phân trang | SEC, S3 | Must |
 | FR-ADM-03 | Quản lý người dùng: đổi vai trò, vô hiệu hoá | SEC | Must |
 | FR-ADM-04 | Dashboard vận hành: độ dài hàng đợi · thời gian chờ · số worker sống · tỉ lệ IE · drift · chi phí LLM | P, R3, AI2 | Must |
-| FR-ADM-05 | **Trang trạng thái công khai**: "hiện có N bài đang chờ, thời gian chờ ước tính Xs", kèm mục "Máy chấm" ghi những chỗ khác với máy tính của thí sinh (2026-12-24) | U, A | Should |
+| FR-ADM-05 | **Trang trạng thái công khai**: "hiện có N bài đang chờ, thời gian chờ ước tính Xs", kèm mục "Máy chấm" ghi những chỗ khác với máy tính của thí sinh (2026-12-24). Một máy chấm được đếm là online khi nó đã xin bài trong 2 phút gần nhất, hoặc đang giữ một bài; không còn máy nào thì trang nói rõ và bỏ trống thời gian chờ ước tính (2027-01-01) | U, A | Should |
 | FR-ADM-06 | Bật/tắt nhận bài nộp mới (chế độ bảo trì) — bài đang chấm vẫn chấm xong. Trang đề mở lúc bảo trì khoá nút nộp, hỏi lại mỗi 10 giây và tự mở nút khi hết bảo trì (2026-12-26) | A, R1 | Must |
 
 ---

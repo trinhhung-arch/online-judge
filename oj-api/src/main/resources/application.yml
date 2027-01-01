@@ -120,7 +120,10 @@ oj:
     result-batch-size: 20
     reference-host-name: mac-m1max-host
 
-    host-liveness: 30m
+    # Máy chấm xin việc mỗi nửa giây; API ghi lại lần gần nhất, thưa đi theo host-seen-interval.
+    # Quá host-liveness mà không xin việc, cũng không giữ bài nào, thì coi như đã tắt.
+    host-liveness: 2m
+    host-seen-interval: 30s
     throughput-estimate: 5.0
     metrics-interval: 10s
 

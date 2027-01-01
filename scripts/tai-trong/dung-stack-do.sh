@@ -85,7 +85,7 @@ for _ in $(seq 60); do
     song=$(trang_thai | python3 -c 'import sys, json; print(json.load(sys.stdin)["mayChamSong"])' 2>/dev/null)
     [ "${song:-0}" -ge 1 ] && break; sleep 1
 done
-[ "${song:-0}" -ge 1 ] || loi "mayChamSong vẫn 0 sau 60s — worker đo chưa gửi được phép đo máy: docker logs oj-worker-do"
+[ "${song:-0}" -ge 1 ] || loi "mayChamSong vẫn 0 sau 60s — worker đo chưa xin được việc, hoặc tên máy không có trong judge_hosts: docker logs oj-worker-do"
 ok "mayChamSong = $song"
 
 cat <<TIEP

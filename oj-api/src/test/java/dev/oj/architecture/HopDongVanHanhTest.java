@@ -62,14 +62,16 @@ class HopDongVanHanhTest {
     }
 
     @Test
-    @DisplayName("host-liveness ≥ 2 lần nhịp benchmark của worker")
+    @DisplayName("host-liveness ≥ 2 lần khoảng cách lớn nhất giữa hai lần ghi nhận một máy chấm đang rảnh")
     void cua_so_liveness_du_rong() throws IOException {
-        Duration nhip = thoiGian(Files.readString(YML_WORKER), "interval");
-        Duration cuaSo = thoiGian(Files.readString(YML_API), "host-liveness");
+        String api = Files.readString(YML_API);
+        Duration nhip = thoiGian(api, "host-seen-interval")
+                .plus(thoiGian(Files.readString(YML_WORKER), "idle-poll"));
+        Duration cuaSo = thoiGian(api, "host-liveness");
 
         assertThat(cuaSo)
-                .as("oj.judge.host-liveness (%s) phải ≥ 2 × oj.worker.sandbox.benchmark"
-                        + ".interval (%s)", cuaSo, nhip)
+                .as("oj.judge.host-liveness (%s) phải ≥ 2 × (oj.judge.host-seen-interval "
+                        + "+ oj.worker.idle-poll) (%s)", cuaSo, nhip)
                 .isGreaterThanOrEqualTo(nhip.multipliedBy(2));
     }
 

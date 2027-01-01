@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -13,12 +14,17 @@ import java.util.Optional;
 @Repository
 public class JdbcJudgeHostRepository implements JudgeHostRepository {
 
-    private static final String TOUCH_HOST = """
+    private static final String UPDATE_FACTOR = """
             UPDATE judge_hosts
-               SET host_factor  = :hostFactor,
-                   last_seen_at = :measuredAt
+               SET host_factor = :hostFactor
              WHERE name = :hostName
             RETURNING id
+            """;
+
+    private static final String MARK_SEEN = """
+            UPDATE judge_hosts
+               SET last_seen_at = :luc
+             WHERE name = :hostName
             """;
 
     private static final String INSERT_BENCHMARK = """
@@ -37,9 +43,8 @@ public class JdbcJudgeHostRepository implements JudgeHostRepository {
         OffsetDateTime measuredAt =
                 OffsetDateTime.ofInstant(benchmark.measuredAt(), ZoneOffset.UTC);
 
-        Optional<Integer> hostId = jdbc.sql(TOUCH_HOST)
+        Optional<Integer> hostId = jdbc.sql(UPDATE_FACTOR)
                 .param("hostFactor", benchmark.hostFactor())
-                .param("measuredAt", measuredAt)
                 .param("hostName", benchmark.hostName())
                 .query(Integer.class)
                 .optional();
@@ -56,5 +61,13 @@ public class JdbcJudgeHostRepository implements JudgeHostRepository {
                 .param("note", benchmark.note())
                 .update();
         return true;
+    }
+
+    @Override
+    public void markSeen(String hostName, Instant luc) {
+        jdbc.sql(MARK_SEEN)
+                .param("luc", OffsetDateTime.ofInstant(luc, ZoneOffset.UTC))
+                .param("hostName", hostName)
+                .update();
     }
 }
