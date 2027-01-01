@@ -12,6 +12,8 @@ public final class OjMetrics {
 
     public static final String WORKERS_LIVE = "oj.workers.live";
 
+    public static final String SSE_OPEN = "oj.sse.open";
+
     public static final String JUDGE_FINISHED = "oj.judge.finished";
 
     public static final String TAG_VERDICT = "verdict";
