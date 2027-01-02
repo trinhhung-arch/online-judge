@@ -133,10 +133,14 @@ final class IdentityFakes {
         }
 
         @Override
-        public void capNhatHoSo(long userId, String displayName, Short preferredLanguageId) {
+        public boolean capNhatHoSo(long userId, String displayName, Short preferredLanguageId) {
             User u = theoId.get(userId);
+            if (u.status() != UserStatus.ACTIVE) {
+                return false;
+            }
             theoId.put(userId, new User(u.id(), u.handle(), u.email(), displayName, u.role(),
                     u.status(), preferredLanguageId, u.createdAt(), u.emailVerifiedAt()));
+            return true;
         }
 
         @Override

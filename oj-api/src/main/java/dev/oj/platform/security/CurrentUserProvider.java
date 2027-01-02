@@ -45,8 +45,9 @@ public interface CurrentUserProvider {
             return role.isAdmin();
         }
 
+        /** Bị hạ xuống USER thì hết quyền của người soạn, dù đề và kỳ thi cũ vẫn ghi tên họ. */
         public boolean owns(long ownerId) {
-            return this.id == ownerId;
+            return role.canAuthorProblems() && this.id == ownerId;
         }
     }
 }

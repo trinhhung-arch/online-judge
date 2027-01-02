@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -28,8 +29,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuditLogChiGhiThemIT {
-
-    private static final String MAT_KHAU_OJ_APP = "ojapp";
 
     private static final List<String> MOI_QUYEN =
             List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE");
@@ -112,7 +111,7 @@ class AuditLogChiGhiThemIT {
 
             new AuditPartitionScheduler(
                     JdbcClient.create(new DriverManagerDataSource(
-                            pg.getJdbcUrl(), "oj_app", MAT_KHAU_OJ_APP)),
+                            pg.getJdbcUrl(), "oj_app", pg.getPassword())),
                     Clock.fixed(Instant.parse("2031-11-20T03:15:00Z"), ZoneOffset.UTC))
                     .baoDamPartition();
 
@@ -163,7 +162,11 @@ class AuditLogChiGhiThemIT {
     private static PostgreSQLContainer container() {
         return new PostgreSQLContainer("postgres:16-alpine")
                 .withCopyFileToContainer(MountableFile.forHostPath(fileRoles()),
-                        "/docker-entrypoint-initdb.d/01-roles.sql");
+                        "/docker-entrypoint-initdb.d/01-roles.sql")
+                .withCopyToContainer(Transferable.of("""
+                        \\getenv mk POSTGRES_PASSWORD
+                        ALTER ROLE oj_app PASSWORD :'mk';
+                        """), "/docker-entrypoint-initdb.d/02-mat-khau.sql");
     }
 
     private static Path fileRoles() {
@@ -189,7 +192,7 @@ class AuditLogChiGhiThemIT {
     }
 
     private static Connection ketApp(PostgreSQLContainer pg) throws SQLException {
-        return DriverManager.getConnection(pg.getJdbcUrl(), "oj_app", MAT_KHAU_OJ_APP);
+        return DriverManager.getConnection(pg.getJdbcUrl(), "oj_app", pg.getPassword());
     }
 
     private static boolean duoc(Connection con, String sql) throws SQLException {

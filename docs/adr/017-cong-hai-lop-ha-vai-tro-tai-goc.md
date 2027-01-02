@@ -60,3 +60,9 @@ advisor, use-case và use-case lồng nhau không hỏi lại. Advisor không c�
   vòng qua cổng bằng cách tự giải mã token.
 - Chưa canh: một use-case đọc `users.role` thẳng từ DB để quyết định quyền. Hôm nay không có
   chỗ nào (rà 2026-09-23); ai viết chỗ đầu tiên thì phải đi qua `CurrentUserProvider`.
+
+**Bổ sung 2027-01-02 — cổng hỏi luôn tài khoản có còn là ADMIN không.** Token sống 15 phút. Với USER và
+SETTER, khoảng hở ấy tự đóng (FR-AUTH-07). Với ADMIN thì không: 15 phút đủ để dựng một ADMIN khác, và quyền
+ấy ở lại. Cổng vốn đã đọc kho một lần mỗi request ADMIN, nên chỉ thêm một lượt đọc `users` theo khoá chính.
+Không còn là ADMIN đang hoạt động thì trả 401 `auth.token_het_han`, không hạ xuống SETTER: trang tự đổi phiên,
+và lượt đổi ấy trả vai trò đúng hoặc bị từ chối. Canh bởi `MatQuyenAdminHttpIT` và `TaiKhoanDaDoiTest`.

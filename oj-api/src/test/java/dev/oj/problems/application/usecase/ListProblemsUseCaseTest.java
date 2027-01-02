@@ -104,6 +104,20 @@ class ListProblemsUseCaseTest {
         assertThat(kho.loc.idBiKhoa()).containsExactly(0L);
     }
 
+    @Test
+    @DisplayName("★ BM-122 · đề đang khoá chỉ hiện với chủ đề còn quyền soạn; bị hạ xuống USER thì danh sách coi như người khác")
+    void de_bi_khoa_cua_chinh_minh() {
+        la(2L, Role.SETTER).thucHien(null, null, null, 20);
+        assertThat(kho.loc.nguoiRaDe()).isEqualTo(2L);
+
+        la(2L, Role.USER).thucHien(null, null, null, 20);
+        assertThat(kho.loc.nguoiRaDe()).isNull();
+        assertThat(kho.loc.requesterId()).as("vẫn phải biết ai hỏi, để tô đúng bài đã giải").isEqualTo(2L);
+
+        la(KHACH).thucHien(null, null, null, 20);
+        assertThat(kho.loc.nguoiRaDe()).isNull();
+    }
+
     private static final class KhoCongKhaiGia implements ProblemRepository {
         private ListFilter loc;
         private Long conTro;
