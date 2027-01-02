@@ -220,6 +220,17 @@ cp oj-api/target/oj-api-0.0.1-SNAPSHOT.jar ~/oj-release/oj-api-$(git rev-parse -
 **không lên thì tự lùi về jar cũ**. Máy chưa có Java 25 (`brew install openjdk@25`) thì script
 dừng ngay, chưa đổi gì. Migration Flyway chạy lúc bản mới khởi động — ngay sau bản sao lưu ấy.
 
+**Kho dựng trước 2027-01-02** thì làm thêm một việc, một lần, trước lượt deploy này: API không khởi động khi
+một role của Postgres còn mật khẩu từng nằm trong repo. Role mà `.env` không dùng thì xoá mật khẩu đi:
+
+```bash
+docker exec oj-postgres psql -U ojuser -d postgres -c 'ALTER ROLE oj_app PASSWORD NULL' -c 'ALTER ROLE oj_migrator PASSWORD NULL'
+```
+
+`.env` đang dùng role nào trong hai role ấy (`OJ_DB_APP_USER`, `OJ_DB_MIGRATOR_USER`) thì đặt mật khẩu mới cho
+role ấy rồi sửa `.env`. Mỗi lần API khởi động, log Postgres có vài dòng `password authentication failed`: đó là
+phép kiểm này, không phải ai đang dò.
+
 * **Lùi bản API:** `./scripts/khoi-dong-api.sh doi-jar ~/oj-release/<jar cũ>` — jar cũ không bị xoá.
 * **Sửa `.env`:** chạy lại `doi-jar` với jar đang dùng (`readlink ~/oj-release/oj-api-hien-tai.jar`).
   API dưới launchd đọc **bản chép** `api.env`, vì macOS (TCC) chặn launchd đọc `~/Desktop`.

@@ -70,7 +70,7 @@ public class JdbcUserRepository implements UserRepository {
             UPDATE users
                SET display_name = :displayName,
                    preferred_language_id = :languageId
-             WHERE id = :id
+             WHERE id = :id AND status = 'ACTIVE'
             """;
 
     private static final String DOI_VAI_TRO = """
@@ -169,13 +169,13 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     @Override
-    public void capNhatHoSo(long userId, String displayName, Short preferredLanguageId) {
+    public boolean capNhatHoSo(long userId, String displayName, Short preferredLanguageId) {
         try {
-            jdbc.sql(CAP_NHAT_HO_SO)
+            return jdbc.sql(CAP_NHAT_HO_SO)
                     .param("displayName", displayName)
                     .param("languageId", preferredLanguageId)
                     .param("id", userId)
-                    .update();
+                    .update() > 0;
         } catch (DataIntegrityViolationException e) {
             throw IdentityException.khongHopLe("identity.ngon_ngu_khong_ton_tai",
                     "Ngôn ngữ được chọn không tồn tại.");

@@ -14,7 +14,9 @@ public interface ProblemRepository {
 
     CursorPage<ProblemListItem> danhSachDaXuatBan(ListFilter loc, Long cursor, int size);
 
-    record ListFilter(String tagSlug, Long requesterId, Boolean daGiaiBoi, List<Long> idBiKhoa) {
+    /** @param nguoiRaDe người còn quyền soạn đề: đề của họ vẫn hiện dù đang bị khoá; null là không ai. */
+    record ListFilter(String tagSlug, Long requesterId, Boolean daGiaiBoi, List<Long> idBiKhoa,
+                      Long nguoiRaDe) {
     }
 
     record ProblemListItem(

@@ -48,6 +48,21 @@ class AnDanhKhongConDauVetIT extends HttpIT {
                 .isEqualTo("true true ANONYMIZED [đã xoá #" + id + "]");
     }
 
+    @Test
+    @DisplayName("★ QT-14 · người vừa bị ẩn danh còn token dùng được, sửa hồ sơ → 401, và tên thật không quay lại")
+    void khong_viet_lai_duoc_ten() {
+        assertThat(guiTho("POST", "/api/v1/admin/users/" + USER_ID + "/anonymize", null,
+                "Authorization", bearer(ADMIN_ID, "admin", Role.ADMIN)).statusCode()).isEqualTo(204);
+
+        var sua = guiTho("PATCH", "/api/v1/me", "{\"displayName\":\"Tên thật của tôi\"}",
+                "Authorization", bearerDev(), "Content-Type", "application/json");
+
+        assertThat(sua.statusCode()).isEqualTo(401);
+        assertThat(sua.body()).contains("auth.token_het_han");
+        assertThat(jdbc.sql("SELECT display_name FROM users WHERE id = :id").param("id", USER_ID)
+                .query(String.class).single()).isEqualTo("[đã xoá #" + USER_ID + "]");
+    }
+
     private List<String> bangChua(String chuoi) {
         return jdbc.sql("""
                 SELECT c.relname FROM pg_class c

@@ -307,6 +307,10 @@ verdict mới ──► cập nhật contest_standings (theo lô mỗi 2s, khôn
 | `oj_migrator` | Flyway | sở hữu schema, DDL |
 | `oj_app` | `oj-api` lúc chạy | DML, **không** DDL; bị REVOKE như mục 5 |
 
+Script tạo role không đặt mật khẩu, vì repo công khai. Muốn chạy bằng hai role này thì `ALTER ROLE … PASSWORD`
+cho từng role, rồi ghi `OJ_DB_APP_USER`, `OJ_DB_APP_PASSWORD`, `OJ_DB_MIGRATOR_USER`, `OJ_DB_MIGRATOR_PASSWORD`
+vào `.env`.
+
 Đây là 15 phút cấu hình đổi lấy: một lỗ SQL injection lọt lưới cũng không `DROP TABLE` được,
 `audit_log` append-only thành thật (từ **V14** — V8 chỉ khoá bảng cha, xem mục 5), và
 `judge_runs` bất biến thành thật.

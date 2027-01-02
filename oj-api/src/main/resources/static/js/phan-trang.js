@@ -3,6 +3,7 @@ import { bao } from './khung.js';
 
 export function taoPhanTrang({ ds, boLoc, veDong, vao, nutThem, o, khiTrong, loiChung }) {
     let cursor = null;
+    let loc;
     let luot = 0;
 
     async function tai(noiTiep = false) {
@@ -16,9 +17,10 @@ export function taoPhanTrang({ ds, boLoc, veDong, vao, nutThem, o, khiTrong, loi
         bao(o, '');
 
         try {
-            const q = boLoc();
-            if (cursor) q.set('cursor', cursor);
-            const trang = await goi(`${ds.url}?${q}`);
+            // "Tải thêm" nối tiếp đúng danh sách đang hiện, kể cả khi ô lọc đã đổi mà chưa bấm lọc.
+            if (!noiTiep) loc = boLoc();
+            if (cursor) loc.set('cursor', cursor);
+            const trang = await goi(`${ds.url}?${loc}`);
             if (lanNay !== luot) return;
 
             for (const item of trang.items) vao.append(veDong(item));
