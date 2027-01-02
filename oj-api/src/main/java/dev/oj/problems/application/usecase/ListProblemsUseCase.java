@@ -36,13 +36,15 @@ public class ListProblemsUseCase {
         CurrentUser nguoiGoi = currentUser.currentOrNull();
         Long requesterId = nguoiGoi == null ? null : nguoiGoi.id();
         boolean laAdmin = nguoiGoi != null && nguoiGoi.isAdmin();
+        boolean duocSoanDe = nguoiGoi != null && nguoiGoi.role().canAuthorProblems();
         if (daGiai != null && requesterId == null) {
             throw ProblemsException.khongHopLe("problem.loc_da_giai_can_dang_nhap",
                     "Cần đăng nhập để lọc theo bài đã giải.");
         }
         return problems.danhSachDaXuatBan(
                 new ProblemRepository.ListFilter(rong(tagSlug) ? null : tagSlug.trim(),
-                        requesterId, daGiai, idBiKhoa(requesterId, laAdmin)),
+                        requesterId, daGiai, idBiKhoa(requesterId, laAdmin),
+                        duocSoanDe ? requesterId : null),
                 cursor(cursor), size);
     }
 

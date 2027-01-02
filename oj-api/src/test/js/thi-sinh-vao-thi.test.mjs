@@ -290,6 +290,14 @@ test('HT-02 · thời gian chờ hiện bằng đơn vị đọc được', asyn
     }
 });
 
+test('VH-04 · không còn máy chấm nào: để trống thời gian chờ ước tính, số ấy giả định có máy đang chấm', async () => {
+    const trang = await trinhDuyet().tra(TRANG_THAI, { ...HE_THONG, mayChamSong: 0, dangCho: 3, choUocTinhMs: 600 })
+        .mo('/trang-thai.html');
+    const uocTinh = trang.dong('bang').at(-1);
+    assert.equal(uocTinh[0], 'Chờ ước tính');
+    assert.equal(uocTinh[1], '—');
+});
+
 test('HT-03 · máy chủ chết rồi sống lại: báo mất liên lạc, tự hồi phục sau 10 giây', async () => {
     const trang = await trinhDuyet().tra(TRANG_THAI, matMang, HE_THONG).mo('/trang-thai.html');
     assert.equal(trang.chu('tieu-de-nhan'), 'Không liên lạc được với máy chủ');

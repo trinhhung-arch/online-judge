@@ -45,12 +45,13 @@ class RedisTreoHttpIT extends HttpIT {
         tamDungRedis();
         long batDau = System.nanoTime();
         ResponseEntity<Map<String, Object>> res;
+        Duration mat;
         try {
             res = nopBai(token);
+            mat = Duration.ofNanos(System.nanoTime() - batDau);
         } finally {
             tiepTucRedis();
         }
-        Duration mat = Duration.ofNanos(System.nanoTime() - batDau);
         log.info("POST /api/v1/submissions khi Redis treo: {}ms, HTTP {}",
                 mat.toMillis(), res.getStatusCode().value());
 

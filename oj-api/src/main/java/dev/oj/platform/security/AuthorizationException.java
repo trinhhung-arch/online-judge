@@ -22,6 +22,13 @@ public class AuthorizationException extends DomainException {
                 "Access token quá hạn — client nên gọi /api/v1/auth/refresh");
     }
 
+    /** Cùng mã với hết hạn để trang tự đổi phiên: lượt đổi ấy trả vai trò đúng, hoặc bị từ chối. */
+    public static AuthorizationException taiKhoanDaDoi() {
+        return new AuthorizationException(Kind.UNAUTHENTICATED, MA_TOKEN_HET_HAN,
+                "Phiên làm việc đã hết hạn.",
+                "Access token còn hạn nhưng tài khoản đã đổi vai trò, bị khoá hay ẩn danh");
+    }
+
     public static AuthorizationException tokenKhongHopLe() {
         return new AuthorizationException(Kind.UNAUTHENTICATED, "auth.token_khong_hop_le",
                 "Phiên làm việc không hợp lệ. Hãy đăng nhập lại.",

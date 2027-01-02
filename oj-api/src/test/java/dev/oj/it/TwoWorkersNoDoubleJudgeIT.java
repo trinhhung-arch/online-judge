@@ -7,9 +7,12 @@ import dev.oj.contract.Verdict;
 import dev.oj.judging.application.usecase.ClaimJudgeJobUseCase;
 import dev.oj.judging.application.usecase.RecordJudgeResultUseCase;
 import dev.oj.judging.application.usecase.SubmitSolutionUseCase;
+import dev.oj.platform.security.GiaLapDanhTinh;
+import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,19 +27,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TwoWorkersNoDoubleJudgeIT extends PostgresIT {
 
     private static final int SUBMISSIONS = 20;
+    private static final int NGUOI_NOP = 4;
     private static final int WORKERS = 2;
 
     @Autowired SubmitSolutionUseCase submitSolution;
     @Autowired ClaimJudgeJobUseCase claimJudgeJob;
     @Autowired RecordJudgeResultUseCase recordJudgeResult;
+    @Autowired ApplicationContext ctx;
 
     @Test
     @DisplayName("★ 2 worker + 20 bài → mỗi bài được chấm ĐÚNG MỘT LẦN")
     void hai_worker_khong_cham_trung_bai_nao() throws Exception {
+        List<Long> cacNguoi = new DuLieuBang(ctx).nhieuNguoi(NGUOI_NOP);
         for (int i = 0; i < SUBMISSIONS; i++) {
-            quenLuotNopVuaRoi(USER_ID);
-            submitSolution.submit(new SubmitSolutionUseCase.Command(
-                    PROBLEM_ID, "cpp20", "// EXPECT: AC\nint main(){ return " + i + "; }"));
+            long nguoi = cacNguoi.get(i % NGUOI_NOP);
+            quenLuotNopVuaRoi(nguoi);
+            try (var danhTinh = GiaLapDanhTinh.dongVai(nguoi, "thi-sinh", Role.USER)) {
+                submitSolution.submit(new SubmitSolutionUseCase.Command(
+                        PROBLEM_ID, "cpp20", "// EXPECT: AC\nint main(){ return " + i + "; }"));
+            }
         }
         assertThat(queueDepth()).isEqualTo(SUBMISSIONS);
 

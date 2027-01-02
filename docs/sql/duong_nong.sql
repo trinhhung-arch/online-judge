@@ -18,10 +18,26 @@
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 1. NHẬN BÀI NỘP — POST /api/v1/submissions, ngân sách 50ms cho phần DB.
---    Ba câu, MỘT transaction, rồi COMMIT. Publish RabbitMQ nằm NGOÀI transaction
+--    Năm câu, MỘT transaction, rồi COMMIT. Publish RabbitMQ nằm NGOÀI transaction
 --    (oj-api/CLAUDE.md mục 1). Publish hỏng cũng không sao: hàng judge_queue đã
 --    có trong DB, reaper sẽ nhặt.
 -- ─────────────────────────────────────────────────────────────────────────────
+
+-- 1'. Trần bài chưa chấm xong — FR-SUB-08, ADR 035. Khoá theo người nộp rồi mới đếm.
+--     Đủ :toiDa dòng thì từ chối, không ghi gì. Phải là HAI câu: ở READ COMMITTED mỗi câu
+--     chụp dữ liệu lúc nó bắt đầu, gộp lại thì lượt chờ khoá đếm bằng ảnh chụp cũ.
+--     Bài đang chấm lại còn verdict cũ nên không bị đếm. Câu đếm còn chạy một lần nữa
+--     trước câu 7, để chạm trần không mất lượt 10 giây.
+--     Code: JdbcSubmissionRepository.KHOA_LUOT_NOP và .BAI_CHUA_CHAM
+SELECT pg_advisory_xact_lock(:vung, :khoa);
+
+SELECT id
+  FROM submissions
+ WHERE user_id = :userId
+   AND id >= (SELECT min(submission_id) FROM judge_queue WHERE priority = :uuTienLive)  -- 0
+   AND verdict IS NULL
+ ORDER BY id DESC
+ LIMIT :toiDa;                                 -- 5, nộp trong kỳ thi thì 10
 
 -- 1a. Khử trùng lặp source (cùng lúc là khoá cache biên dịch của worker)
 INSERT INTO source_blobs (sha256, content, byte_size)

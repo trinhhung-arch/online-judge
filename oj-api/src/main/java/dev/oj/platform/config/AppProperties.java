@@ -57,7 +57,9 @@ public record AppProperties(
 
     public record Submission(
             int maxSourceBytes,
-            Duration rateLimit) {
+            Duration rateLimit,
+            int maxPending,
+            int maxPendingContest) {
 
         public Submission {
             if (maxSourceBytes != JudgeJobDto.MAX_SOURCE_BYTES) {
@@ -71,6 +73,13 @@ public record AppProperties(
             if (rateLimit == null || rateLimit.isNegative()) {
                 throw new IllegalStateException("oj.submission.rate-limit không hợp lệ");
             }
+            if (maxPending < 1 || maxPendingContest < maxPending) {
+                throw new IllegalStateException(
+                        "oj.submission: cần 1 <= max-pending <= max-pending-contest, nhận được "
+                                + maxPending + " / " + maxPendingContest
+                                + ". Trong giờ thi một lượt bị từ chối là mất thời gian tính điểm, "
+                                + "nên trần ở đó không được chặt hơn ngoài kỳ thi");
+            }
         }
     }
 
@@ -82,6 +91,7 @@ public record AppProperties(
             int resultBatchSize,
             String referenceHostName,
             Duration hostLiveness,
+            Duration hostSeenInterval,
             double throughputEstimate,
             Duration metricsInterval,
             RejudgeProperties rejudge) {
@@ -103,8 +113,13 @@ public record AppProperties(
                 throw new IllegalStateException("oj.judge.max-reaps phải >= 1, nhận " + maxReaps
                         + " — thiếu dòng ấy trong yml cũng ra 0, và 0 là IE ngay lần hết lease đầu");
             }
-            if (hostLiveness == null || hostLiveness.isZero() || hostLiveness.isNegative()) {
-                throw new IllegalStateException("oj.judge.host-liveness không hợp lệ");
+            if (hostLiveness == null || hostSeenInterval == null
+                    || hostSeenInterval.isZero() || hostSeenInterval.isNegative()
+                    || hostLiveness.compareTo(hostSeenInterval.multipliedBy(2)) < 0) {
+                throw new IllegalStateException(
+                        "oj.judge: cần host-seen-interval > 0 và host-liveness >= 2 lần nó, nhận được "
+                                + hostSeenInterval + " / " + hostLiveness
+                                + ". Hẹp hơn thì máy chấm đang rảnh cũng bị coi là đã chết");
             }
             if (metricsInterval == null || metricsInterval.isZero()
                     || metricsInterval.isNegative()) {

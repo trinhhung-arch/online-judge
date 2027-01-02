@@ -182,6 +182,10 @@ ngược. `problem.js` đã làm đúng: `demNguocLai(Number(e.retryAfter) || 10
 **giữ nguyên khuôn ấy** cho mọi nút gửi mới — một nút chỉ hiện "429 Too Many Requests" là
 một nút bắt người dùng tự đoán phải chờ bao lâu.
 
+Ngoại lệ (2026-12-27): chạm trần bài chưa chấm xong (`submission.qua_nhieu_bai_cho`, ADR 035) thì
+không ai biết phải chờ bao lâu, nên trang để nút bấm được ngay. Máy chủ từ chối mà không có đếm ngược thì lý
+do hiện cả ở cạnh nút: ô thông báo nằm đầu trang, người vừa bấm nút ở cuối trang không thấy nó.
+
 ### 3.6 · Mọi chuỗi từ server đi qua `chu()`
 
 `khung.js` đã đặt luật: `textContent`, không `innerHTML`. Ngoại lệ duy nhất là

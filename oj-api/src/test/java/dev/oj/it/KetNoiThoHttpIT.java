@@ -49,6 +49,15 @@ class KetNoiThoHttpIT extends HttpIT {
         assertThat(guiByte("GET /api/v1/status HTTP/1.1\r\nHost: x\r\n" + tieuDe + "\r\n\r\n")).startsWith("HTTP/1.1 200");
     }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @DisplayName("★ BM-121 · dấu % hỏng trong tham số → 400 kèm mã lỗi, không phải 500")
+    @ValueSource(strings = {"/api/v1/problems?tag=%", "/api/v1/problems?tag=%zz", "/api/v1/problems?tag=dp&cursor=%4",
+            "/api/v1/contests?cursor=%%"})
+    void phan_tram_hong(String duong) throws IOException {
+        assertThat(guiByte("GET " + duong + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))
+                .startsWith("HTTP/1.1 400").contains("\"code\":\"request.invalid_parameter\"");
+    }
+
     @Test
     @DisplayName("★ BM-104 · hai request nối tiếp trên CÙNG một kết nối: request đầu mang token ADMIN, request sau không mang gì → request sau vẫn là khách")
     void danh_tinh_khong_dinh_lai_ket_noi() throws IOException {

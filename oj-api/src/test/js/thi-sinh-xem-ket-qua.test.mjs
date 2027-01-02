@@ -157,6 +157,19 @@ test('LB-06 · bấm "Tải thêm" hai lần liền: không dòng nào hiện ha
     assert.deepEqual(cacBai(trang), ['/submission.html?id=9', '/submission.html?id=8']);
 });
 
+test('★ TQ-18 · đổi ô lọc mà chưa bấm "Lọc": "Tải thêm" nối tiếp danh sách đang hiện, không trộn hai bộ lọc', async () => {
+    const may = mayDs(trangDs([dong({ submissionId: 9, verdict: 'WA' })], '9'));
+    const trang = await may.mo('/bai-nop.html');
+    const daHoi = () => Object.fromEntries(may.daGui(DS).at(-1).q);
+    await trang.guiForm('loc', { verdict: 'WA' });
+    assert.deepEqual(daHoi(), { verdict: 'WA' });
+    await trang.chon('verdict', 'AC');
+    await trang.bam('them');
+    assert.deepEqual(daHoi(), { verdict: 'WA', cursor: '9' });
+    await trang.guiForm('loc');
+    assert.deepEqual(daHoi(), { verdict: 'AC' });
+});
+
 test('LB-07 · lịch sử của khách: mời đăng nhập, không hỏi máy chủ', async () => {
     const may = trinhDuyet({ phien: null });
     assert.equal((await may.mo('/bai-nop.html')).den, `/login.html?tiep=${encodeURIComponent('/bai-nop.html')}`);

@@ -29,6 +29,15 @@ public class JudgingException extends DomainException {
                 "Chạm rate limit nộp bài (FR-SUB-08)", conLai);
     }
 
+    public static JudgingException quaNhieuBaiCho(int tran) {
+        return new JudgingException(
+                Kind.RATE_LIMITED,
+                "submission.qua_nhieu_bai_cho",
+                "Bài này chưa được nhận: mỗi người chỉ được có tối đa " + tran
+                        + " bài chưa chấm xong cùng lúc. Chờ một bài có kết quả rồi nộp lại.",
+                "Chạm trần " + tran + " bài chưa chấm xong (FR-SUB-08)");
+    }
+
     public static JudgingException emptySource() {
         return new JudgingException(
                 Kind.INVALID,

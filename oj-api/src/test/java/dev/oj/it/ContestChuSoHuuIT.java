@@ -164,6 +164,27 @@ class ContestChuSoHuuIT extends HttpIT {
                 .getBody()).containsEntry("duocSoan", true);
     }
 
+    @Test
+    @DisplayName("★ BM-122 · chủ đề kiêm chủ kỳ thi bị hạ xuống USER → trước giờ thi không xem trước được đề nữa, kể cả đề của mình")
+    void bi_ha_vai_tro_thi_het_xem_truoc() {
+        long ky = kyThiCua(SETTER_ID);
+        try (var chu = GiaLapDanhTinh.dongVai(SETTER_ID, "setter", Role.SETTER)) {
+            author.themDe(ky, PROBLEM_ID, "A", 100);
+        }
+        String kyThi = "/api/v1/contests/" + jdbc.sql("SELECT slug FROM contests WHERE id = :id")
+                .param("id", ky).query(String.class).single();
+
+        String conLaSetter = bearer(SETTER_ID, "setter", Role.SETTER);
+        assertThat(guiTho("GET", kyThi, null, "Authorization", conLaSetter).body()).contains("A-PLUS-B");
+        assertThat(guiTho("GET", "/api/v1/problems/A-PLUS-B", null, "Authorization", conLaSetter).statusCode()).isEqualTo(200);
+
+        String biHa = bearer(SETTER_ID, "setter", Role.USER);
+        assertThat(guiTho("GET", kyThi, null, "Authorization", biHa).body())
+                .contains("\"duocSoan\":false").doesNotContain("A-PLUS-B");
+        assertThat(guiTho("GET", "/api/v1/problems/A-PLUS-B", null, "Authorization", biHa).statusCode()).isEqualTo(404);
+        assertThat(guiTho("GET", "/api/v1/problems", null, "Authorization", biHa).body()).doesNotContain("A-PLUS-B");
+    }
+
     private long kyThiCua(long chu) {
         return contests.tao(new ContestRepository.ContestMoi(
                 "so-huu-" + System.nanoTime(), "Kỳ thi của " + chu, "ICPC",

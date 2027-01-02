@@ -2,6 +2,7 @@ package dev.oj.identity.application.usecase;
 
 import dev.oj.identity.application.port.UserRepository;
 import dev.oj.identity.domain.User;
+import dev.oj.platform.security.AuthorizationException;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.RequiresRole;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,8 @@ public class UpdateProfileUseCase {
 
     public void thucHien(String tenHienThi, Short ngonNguUaDung) {
         User.kiemTraTenHienThi(tenHienThi);
-        users.capNhatHoSo(currentUser.current().id(), tenHienThi.trim(), ngonNguUaDung);
+        if (!users.capNhatHoSo(currentUser.current().id(), tenHienThi.trim(), ngonNguUaDung)) {
+            throw AuthorizationException.taiKhoanDaDoi();
+        }
     }
 }

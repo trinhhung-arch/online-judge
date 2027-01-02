@@ -8,6 +8,7 @@ const bang = document.getElementById('bang');
 const o = document.getElementById('thong-bao');
 const nutThem = document.getElementById('them');
 let cursor = null;
+let loc;
 let luot = 0;
 
 const laNguoiRaDe = vaiTroItNhat('SETTER');
@@ -18,7 +19,6 @@ function thamSoLoc() {
     const q = new URLSearchParams();
     if (form.tag.value.trim()) q.set('tag', form.tag.value.trim());
     if (form.daGiai.value) q.set('daGiai', form.daGiai.value);
-    if (cursor) q.set('cursor', cursor);
     return q;
 }
 
@@ -57,11 +57,14 @@ async function tai(noiTiep = false) {
     const lanNay = ++luot;
     if (!noiTiep) {
         cursor = null;
+        loc = thamSoLoc();
         bang.replaceChildren();
     }
+    // "Tải thêm" nối tiếp đúng danh sách đang hiện, kể cả khi ô lọc đã đổi mà chưa bấm lọc.
+    if (cursor) loc.set('cursor', cursor);
     bao(o, '');
     try {
-        const trang = await goi(`${DS.de.url}?${thamSoLoc()}`);
+        const trang = await goi(`${DS.de.url}?${loc}`);
         if (lanNay !== luot) return;   // đã bấm lần nữa: chỉ lượt cuối được vẽ
         for (const de of trang.items) bang.append(veDong(de));
         cursor = trang.nextCursor;

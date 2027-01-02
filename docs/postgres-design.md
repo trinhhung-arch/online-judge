@@ -140,7 +140,7 @@ và để dành phần còn lại.
 | Index | Phục vụ | Kích thước ở 1M dòng |
 |---|---|---|
 | `submissions_pkey (id)` | mọi thứ | 21 MB |
-| `ix_submissions_user_recent (user_id, id DESC) INCLUDE (problem_id, language_id, created_at)` | FR-SUB-07 lịch sử · FR-SUB-08 rate limit dự phòng | 94 MB |
+| `ix_submissions_user_recent (user_id, id DESC) INCLUDE (problem_id, language_id, created_at)` | FR-SUB-07 lịch sử · FR-SUB-08 rate limit dự phòng và trần bài chưa chấm xong | 94 MB |
 | `ix_submissions_problem_recent (problem_id, id DESC)` | FR-ADM-01 rejudge theo đề · FR-CON-08 dựng lại bảng xếp hạng | 53 MB |
 
 Cố ý **không** có index trên `status`, `verdict`, `contest_id`, `created_at`.
@@ -306,6 +306,10 @@ verdict mới ──► cập nhật contest_standings (theo lô mỗi 2s, khôn
 |---|---|---|
 | `oj_migrator` | Flyway | sở hữu schema, DDL |
 | `oj_app` | `oj-api` lúc chạy | DML, **không** DDL; bị REVOKE như mục 5 |
+
+Script tạo role không đặt mật khẩu, vì repo công khai. Muốn chạy bằng hai role này thì `ALTER ROLE … PASSWORD`
+cho từng role, rồi ghi `OJ_DB_APP_USER`, `OJ_DB_APP_PASSWORD`, `OJ_DB_MIGRATOR_USER`, `OJ_DB_MIGRATOR_PASSWORD`
+vào `.env`.
 
 Đây là 15 phút cấu hình đổi lấy: một lỗ SQL injection lọt lưới cũng không `DROP TABLE` được,
 `audit_log` append-only thành thật (từ **V14** — V8 chỉ khoá bảng cha, xem mục 5), và

@@ -1,16 +1,27 @@
 package dev.oj.contests.application.usecase;
 
+import dev.oj.contests.application.port.ContestRepository;
+import dev.oj.contests.domain.Contest;
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.platform.config.AppPropertiesGia;
 import dev.oj.platform.config.ContestProperties;
 import dev.oj.platform.error.DomainException;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
+import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -124,5 +135,75 @@ class TaoKyThiKiemTraTest {
         hopLe(voiPhutPhat(PHUT_PHAT_TOI_DA));
         loi(voiPhutPhat(PHUT_PHAT_TOI_DA + 1), "contest.penalty_qua_lon");
         loi(voiPhutPhat(40_000), "contest.penalty_qua_lon");
+    }
+
+    private final KhoGia kho = new KhoGia();
+    private final List<Audit> audit = new ArrayList<>();
+
+    private record Audit(String hanhDong, String loai, Long id, Map<String, Object> chiTiet) {
+    }
+
+    private long tao(AuthorContestUseCase.Lenh lenh) {
+        return new AuthorContestUseCase(() -> new CurrentUser(2L, "setter", Role.SETTER), kho, null,
+                null, (h, l, id, ct) -> audit.add(new Audit(h, l, id, ct)),
+                AppPropertiesGia.macDinh(), Clock.fixed(BAY_GIO, ZoneOffset.UTC)).tao(lenh);
+    }
+
+    @Test
+    @DisplayName("★ AT-17 · tạo kỳ thi: mã và tiêu đề được cắt khoảng trắng hai đầu, người tạo là người gọi, audit CONTEST_CREATED mang mã đã cắt và thể thức")
+    void at17_tao_ky_thi() {
+        long id = tao(lenh("  thi-thu ", " Thi thử  ", BAT_DAU, KET_THUC, null));
+
+        assertThat(kho.daTao).singleElement().satisfies(c -> {
+            assertThat(c.slug()).isEqualTo("thi-thu");
+            assertThat(c.title()).isEqualTo("Thi thử");
+            assertThat(c.createdBy()).isEqualTo(2L);
+        });
+        assertThat(audit).containsExactly(new Audit("CONTEST_CREATED", "contest", id,
+                Map.of("slug", "thi-thu", "format", "ICPC")));
+    }
+
+    @Test
+    @DisplayName("★ AT-18 · lệnh tạo bị từ chối vì sai quy tắc hay vì trùng mã → không có dòng audit nào; sai quy tắc thì chưa chạm tới kho")
+    void at18_tu_choi_thi_khong_audit() {
+        assertThatThrownBy(() -> tao(voiSlug("a")))
+                .hasFieldOrPropertyWithValue("code", "contest.slug_khong_hop_le");
+        assertThat(kho.daTao).isEmpty();
+
+        kho.trungMa = true;
+        assertThatThrownBy(() -> tao(voiSlug("thi-thu")))
+                .hasFieldOrPropertyWithValue("code", "contest.slug_da_ton_tai");
+        assertThat(audit).isEmpty();
+    }
+
+    private static final class KhoGia implements ContestRepository {
+
+        final List<ContestMoi> daTao = new ArrayList<>();
+        boolean trungMa;
+
+        @Override
+        public long tao(ContestMoi contest) {
+            if (trungMa) {
+                throw ContestsException.khongHopLe("contest.slug_da_ton_tai", "fake");
+            }
+            daTao.add(contest);
+            return 10L;
+        }
+
+        @Override public Optional<Contest> timTheoId(long c) { throw chuaCan(); }
+        @Override public Optional<Contest> timTheoSlug(String s) { throw chuaCan(); }
+        @Override public List<DeCuaContest> deCua(long c) { throw chuaCan(); }
+        @Override public boolean daDangKy(long c, long u) { throw chuaCan(); }
+        @Override public void dangKy(long c, long u, Instant l) { throw chuaCan(); }
+        @Override public List<Contest> danhSach(Long s, int g) { throw chuaCan(); }
+        @Override public List<Contest> canCapNhat(Instant b) { throw chuaCan(); }
+        @Override public Optional<Instant> chotBangLuc(long c) { throw chuaCan(); }
+        @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
+        @Override public List<Contest> canDongBang(Instant b) { throw chuaCan(); }
+        @Override public boolean congBo(long c, Instant l) { throw chuaCan(); }
+    }
+
+    private static UnsupportedOperationException chuaCan() {
+        return new UnsupportedOperationException("Không thuộc phạm vi test này");
     }
 }

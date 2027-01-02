@@ -75,6 +75,24 @@ class ResultBufferTest {
         }
     }
 
+    @Test
+    @DisplayName("★ BK-05 · API chết lâu: 200 kết quả dồn lại, API sống lại thì gửi đủ, mỗi bài đúng một lần")
+    void api_chet_lau_thi_van_gui_du() throws Exception {
+        var api = new FakeApi();
+        api.transientFailures.set(Integer.MAX_VALUE);
+
+        try (var buffer = new ResultBuffer(api, properties())) {
+            for (long id = 1; id <= 200; id++) {
+                buffer.submit(result(id, Verdict.AC));
+            }
+            assertThat(buffer.pendingCount()).isEqualTo(200);
+
+            api.transientFailures.set(0);
+            waitUntil(() -> buffer.pendingCount() == 0);
+            assertThat(api.sent).extracting(JudgeResultDto::submissionId).hasSize(200).doesNotHaveDuplicates();
+        }
+    }
+
     private static class FakeApi extends JudgeApiClient {
 
         final List<JudgeResultDto> sent = new CopyOnWriteArrayList<>();
