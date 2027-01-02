@@ -123,7 +123,7 @@ public final class AppPropertiesGia {
         return new AppProperties(
                 submission,
                 new AppProperties.Judge(Duration.ofSeconds(120), Duration.ofSeconds(15),
-                        2, 2, 20, "mac-m1max-host", Duration.ofMinutes(30), 5.0,
+                        2, 2, 20, "mac-m1max-host", Duration.ofMinutes(2), Duration.ofSeconds(30), 5.0,
                         Duration.ofSeconds(10),
                         new RejudgeProperties(2, Duration.ofSeconds(5), 200)),
                 new AppProperties.Page(20, 50),

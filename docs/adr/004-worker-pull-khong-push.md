@@ -10,5 +10,7 @@ tự vào việc. `FOR UPDATE SKIP LOCKED` lo phần không-giao-trùng mà khô
 Đây cũng là thứ làm bài test scalability tuần 12 (Mac + hai WSL) không tốn đồng nào.
 
 **Hệ quả chấp nhận.** Có độ trễ giao việc bằng một nhịp poll cho tới khi RabbitMQ vào ở M6.
-Server không biết có bao nhiêu worker đang sống — số liệu đó lấy từ `judge_hosts.last_seen_at`,
-cập nhật ngoài đường nóng (M6).
+Server không giữ danh sách worker nên chỉ biết máy nào còn sống qua chính việc nó xin bài: mỗi lần
+`claim`, API ghi `judge_hosts.last_seen_at`, tối đa 30 giây một lần và ngoài giao dịch nhận việc. Máy
+im lặng quá 2 phút mà không giữ bài nào thì không còn được đếm. (Sửa 2027-01-01: trước đó số này lấy
+từ phép đo tốc độ 15 phút một lần.)

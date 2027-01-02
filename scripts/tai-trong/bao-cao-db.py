@@ -138,8 +138,8 @@ def canh_bao(d, nguong, nop_202):
     so_bai = doc_so(m, 'db_so_bai', 'value') or 0
     if doc_so(m, 'may_cham_song', 'min') == 0:
         if so_bai and doc_so(m, 'db_chua_xong', 'value') == 0:
-            print('\n  ⚠️  mayChamSong = 0 nhưng mọi bài vẫn có verdict: worker KHÔNG gửi phép đo máy (chế độ giả')
-            print('     lập, hoặc tên máy không có trong judge_hosts). Số đường chấm không đại diện máy chấm chuẩn.')
+            print('\n  ⚠️  mayChamSong = 0 nhưng mọi bài vẫn có verdict: tên máy của worker không có trong judge_hosts')
+            print('     (hoặc bị tắt ở đó). Số đường chấm không đại diện máy chấm chuẩn.')
         else:
             print('\n  ⛔ Có lúc KHÔNG còn máy chấm nào sống — đường chấm đo một hệ thống không chấm bài.')
     if so_bai > nop_202:
