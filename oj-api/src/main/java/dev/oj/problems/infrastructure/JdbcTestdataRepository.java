@@ -110,6 +110,8 @@ public class JdbcTestdataRepository implements TestdataRepository {
 
     @Override
     public int phienBanKeTiep(long problemId) {
+        // Đợi người đang đổi giới hạn lưu xong: họ cũng lấy số kế tiếp, trùng số là hai bộ test trộn vào nhau.
+        khoaDe(problemId);
         return jdbc.sql(PHIEN_BAN_KE_TIEP).param("problemId", problemId)
                 .query(Integer.class).single();
     }

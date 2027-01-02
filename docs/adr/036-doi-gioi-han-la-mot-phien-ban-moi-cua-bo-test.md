@@ -15,7 +15,8 @@ hoặc cách tính điểm đổi, và đề đã có bài nộp, thì trong cù
 - `audit_log` ghi giá trị trước, giá trị sau, phiên bản và số của job (`PROBLEM_LIMITS_CHANGED`).
 
 Đề chưa có bài nộp, hoặc chỉ sửa chữ, thì không có gì ở trên xảy ra. Bộ test đang được nạp thì từ chối lưu
-(409), vì việc nạp đã giữ trước một số phiên bản và ghi đè lên đúng số ấy.
+(409), vì việc nạp đã giữ trước một số phiên bản và ghi đè lên đúng số ấy. Chiều ngược lại, việc nạp đợi
+dòng đề được nhả rồi mới lấy số phiên bản.
 
 **Lý do.** Mọi thứ 032 dựng lên dùng lại được nguyên vẹn: job chấm lại, việc dựng bảng xếp hạng chờ chấm
 lại xong, và phép thử "bài đang chấm bằng bản cũ". Không cần cột, migration hay câu truy vấn mới trên bảng

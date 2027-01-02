@@ -156,6 +156,20 @@ class DoiCachChamIT extends DeDaXuatBanHttpIT {
         assertThat(nop.orTimeout(5, TimeUnit.SECONDS).join()).isPositive();
     }
 
+    @Test
+    @DisplayName("★ gói test mới tới đúng lúc giới hạn đang được lưu → nó đợi lưu xong rồi lấy số phiên bản sau, không ghi đè lên phiên bản vừa tạo")
+    void nap_bo_test_doi_luot_sua() {
+        var so = new TransactionTemplate(txManager).execute(s -> {
+            testdata.khoaDe(de);
+            testdata.sangPhienBanMoi(de, SETTER_ID);
+            var dangLay = CompletableFuture.supplyAsync(() -> testdata.phienBanKeTiep(de));
+            assertThatThrownBy(() -> dangLay.get(700, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            return dangLay;
+        });
+
+        assertThat(so.orTimeout(5, TimeUnit.SECONDS).join()).isEqualTo(3);
+    }
+
     private static long viecChamLai(ResponseEntity<?> traLoi) {
         assertThat(traLoi.getHeaders().getFirst("X-Rejudge-Job")).as("phải có việc chấm lại").isNotNull();
         return Long.parseLong(traLoi.getHeaders().getFirst("X-Rejudge-Job"));
