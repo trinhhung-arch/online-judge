@@ -232,16 +232,19 @@ oj:
     timeout: 30s
 
   datasource:
+    # connection-timeout tính bằng mili giây, HikariConfig không đọc được dạng "5s".
     app:
       jdbc-url: ${OJ_DB_URL:jdbc:postgresql://localhost:5432/ojdb}
       username: ${OJ_DB_APP_USER:ojuser}
       password: ${OJ_DB_APP_PASSWORD:ojpass}
       maximum-pool-size: 20
+      connection-timeout: 5000
       pool-name: oj-app
     judge:
       jdbc-url: ${OJ_DB_URL:jdbc:postgresql://localhost:5432/ojdb}
       username: ${OJ_DB_APP_USER:ojuser}
       password: ${OJ_DB_APP_PASSWORD:ojpass}
       maximum-pool-size: 6
+      connection-timeout: 5000
       pool-name: oj-judge
       connection-init-sql: SET jit = off

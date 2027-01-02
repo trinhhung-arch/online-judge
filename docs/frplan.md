@@ -166,11 +166,13 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 > **FR-PROB-06 chưa dùng được** (2026-12-22): phần chấm theo nhóm đã có, nhưng chưa có chỗ nhập nhóm test. Vì thế API từ chối `SUBTASK` (400) và trang soạn đề bỏ lựa chọn này.
 
+> **FR-PROB-03** (2027-01-02): ở trang soạn đề, mở đề khác thì ô chọn gói test trống lại, để gói đã chọn cho đề trước không nạp nhầm vào đề sau.
+
 ### 2.3 — FR-SUB · Nộp bài và chấm bài  *(M1 — lõi của toàn dự án)*
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
-| FR-SUB-01 | Nộp bài: chọn ngôn ngữ, dán hoặc upload source **≤ 64KB**. Chọn tệp thì mã hiện ở khung soạn để xem lại rồi mới nộp; tệp phải là văn bản UTF-8, và trang hỏi trước khi thay mã đang có (2026-12-24). Khung soạn có số dòng, tô màu, Tab và Enter thụt 4 dấu cách; không dựng được thì trang lùi về ô chữ thường, vẫn nộp được (2026-12-30). Mất kết nối lúc nộp thì trang nói bài có thể đã được nhận và nhắc xem "Bài nộp của tôi" trước khi nộp lại (2026-12-30) | AI2 (giới hạn prompt), SEC | Must |
+| FR-SUB-01 | Nộp bài: chọn ngôn ngữ, dán hoặc upload source **≤ 64KB**. Chọn tệp thì mã hiện ở khung soạn để xem lại rồi mới nộp; tệp phải là văn bản UTF-8, và trang hỏi trước khi thay mã đang có (2026-12-24). Khung soạn có số dòng, tô màu, Tab và Enter thụt 4 dấu cách; không dựng được thì trang lùi về ô chữ thường, vẫn nộp được (2026-12-30). Mất kết nối lúc nộp thì trang nói bài có thể đã được nhận và nhắc xem "Bài nộp của tôi" trước khi nộp lại (2026-12-30). Máy chủ hỏng đúng lúc nộp thì trang nói bài có thể chưa được nhận và cũng nhắc như vậy, kho dữ liệu chết thì câu ấy hiện sau khoảng 10 giây; mã quá 64KB thì trang nói ngay, không gửi đi (2027-01-02) | AI2 (giới hạn prompt), SEC | Must |
 | FR-SUB-02 | **Hệ thống trả `submissionId` + trạng thái `QUEUED` trong ≤300ms. Verdict đến sau.** | **P2, R1, S1** | **Must** |
 | FR-SUB-03 | Vòng trạng thái `QUEUED → JUDGING → DONE`. Bài ở `JUDGING` mà worker **im lặng quá 120s** tự về `QUEUED` — tối đa 2 lần; lần thứ 3 thì nhận `IE` thay vì quay vòng mãi (V16, ADR 019). Mỗi lô tiến độ gia hạn 120s, nên bài chấm lâu mà worker còn sống không bị thu hồi (ADR 026). Slot trống nhận bài trực tiếp trước bài chấm lại; trong cùng loại thì ưu tiên người đang có ít bài được chấm hơn, bằng nhau thì ai nộp trước được trước (2026-12-24, ADR 031) | R1, R3, P6 | Must |
 | FR-SUB-04 | Bảy verdict: `AC` `WA` `TLE` `MLE` `RE` `CE` `IE` | — | Must |
@@ -215,6 +217,9 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 > lại…" và tự nối lại. Mọi trang chờ một lần đọc dữ liệu tối đa 30 giây; nộp bài và các lệnh ghi khác không bị cắt. Tên
 > hiển thị nằm trong khung riêng: ký tự đảo chiều chữ hay dấu chồng dấu trong tên không làm đọc sai tên đăng nhập đi kèm.
 
+> **FR-CON-04, FR-SUB-05** (2027-01-02): một người xem ngừng nhận dữ liệu thì chỉ luồng của họ đứng, nhịp giữ kết nối
+> của mọi người khác vẫn chạy. Bảng vừa chốt thì người đang xem luôn được báo một lần, phòng khi tin của bài cuối đã mất.
+
 ### 2.5 — FR-AI · AI Code Reviewer  *(tuần 14–15 nếu chọn phương án C)*
 
 > ## ⚠️ TOÀN BỘ MỤC NÀY CHƯA ĐƯỢC LÀM
@@ -252,7 +257,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-ADM-01 | **Rejudge hàng loạt** — job nền, có tiến độ, dừng/tiếp được, **ưu tiên thấp hơn bài nộp trực tiếp** | **P4, P6**, Quy tắc 5 | Must |
 | FR-ADM-02 | Xem `audit_log`, lọc theo người thực hiện / hành động / thời gian, phân trang | SEC, S3 | Must |
 | FR-ADM-03 | Quản lý người dùng: đổi vai trò, vô hiệu hoá | SEC | Must |
-| FR-ADM-04 | Dashboard vận hành: độ dài hàng đợi · thời gian chờ · số worker sống · tỉ lệ IE · drift, kèm đường dẫn tới từng kỳ thi đang lệch (2026-12-27) · chi phí LLM | P, R3, AI2 | Must |
+| FR-ADM-04 | Dashboard vận hành: độ dài hàng đợi · thời gian chờ · số worker sống · số bài đã chấm và tỉ lệ IE, cả hai đếm từ lúc API khởi động (2027-01-02) · drift, kèm đường dẫn tới từng kỳ thi đang lệch (2026-12-27) · chi phí LLM | P, R3, AI2 | Must |
 | FR-ADM-05 | **Trang trạng thái công khai**: "hiện có N bài đang chờ, thời gian chờ ước tính Xs", kèm mục "Máy chấm" ghi những chỗ khác với máy tính của thí sinh (2026-12-24) | U, A | Should |
 | FR-ADM-06 | Bật/tắt nhận bài nộp mới (chế độ bảo trì) — bài đang chấm vẫn chấm xong. Trang đề mở lúc bảo trì khoá nút nộp, hỏi lại mỗi 10 giây và tự mở nút khi hết bảo trì (2026-12-26) | A, R1 | Must |
 

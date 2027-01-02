@@ -112,9 +112,8 @@ public class StandingsUpdater {
         if (ketQua == null) {
             return;
         }
-        if (ketQua.soNguoiTinhLai() > 0 || ketQua.vuaCongBo()) {
-            publisher.bangDaDoi(contest.id());
-        }
+        // Luôn báo: tin của bài cuối có thể đã mất lúc Redis không trả lời, mà chốt rồi thì bảng không đổi nữa.
+        publisher.bangDaDoi(contest.id());
         if (ketQua.vuaCongBo()) {
             auditLog.ghi("CONTEST_STANDINGS_REVEALED", "contest", contest.id(),
                     Map.of("slug", contest.slug(), "tuDong", true));

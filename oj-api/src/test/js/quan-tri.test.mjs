@@ -47,3 +47,12 @@ test('★ DS-26 · số lệch bảng xếp hạng chỉ rõ kỳ thi nào lệc
     assert.equal(oLech().textContent, '0');
     assert.deepEqual(noi(), []);
 });
+
+test('TQ-15 · hai số đếm lại từ đầu khi API khởi động thì nhãn nói rõ đếm từ lúc nào', async () => {
+    soLieu = { baiDaCham: 142, tiLeIe: 0.01 };
+    await id('lam-moi').ban('click');
+    const con = id('bang-so').children;
+    const nhan = (so) => con[con.findIndex((c) => c.textContent === so) - 1].textContent;
+    assert.match(nhan('142'), /từ lúc API khởi động$/);
+    assert.match(nhan('1.00%'), /từ lúc API khởi động$/);
+});

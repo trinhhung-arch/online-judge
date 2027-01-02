@@ -98,6 +98,8 @@ class NhipTungKyThiTest {
         updater(new JudgingGia()).nhip();
 
         assertThat(contests.loiGoi).containsExactly("chot 1");
+        assertThat(bus.daBao).as("TT-38: tin của bài cuối có thể đã mất, chốt rồi thì bảng không đổi nữa")
+                .containsExactly(1L);
     }
 
     @Test
@@ -164,10 +166,11 @@ class NhipTungKyThiTest {
     }
 
     private final List<String> audit = new ArrayList<>();
+    private final BusGia bus = new BusGia();
 
     private StandingsUpdater updater(JudgingGia judging) {
         return new StandingsUpdater(contests, standings, new KhoaGia(null), judging,
-                new BusGia(), (h, l, id, ct) -> audit.add(h), AppPropertiesGia.macDinh(), CLOCK,
+                bus, (h, l, id, ct) -> audit.add(h), AppPropertiesGia.macDinh(), CLOCK,
                 new TxGia());
     }
 

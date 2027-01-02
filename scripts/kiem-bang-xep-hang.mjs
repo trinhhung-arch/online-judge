@@ -130,6 +130,8 @@ function kiem(ten, dung, them = '') {
 await moTrang();
 kiem('UI-01 bảng trống: một dòng "Chưa có ai ghi điểm."',
     chuTrenTrang().join() === 'Chưa có ai ghi điểm.');
+kiem('UI-40 câu báo bảng trống trải hết sáu cột',
+    document.getElementById('bang-xep-hang').con[0].con[0].colSpan === 6);
 kiem('UI-02 khách: hỏi lại định kỳ, không mở luồng', nhip.length === 1 && luong.length === 0);
 kiem('TT-22 khách hỏi lại thưa, ít nhất 10 giây một lần', nhip[0].ms >= 10_000, `${nhip[0].ms} ms`);
 

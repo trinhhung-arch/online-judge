@@ -124,6 +124,27 @@ test('NT-09, NT-23 · cổng mạng trả trang HTML lỗi 502: cũng không rõ
     assert.equal(trang.o('nop').disabled, false);
 });
 
+test('NT-24 · máy chủ hỏng đúng lúc nộp (lỗi 500): hiện câu của máy chủ, nhắc xem lại trước khi nộp lại, mã còn nguyên', async () => {
+    const may = mayCoDe().tra(NOP, loi(500, 'internal.error', 'Có lỗi phía hệ thống. Nếu cần báo lỗi, gửi kèm mã sự cố 5bb1.'));
+    const trang = await daGoMa(may);
+    await trang.bam('nop');
+    assert.equal(trang.chu('thong-bao'), 'Có lỗi phía hệ thống. Nếu cần báo lỗi, gửi kèm mã sự cố 5bb1. '
+        + 'Bài có thể chưa được nhận. Xem "Bài nộp của tôi" trước khi nộp lại.');
+    assert.equal(trang.o('ma-nguon').value, CPP);
+    assert.equal(trang.o('nop').disabled, false);
+});
+
+test('NT-26 · mã dài hơn 64 KB: trang nói ngay và không gửi; đúng 64 KB thì vẫn gửi', async () => {
+    const may = mayCoDe();
+    const quaDai = await daGoMa(may, '// ă\n'.repeat(11_000));   // 66 000 byte UTF-8, nhưng chỉ 55 000 ký tự
+    await quaDai.bam('nop');
+    assert.equal(quaDai.chu('thong-bao'), 'Mã nguồn lớn hơn 64KB.');
+    assert.equal(quaDai.o('nop').disabled, false);
+    assert.equal(may.daGui(NOP).length, 0);
+    await (await daGoMa(may, 'a'.repeat(65_536))).bam('nop');
+    assert.equal(may.daGui(NOP).length, 1);
+});
+
 test('NT-10 · phiên hết hạn đúng lúc bấm nộp: tự làm mới rồi gửi lại nguyên bài, thí sinh không thấy gì', async () => {
     const may = mayCoDe().tra(NOP, HET_HAN, json({ submissionId: 81, status: 'QUEUED' }, 202))
         .tra(LAM_MOI, PHIEN_MOI);
