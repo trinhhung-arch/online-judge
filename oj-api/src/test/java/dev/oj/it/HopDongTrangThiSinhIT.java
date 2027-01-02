@@ -1,6 +1,7 @@
 package dev.oj.it;
 
 import dev.oj.contract.Verdict;
+import dev.oj.identity.domain.MaTotp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -26,11 +29,12 @@ class HopDongTrangThiSinhIT extends PhongThiHttpIT {
     @Autowired ObjectMapper json;
 
     private JsonNode mau;
+    private long kyThi;
 
     @BeforeEach
     void docMau() throws IOException {
         mau = json.readTree(Files.readString(MAU));
-        dangThi("ICPC", null, List.of(USER_ID));
+        kyThi = dangThi("ICPC", null, List.of(USER_ID));
     }
 
     @Test
@@ -63,6 +67,30 @@ class HopDongTrangThiSinhIT extends PhongThiHttpIT {
         }
         khop("baiNop", doc(bai));
         khop("dongBaiNop", doc(BAI_NOP).get("items").get(0));
+    }
+
+    @Test
+    @DisplayName("★ HD-03 · tạo tài khoản, bật hai lớp, xem bảng xếp hạng: API có đủ những trường mà test giao diện đang giả lập")
+    void hd03_tai_khoan_va_bang() {
+        String matKhau = "x".repeat(16);
+        khop("captcha", doc("/api/v1/auth/captcha"));
+        khop("dangKy", gui("/api/v1/auth/register", bearerDev(), Map.of("handle", "nguyen-an",
+                "email", "an@oj.test", "displayName", "An", "password", matKhau)));
+        String token = "Bearer " + login("nguyen-an", matKhau).getBody().get("accessToken");
+        khop("haiLop", doc("/api/v1/me/2fa"));
+        JsonNode khoa = gui("/api/v1/me/2fa/bat-dau", token, Map.of("password", matKhau));
+        khop("haiLopKhoa", khoa);
+        khop("haiLopMa", gui("/api/v1/me/2fa/xac-nhan", token, Map.of("ma",
+                MaTotp.luc(khoa.get("secretBase32").asString(), Instant.now().getEpochSecond()))));
+
+        nopDuoc(bearerDev(), MA);
+        cham(mayChamNhan(), Verdict.AC, 100);
+        updater.capNhat(du.doc(kyThi));
+        khop("bang", doc("/api/v1/contests/" + kyThi + "/standings"));
+    }
+
+    private JsonNode gui(String duong, String token, Map<String, ?> than) {
+        return json.valueToTree(goi(http.post().uri(duong).header("Authorization", token).body(than)).getBody());
     }
 
     private JsonNode doc(String duong) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { baiNop, lang, loi, luongGia, matMang, trinhDuyet, troi } from './trinh-duyet-gia.mjs';
+import { baiNop, json, lang, loi, luongGia, matMang, treo, trinhDuyet, troi } from './trinh-duyet-gia.mjs';
 
 const TRANG = '/submission.html?id=77';
 const CHI_TIET = 'GET /api/v1/submissions/77';
@@ -152,4 +152,56 @@ test('CD-14 · chờ rất lâu (10 phút, không máy chấm nào): trang vẫn
     assert.equal(trang.chu('trang-thai'), 'Đang chờ chấm');
     assert.equal(trang.chu('thong-bao'), '');
     assert.equal(may.daGui(CHI_TIET).length, 201);
+});
+
+test('CD-22 · tin "chấm xong" không tới mà luồng vẫn mở: trang tự hỏi lại, có kết quả thì đóng luồng và thôi hỏi', async () => {
+    const { may, l, trang } = await dangCho({ sauDo: [matMang, SAI] });
+    for (let i = 0; i < 10; i++) {
+        await troi(15_000);
+        if (l.dangMo) l.guiTho(':ping\n\n');
+    }
+    assert.equal(trang.chu('trang-thai'), 'Đã chấm xong');
+    assert.equal(trang.chu('verdict'), 'WA');
+    assert.equal(l.dangMo, false);
+    assert.equal(may.daGui(CHI_TIET).length, 3);
+});
+
+test('CD-22 · hỏi lại giữa lúc đang chấm: không xoá số test đã chạy; bài quay lại hàng đợi mà mất tin thì vẫn thấy', async () => {
+    const { l, trang } = await dangCho({ sauDo: [baiNop({ status: 'JUDGING' }), baiNop({ attempt: 2 }), SAI] });
+    l.gui(suKien('JUDGING', { testsDone: 20, totalTests: 50 }));
+    await troi(30_000);
+    assert.equal(trang.chu('tien-do'), 'Đã chạy 20/50 test.');
+    await troi(30_000);
+    assert.equal(trang.chu('trang-thai'), 'Đang chờ chấm');
+    assert.equal(trang.chu('tien-do'), 'Chưa có kết quả. Trang tự cập nhật khi chấm xong.');
+});
+
+test('CD-22 · câu trả lời hỏi từ trước về sau tin "chấm xong": kết quả vẫn còn trên màn hình', async () => {
+    const cu = treo();
+    const { l, trang } = await dangCho({ sauDo: [cu.traLoi, SAI] });
+    await troi(30_000);
+    l.gui(suKien('DONE', { verdict: 'WA' }));
+    await lang();
+    cu.xong(json(baiNop({ status: 'JUDGING' })));
+    await lang();
+    assert.equal(trang.chu('trang-thai'), 'Đã chấm xong');
+    assert.equal(trang.chu('verdict'), 'WA');
+    assert.deepEqual(trang.dong('chi-tiet')[1], ['Kết quả', 'WA']);
+});
+
+test('CD-23 · đang chờ mà bài bị ban tổ chức ẩn, hoặc hết phiên: nói ra, bỏ câu "tự cập nhật", đóng luồng và thôi hỏi', async () => {
+    for (const [tuChoi, cau, conChiTiet] of [
+        [loi(404, 'submission.not_found', 'Không tìm thấy bài nộp này.'), 'Không tìm thấy bài nộp này.', false],
+        [loi(401, 'auth.chua_dang_nhap', 'x'), 'Bạn không còn đăng nhập. Đăng nhập lại để xem kết quả', true],
+    ]) {
+        for (const mo of [() => dangCho({ sauDo: [tuChoi] }), () => khongCoLuong(baiNop(), tuChoi)]) {
+            const { may, l, trang } = await mo();
+            await troi(120_000);
+            assert.equal(trang.chu('thong-bao'), cau);
+            assert.equal(trang.chu('tien-do'), '');
+            assert.equal(trang.dong('chi-tiet').length > 0, conChiTiet);
+            assert.equal(may.daGui(CHI_TIET).length, 2);
+            assert.ok(!l?.dangMo);
+        }
+    }
 });

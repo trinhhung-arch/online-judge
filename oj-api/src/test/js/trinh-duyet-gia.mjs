@@ -29,11 +29,19 @@ class PhanTu {
     get value() {
         if (this.the !== 'select') return this.giaTri ?? '';
         const cac = this.children.map((c) => c.value);
-        return (this.giaTri === undefined ? cac[0] : cac.find((v) => v === this.giaTri)) ?? '';
+        return (cac.includes(this.giaTri) ? this.giaTri : cac[0]) ?? '';
     }
-    set value(v) { this.giaTri = String(v); }
+    set value(v) {
+        this.giaTri = String(v);
+        // Như trình duyệt thật: chọn mục chưa có trong ô thì không được, mục ấy tới sau cũng không tự được chọn.
+        if (this.the === 'select' && this.value !== this.giaTri) this.giaTri = undefined;
+    }
     append(...c) { this.con.push(...c); }
-    prepend(...c) { this.con.unshift(...c); }
+    appendChild(c) { this.con.push(c); return c; }
+    after(...c) {
+        const { con } = [document.body, ...moi(document.body)].find((e) => e.con.includes(this));
+        con.splice(con.indexOf(this) + 1, 0, ...c);
+    }
     replaceChildren(...c) { this.con = c; }
     insertAdjacentElement(_, c) { this.keBen = c; }
     setAttribute(k, v) { this.thuoc[k] = String(v); }
@@ -43,7 +51,7 @@ class PhanTu {
     querySelector(q) { return tim(this, q)[0] ?? null; }
 }
 
-const moi = (goc) => goc.children.flatMap((c) => [c, ...moi(c)]);
+export const moi = (goc) => goc.children.flatMap((c) => [c, ...moi(c)]);
 
 function tim(goc, q) {
     const [, the, lop, thuoc, giaTri] = q.match(/^(\w+)(?:\.([\w-]+))?(?:\[(\w+)=(\w+)\])?$/);
@@ -75,6 +83,8 @@ function docHtml(html) {
     }
     return chong[0];
 }
+
+export const docTrang = (tep) => docHtml(readFileSync(join(TINH, tep), 'utf8'));
 
 let may;
 
@@ -269,4 +279,20 @@ export function mayCoDe(tuyChon) {
         .tra('GET /api/v1/status', HE_THONG)
         .tra('GET /api/v1/me', MAU.hoSo)
         .tra(NOP, json(MAU.nhanBai, 202));
+}
+
+export const CAC_TRANG = ['/index.html', '/contests.html', '/contest.html?slug=thi-thu', TRANG_DE, '/submission.html?id=77',
+    '/bai-nop.html', '/login.html', '/ho-so.html', '/trang-thai.html'];
+
+/** Máy chủ trả đủ dữ liệu cho mọi trang của thí sinh đang trong giờ thi. */
+export function mayDuDuLieu() {
+    return mayCoDe()
+        .tra('GET /api/v1/problems', { items: [MAU.dongDe, { ...MAU.dongDe, code: 'B', daGiai: true }], nextCursor: '1' })
+        .tra('GET /api/v1/contests', { items: [MAU.dongKyThi], nextCursor: '1' })
+        .tra('GET /api/v1/contests/thi-thu', { ...MAU.kyThi, trangThai: 'DANG_CHAY', daDangKy: true })
+        .tra('GET /api/v1/contests/5/standings', MAU.bang)
+        .tra('GET /api/v1/contests/5/standings/stream', luongGia().traLoi)
+        .tra('GET /api/v1/submissions', { items: [MAU.dongBaiNop], nextCursor: '1' })
+        .tra('GET /api/v1/submissions/77', baiNop({ status: 'DONE', verdict: 'CE', compileLog: 'lỗi' }))
+        .tra('GET /api/v1/auth/captcha', MAU.captcha).tra('GET /api/v1/me/2fa', MAU.haiLop);
 }

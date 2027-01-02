@@ -39,7 +39,7 @@
             <p class="goi-y">Đổi mật khẩu sẽ đăng xuất bạn khỏi <strong>mọi thiết bị</strong>,
                 kể cả thiết bị này. Bạn sẽ cần đăng nhập lại.</p>
 
-            <form id="form-mat-khau" novalidate>
+            <form id="form-mat-khau" method="post" novalidate>
                 <label for="mat-khau-cu">Mật khẩu hiện tại</label>
                 <input id="mat-khau-cu" name="matKhauCu" type="password"
                        autocomplete="current-password" required>
@@ -69,7 +69,7 @@
             <div id="xac-minh-chua" hidden>
                 <p><button type="button" id="nut-gui-ma">Gửi mã tới email của tôi</button></p>
 
-                <form id="form-xac-minh" novalidate hidden>
+                <form id="form-xac-minh" method="post" novalidate hidden>
                     <label for="xac-minh-ma">Mã 6 chữ số trong thư</label>
                     <input id="xac-minh-ma" name="ma" inputmode="numeric"
                            autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required
@@ -94,7 +94,7 @@
             <p id="hai-lop-trang-thai" class="goi-y" role="status" aria-live="polite">Đang tải…</p>
 
             <div id="hai-lop-tat" hidden>
-                <form id="form-hai-lop-bat" novalidate>
+                <form id="form-hai-lop-bat" method="post" novalidate>
                     <label for="hai-lop-bat-mat-khau">Mật khẩu hiện tại</label>
                     <input id="hai-lop-bat-mat-khau" name="password" type="password"
                            autocomplete="current-password" required>
@@ -111,7 +111,7 @@
                 <p class="goi-y">Không quét được? Nhập tay khoá này vào ứng dụng:</p>
                 <p><code id="hai-lop-bi-mat"></code></p>
 
-                <form id="form-hai-lop-xac-nhan" novalidate>
+                <form id="form-hai-lop-xac-nhan" method="post" novalidate>
                     <label for="hai-lop-ma">Mã 6 chữ số từ ứng dụng</label>
                     <input id="hai-lop-ma" name="ma" inputmode="numeric" autocomplete="one-time-code"
                            pattern="[0-9]{6}" maxlength="6" required>
@@ -130,7 +130,7 @@
             </div>
 
             <div id="hai-lop-bat" hidden>
-                <form id="form-hai-lop-tat" novalidate>
+                <form id="form-hai-lop-tat" method="post" novalidate>
                     <p class="goi-y">Tắt cần <strong>cả</strong> mật khẩu lẫn mã hiện tại —
                         để một phiên bị chiếm không tự tắt được lớp bảo vệ này.</p>
 

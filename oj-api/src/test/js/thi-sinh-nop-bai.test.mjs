@@ -104,21 +104,23 @@ test('NT-07 · bị từ chối (bảo trì, mã quá dài, ngôn ngữ vừa t�
     }
 });
 
-test('NT-08 · rớt mạng lúc nộp: báo không gửi được, mã còn nguyên, bấm lại là gửi được', async () => {
+const CHUA_RO = 'Mất kết nối khi gửi, bài có thể đã được nhận. Xem "Bài nộp của tôi" trước khi nộp lại.';
+
+test('NT-08, NT-23 · rớt mạng lúc nộp: không khẳng định bài chưa tới, nhắc xem lại trước; mã còn nguyên, nộp lại được', async () => {
     const may = mayCoDe().tra(NOP, matMang, json({ submissionId: 79, status: 'QUEUED' }, 202));
     const trang = await daGoMa(may);
     await trang.bam('nop');
-    assert.equal(trang.chu('thong-bao'), 'Không gửi được bài nộp.');
+    assert.equal(trang.chu('thong-bao'), CHUA_RO);
     assert.equal(trang.o('ma-nguon').value, CPP);
     await trang.bam('nop');
     assert.equal(trang.den, '/submission.html?id=79');
 });
 
-test('NT-09 · cổng mạng trả trang HTML lỗi 502: báo câu chung, trang không vỡ', async () => {
+test('NT-09, NT-23 · cổng mạng trả trang HTML lỗi 502: cũng không rõ bài đã tới chưa, trang không vỡ', async () => {
     const may = mayCoDe().tra(NOP, new Response('<html>502</html>', { status: 502, headers: { 'content-type': 'text/html' } }));
     const trang = await daGoMa(may);
     await trang.bam('nop');
-    assert.equal(trang.chu('thong-bao'), 'Có lỗi xảy ra. Thử lại sau.');
+    assert.equal(trang.chu('thong-bao'), CHUA_RO);
     assert.equal(trang.o('nop').disabled, false);
 });
 

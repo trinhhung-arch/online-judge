@@ -139,7 +139,10 @@ async function nop() {
             nutNop.disabled = false;
         }, { once: true });
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.', 'loi');
+        // Lỗi không có mã là máy chủ chưa trả lời: rớt mạng hay cổng mạng hỏng, không rõ bài đã tới nơi chưa.
+        const lyDo = e instanceof LoiApi && e.code ? e.message
+            : 'Mất kết nối khi gửi, bài có thể đã được nhận. Xem "Bài nộp của tôi" trước khi nộp lại.';
+        bao(o, lyDo, 'loi');
         if (e instanceof LoiApi && e.status === 429) {
             demNguocLai(Number(e.retryAfter) || 10);
         } else {
