@@ -385,7 +385,7 @@ oj-worker/src/main/java/dev/oj/worker/
 │   ├── IsolateBox.java             init / run / cleanup, AutoCloseable
 │   ├── TienTrinhCoHan.java         canh giờ một tiến trình: hết hạn → SIGTERM rồi SIGKILL → IE
 │   ├── IsolateCommand.java         dựng tham số: no-net, ro fs, cg limits
-│   ├── IsolateMeta.java            parse file meta; mã lạ → IE, không map bừa sang RE
+│   ├── IsolateMeta.java            parse file meta; mã lạ, hay thiếu exitcode:0 → IE
 │   ├── CommandTemplate.java        {bin}/{src}/{dir}/{mem} → argv; tra argv[0] vì isolate
 │   │                               dùng execve chứ KHÔNG tra PATH (ADR 010 mục 4)
 │   └── SandboxException.java       sandbox hỏng ≠ bài nộp hỏng → luôn ra IE

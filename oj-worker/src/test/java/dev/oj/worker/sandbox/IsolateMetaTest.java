@@ -3,6 +3,8 @@ package dev.oj.worker.sandbox;
 import dev.oj.worker.sandbox.IsolateMeta.Outcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -81,6 +83,16 @@ class IsolateMetaTest {
         assertThat(IsolateMeta.parse(List.of("status:ZZ-mã-isolate-tương-lai")).outcome())
                 .as("IE thì API cho chấm lại 2 lần; RE là verdict cuối và không sửa được")
                 .isEqualTo(Outcome.INTERNAL_ERROR);
+    }
+
+    @ParameterizedTest(name = "[{index}] \"{0}\"")
+    @DisplayName("★ BM-100 · file meta trống hoặc đứt giữa chừng là IE: đĩa đầy thì bài lặp vô hạn cũng để lại đúng 0 byte")
+    @ValueSource(strings = {"", "time:9.000", "time:0.004\ntime-wall:0.031\nmax-rss:1636", "exitcode:4", "exitsig:9"})
+    void metaTrongLaIe(String meta) {
+        IsolateMeta doc = IsolateMeta.parse(meta.lines().toList());
+
+        assertThat(doc.outcome()).isEqualTo(Outcome.INTERNAL_ERROR);
+        assertThat(doc.diagnostic()).as("log phải chỉ được người trực đi xem đĩa").contains("đĩa đầy");
     }
 
     @Test
