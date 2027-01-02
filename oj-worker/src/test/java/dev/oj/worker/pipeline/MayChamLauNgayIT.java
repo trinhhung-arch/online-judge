@@ -190,7 +190,8 @@ class MayChamLauNgayIT {
             return tienTrinh.filter(p -> Character.isDigit(p.getFileName().toString().charAt(0))).anyMatch(p -> {
                 try {
                     String lenh = Files.readString(p.resolve("cmdline"));
-                    return lenh.startsWith("/box/prog") || lenh.startsWith("/usr/bin/python3\0");
+                    // Khớp cả /box/: máy ảo của GitHub có sẵn dịch vụ hệ thống chạy bằng /usr/bin/python3.
+                    return lenh.startsWith("/box/prog") || lenh.startsWith("/usr/bin/python3\0/box/");
                 } catch (IOException vuaThoat) {
                     return false;
                 }
