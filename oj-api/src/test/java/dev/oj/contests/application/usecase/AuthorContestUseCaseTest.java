@@ -38,6 +38,7 @@ class AuthorContestUseCaseTest {
     private final ContestRepository kyThi = mock(ContestRepository.class);
     private final SoanKyThiGia soan = new SoanKyThiGia();
     private final DeGia de = new DeGia();
+    private final List<String> audit = new ArrayList<>();
     private final LichThiGia lichThi = new LichThiGia();
 
     private AuthorContestUseCase useCase(CurrentUser nguoiGoi) {
@@ -45,7 +46,8 @@ class AuthorContestUseCaseTest {
         var authorProblem = new AuthorProblemUseCase(() -> nguoiGoi, de,
                 (h, l, id, ct) -> { }, lichThi, dongHo);
         return new AuthorContestUseCase(() -> nguoiGoi, kyThi, soan, authorProblem,
-                (h, l, id, ct) -> { }, AppPropertiesGia.macDinh(), dongHo);
+                (h, l, id, ct) -> audit.add(h + " " + l + "/" + id + " đề " + ct.get("problemId")),
+                AppPropertiesGia.macDinh(), dongHo);
     }
 
     @Test
@@ -137,6 +139,34 @@ class AuthorContestUseCaseTest {
     }
 
     @Test
+    @DisplayName("★ AT-19 · gỡ một đề không nằm trong kỳ thi → 400 contest.de_khong_trong_ky_thi, không ghi audit")
+    void at19_go_de_khong_co_trong_ky_thi() {
+        soan.coDe = false;
+
+        assertThatThrownBy(() -> useCase(new CurrentUser(CHU, "setter", Role.SETTER))
+                .goDeKhoiKyThi(KY_CUA_CHU, 1L))
+                .hasFieldOrPropertyWithValue("code", "contest.de_khong_trong_ky_thi");
+
+        assertThat(audit).isEmpty();
+    }
+
+    @Test
+    @DisplayName("★ AT-20 · gắn đề, soạn đề riêng, gỡ đề: mỗi thao tác đúng một dòng audit trỏ vào kỳ thi và mang id đề; thao tác bị từ chối thì không có dòng nào")
+    void at20_audit_tung_thao_tac() {
+        var chu = useCase(new CurrentUser(CHU, "setter", Role.SETTER));
+
+        chu.themDe(KY_CUA_CHU, 5L, "A", 100);
+        long deMoi = chu.soanDeRieng(KY_CUA_CHU, lenhDe(), "B", 100);
+        chu.goDeKhoiKyThi(KY_CUA_CHU, 5L);
+        assertThatThrownBy(() -> chu.themDe(KY_CUA_CHU, 6L, "sai", 100))
+                .hasFieldOrPropertyWithValue("code", "contest.nhan_khong_hop_le");
+
+        assertThat(audit).containsExactly("CONTEST_PROBLEM_ADDED contest/10 đề 5",
+                "CONTEST_PROBLEM_AUTHORED contest/10 đề " + deMoi,
+                "CONTEST_PROBLEM_REMOVED contest/10 đề 5");
+    }
+
+    @Test
     @DisplayName("★ TR-02 · gỡ đề riêng khỏi kỳ thi cuối cùng của nó → về DRAFT, dù chủ đề là người khác; đề mượn hoặc đề còn ở kỳ thi khác → giữ nguyên trạng thái")
     void tr02_go_de_rieng_ve_ban_nhap() {
         when(kyThi.deCua(KY_CUA_CHU)).thenReturn(List.of(
@@ -164,6 +194,7 @@ class AuthorContestUseCaseTest {
     private static final class SoanKyThiGia implements ContestAuthoringRepository {
         final List<String> loiGoi = new ArrayList<>();
         boolean chongGio;
+        boolean coDe = true;
 
         @Override
         public boolean deNamTrongKyThiChongGio(long c, long p, long nguoiGoi, boolean laAdmin) {
@@ -197,7 +228,7 @@ class AuthorContestUseCaseTest {
         @Override
         public boolean goDe(long c, long p, long nguoiGoi, boolean laAdmin) {
             loiGoi.add("goDe " + c + "/" + p + " bởi " + nguoiGoi);
-            return true;
+            return coDe;
         }
     }
 
