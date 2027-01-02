@@ -465,7 +465,7 @@ Chi phí: 15 phút/file. Lợi ích: tháng sau không ai lôi ra bàn lại, v�
 |---|---|
 | Coverage | Domain + application ≥ 80% — **đã đo và đã ép** từ 2026-09-21: `jacoco-maven-plugin` trong `oj-api/pom.xml`, goal `check` ở phase `verify`, ngưỡng 0.80. Số thật hôm chốt: domain 83.2% · application 85.6% · tổng **84.9%**. ⚠️ Chỉ chạy unit test thì là 64.4% — phần lớn `application` do bộ IT che, nên `-DskipITs` làm cổng đỏ, và đỏ đúng |
 | Migration | Flyway, **không bao giờ sửa file đã commit** *(đã có — với 2 người đây là cách nhanh nhất làm lệch 2 DB)* |
-| Logging | JSON có cấu trúc + `traceId` xuyên API → queue → worker → kết quả |
+| Logging | JSON có cấu trúc + `traceId` xuyên API → queue → worker → kết quả. Câu báo lỗi 500 ghi sẵn `traceId` làm mã sự cố để người dùng gửi kèm (2027-01-02) |
 | Config | Mọi giới hạn là hằng số có tên trong config, không có magic number rải rác |
 | Dependency | Dependabot hàng tuần, gộp update vào 1 PR mỗi thứ Hai |
 | CI | `./mvnw verify` mỗi lần đẩy lên PR và mỗi lần merge vào `main`, phải xong < 10 phút. Chậm hơn thì người ta bắt đầu bỏ qua |
