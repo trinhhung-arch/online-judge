@@ -2,6 +2,7 @@ import { goi, LoiApi, phien } from './api.js';
 import { chu, bao, lienKetDangNhap, vaiTroItNhat } from './khung.js';
 import { khoiDong, gio } from './trang.js';
 import { DUONG, DS } from './duong-dan.js';
+import { nhoLai } from './de-gan-day.js';
 import { gan as ganBangXepHang } from './bang-xep-hang.js';
 import { veNutDungLai } from './dung-lai-bang.js';
 
@@ -69,13 +70,18 @@ function nutGo(d) {
     const nut = chu('button', 'Gỡ', 'phu');
     nut.type = 'button';
     nut.addEventListener('click', async () => {
-        if (!confirm(`Gỡ đề ${d.code} (nhãn ${d.label}) khỏi kỳ thi? `
-            + 'Đề không bị xoá — nó quay về kho đề chung.')) return;
+        const veDau = d.soanRieng ? 'về lại bản nháp, chỉ người soạn đọc được'
+            : 'quay về kho đề chung, ai cũng đọc được';
+        if (!confirm(`Gỡ đề ${d.code} (nhãn ${d.label}) khỏi kỳ thi? Đề không bị xoá: không còn kỳ thi `
+            + `nào dùng thì nó ${veDau}. Chỉ muốn đổi nhãn hay điểm thì bấm “Sửa”.`)) return;
         nut.disabled = true;
         bao(o, '');
         try {
             await goi(DUONG.kyThi.goDe(kyThi.id, d.problemId), { method: 'DELETE' });
-            bao(o, `Đã gỡ đề ${d.code} khỏi kỳ thi.`, 'on');
+            // Bản nháp không hiện ở danh sách nào, nên phải cho lại số đề.
+            if (d.soanRieng) nhoLai(d.problemId, d.code);
+            bao(o, `Đã gỡ đề ${d.code} khỏi kỳ thi.`
+                + (d.soanRieng ? ` Mở lại nó ở trang Soạn đề, số ${d.problemId}.` : ''), 'on');
             await tai();
         } catch (e) {
             bao(o, e instanceof LoiApi ? e.message : 'Không gỡ được đề.', 'loi');
@@ -92,7 +98,7 @@ function nutSua(d) {
         return p;
     }
     const a = chu('a', 'Sửa');
-    a.href = `/ra-de.html?id=${encodeURIComponent(d.problemId)}`;
+    a.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}&slug=${encodeURIComponent(kyThi.slug)}&id=${encodeURIComponent(d.problemId)}`;
     return a;
 }
 
@@ -150,7 +156,7 @@ async function tai() {
     veDangKy();
 
     khuRaDe.hidden = !laNguoiRaDe;
-    soanDeRieng.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}`;
+    soanDeRieng.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}&slug=${encodeURIComponent(kyThi.slug)}`;
     khuCongBo.hidden = !vaiTroItNhat('ADMIN');
     veNutDungLai(kyThi, o);
     if (!khuRaDe.hidden) goiYMaDe();
@@ -179,8 +185,8 @@ async function doiMaDeRaId(maDe) {
     } catch (e) {
         if (e instanceof LoiApi && e.status === 404) {
             throw new LoiApi(404, 'contest.ma_de_khong_ro',
-                `Không tìm thấy đề có mã “${maDe}”. `
-                + 'Kiểm lại cột “Mã đề” ở trang Đề bài — và đề phải đã xuất bản.');
+                `Kho đề không có mã “${maDe}”. Kiểm lại cột “Mã đề” ở trang Đề bài. `
+                + 'Nếu đó là bản nháp thì đừng xuất bản: bấm “Soạn đề mới cho kỳ thi này” rồi mở nó ở đó.');
         }
         throw e;
     }
