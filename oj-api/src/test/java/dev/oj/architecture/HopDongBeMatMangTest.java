@@ -215,8 +215,7 @@ class HopDongBeMatMangTest {
         }
 
         assertThat(ghiBanSao).as("phép dò phải thấy các script sao lưu").isGreaterThanOrEqualTo(4);
-        assertThat(thieu).as("khoi-phuc-db.sh được miễn: nó ghi vào thư mục mà sao-luu-db.sh đã tạo với quyền 700")
-                .isSubsetOf("khoi-phuc-db.sh");
+        assertThat(thieu).isEmpty();
     }
 
     private static String lenhDockerRun(Path script) throws IOException {
