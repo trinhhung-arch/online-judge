@@ -56,7 +56,7 @@ public class RebuildStandingsJob implements JobHandler {
         } while (mot > 0);
 
         bus.bangDaDoi(contestId);
-        ctx.ghiSuKien("INFO", "Đã dựng lại bảng xếp hạng từ " + daXuLy + " bài nộp");
+        ctx.ghiSuKien("INFO", "Đã dựng lại bảng xếp hạng");
     }
 
     private void choChamLaiXong(long contestId) {

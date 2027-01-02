@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,7 +36,7 @@ let nghe = {};
 let nhip = [];
 let luong;
 globalThis.document = {
-    body: new PhanTu('body'),
+    body: Object.assign(new PhanTu('body'), { querySelector: () => ({ after() {} }) }),
     createElement: (t) => new PhanTu(t),
     getElementById: (id) => theoId[id] ??= new PhanTu(id),
     addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
@@ -88,7 +88,8 @@ const trenTrang = () => theoId['bang-xep-hang'].con.map((r) => r.con.map((c) => 
 const chuTrenTrang = () => trenTrang().map((r) => r.join('|'));
 const suKien = (b) => `event:standings\ndata:${JSON.stringify(b)}\n\n`;
 const gui = (s) => luong.at(-1).c.enqueue(new TextEncoder().encode(s));
-const nhipSong = () => nhip.filter((h) => h.song);
+// Đồng hồ canh luồng im lặng (sse.js) đi theo luồng, không phải một nhịp hỏi định kỳ.
+const nhipSong = () => nhip.filter((h) => h.song && !String(h.f).includes('abort()'));
 const luongMo = () => luong.filter((l) => !l.huy);
 const soNguon = () => luongMo().length + nhipSong().length;
 
@@ -133,7 +134,7 @@ kiem('UI-02 khách: hỏi lại định kỳ, không mở luồng', nhip.length 
 kiem('TT-22 khách hỏi lại thưa, ít nhất 10 giây một lần', nhip[0].ms >= 10_000, `${nhip[0].ms} ms`);
 
 await moTrang({ toi: 2, dau: bang({ top: [dong(1, 1), dong(2, 2)], cuaToi: dong(2, 2) }) });
-kiem('UI-03 đã đăng nhập: một luồng, không hỏi định kỳ', luong.length === 1 && !nhip.length);
+kiem('UI-03 đã đăng nhập: một luồng, không hỏi định kỳ', luong.length === 1 && !nhipSong().length);
 kiem('UI-06 mình trong top: đánh dấu, không lặp dòng',
     chuTrenTrang().length === 2 && chuTrenTrang()[1].includes('— bạn')
     && theoId['bang-xep-hang'].con[1].thuoc['aria-current'] === 'true');
@@ -161,10 +162,24 @@ kiem('UI-08 ba người cùng hạng 48 cuối top, rồi hạng 51: không có 
 
 await moTrang({ dau: bang({ top: [dong(1, 1, { displayName: '<img src=x onerror=1>' }),
     dong(2, 2, { handle: null, displayName: '[đã xoá #2]' })] }) });
-kiem('UI-09 tên chứa thẻ HTML hiện y như chữ', trenTrang()[0][1] === '<img src=x onerror=1>');
+kiem('UI-09 tên chứa thẻ HTML hiện y như chữ', trenTrang()[0][1] === '<img src=x onerror=1> @h1');
 kiem('UI-10 người đã ẩn danh hiện "[đã xoá #2]"', trenTrang()[1][1] === '[đã xoá #2]');
 
-await moTrang({ toi: 1, dau: bang({ dongBang: true, top: [dong(1, 1, { soBaiChoSauFreeze: 3 })] }) });
+await moTrang({ dau: bang({ top: [dong(1, 1, { displayName: 'Trần Khoa' }), dong(2, 2, { displayName: 'Trần Khoa' }),
+    dong(3, 3, { displayName: 'h3' }), dong(4, 4, { displayName: null })] }) });
+kiem('UI-22 hai người trùng tên: có tên đăng nhập kèm theo để phân biệt',
+    trenTrang()[0][1] === 'Trần Khoa @h1' && trenTrang()[1][1] === 'Trần Khoa @h2');
+kiem('UI-22 tên trùng với tên đăng nhập hoặc không có tên: không ghi hai lần',
+    trenTrang()[2][1] === 'h3' && trenTrang()[3][1] === 'h4');
+kiem('UI-21 ô tên được phép ngắt giữa chữ, để tên dài không đẩy cột điểm ra ngoài',
+    theoId['bang-xep-hang'].con[0].con[1].className === 'ten'
+    && /\.xep-hang \.ten \{[^}]*overflow-wrap: anywhere/.test(readFileSync(join(maThat, '../css/app.css'), 'utf8'))
+    && readFileSync(join(maThat, '../contest.html'), 'utf8').includes('<table class="xep-hang">'));
+kiem('UI-32, UI-33 tên nằm trong khung riêng: ký tự đảo chiều hay dấu chồng dấu không lan sang tên đăng nhập, sang hàng khác',
+    theoId['bang-xep-hang'].con[0].con[1].con[0].the === 'bdi'
+    && /^bdi \{ display: inline-block; overflow: clip; \}/m.test(readFileSync(join(maThat, '../css/app.css'), 'utf8')));
+
+await moTrang({ toi: 1, dau: bang({ dongBang: true, dongBangLuc: '2026-12-23T08:17:09Z', top: [dong(1, 1, { soBaiChoSauFreeze: 3 })] }) });
 kiem('UI-11 đóng băng: có dải thông báo và cột Chờ = 3',
     !theoId['bang-dong-bang'].hidden && trenTrang()[0][5] === '3');
 gui(suKien(bang({ top: [dong(1, 1, { tongDiem: 9 })] })));
@@ -175,11 +190,11 @@ kiem('UI-11 công bố qua luồng: dải biến mất, điểm mới hiện ra'
 const tungByte = new TextEncoder().encode(suKien(bang({ top: [dong(1, 5, { displayName: 'Nguyễn Ất 🏆' })] })));
 for (const b of tungByte) luong[0].c.enqueue(new Uint8Array([b]));
 await nghi(tungByte.length + 40);
-kiem('UI-12 dữ liệu tới từng byte: ghép đúng chữ có dấu và emoji', trenTrang()[0][1] === 'Nguyễn Ất 🏆');
+kiem('UI-12 dữ liệu tới từng byte: ghép đúng chữ có dấu và emoji', trenTrang()[0][1] === 'Nguyễn Ất 🏆 @h5');
 gui(':ping\n\n');
 gui('event:standings\ndata:hỏng{\n\n');
 await nghi();
-kiem('UI-13 khung giữ kết nối và khung hỏng: bảng giữ nguyên', trenTrang()[0][1] === 'Nguyễn Ất 🏆');
+kiem('UI-13 khung giữ kết nối và khung hỏng: bảng giữ nguyên', trenTrang()[0][1] === 'Nguyễn Ất 🏆 @h5');
 luong[0].c.close();
 luong[0].huy = true;
 await nghi();
@@ -190,7 +205,7 @@ kiem('TT-16 luồng đứt rồi thì trang tự mở lại luồng', luong.leng
 await moTrang({ toi: 1 });
 nghe.pagehide.forEach((f) => f({ persisted: true }));
 await nghi();
-kiem('UI-15 rời trang: luồng bị huỷ, không chuyển sang hỏi lại', !luongMo().length && !nhip.length);
+kiem('UI-15 rời trang: luồng bị huỷ, không chuyển sang hỏi lại', !luongMo().length && !nhip.some((h) => h.song));
 (nghe.pageshow ?? []).forEach((f) => f({ persisted: true }));
 await nghi();
 kiem('TT-18 bấm Back quay lại trang: bảng chạy tiếp hoặc trang tự tải lại', soNguon() + soLanTaiLai > 0);

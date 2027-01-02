@@ -74,6 +74,9 @@ async function lamMoiMotLan(accessTokenBiTuChoi) {
     return true;
 }
 
+// Đọc quá lâu là kết nối đã chết: bỏ đi để lần sau hỏi qua kết nối khác. Lệnh ghi thì không cắt: máy chủ có thể đã nhận.
+const HAN_DOC_MS = 30_000;
+
 export async function goi(duongDan, tuyChon = {}) {
     const p = phien();
     const headers = { ...(tuyChon.headers || {}) };
@@ -88,6 +91,7 @@ export async function goi(duongDan, tuyChon = {}) {
         body: tuyChon.body instanceof FormData
             ? tuyChon.body
             : (tuyChon.body !== undefined ? JSON.stringify(tuyChon.body) : undefined),
+        signal: tuyChon.method ? undefined : AbortSignal.timeout?.(HAN_DOC_MS),
     });
 
     if (res.ok) return doc(res);

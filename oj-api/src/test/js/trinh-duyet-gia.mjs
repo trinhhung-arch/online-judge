@@ -104,10 +104,12 @@ export function treo() {
     return { traLoi: () => hen, xong };
 }
 
-export function luongGia() {
+/** Như máy chủ thật: luồng còn mở thì mỗi 15 giây có một nhịp giữ kết nối; `im` là luồng đã chết ngầm. */
+export function luongGia({ im = false } = {}) {
     const l = { soLanMo: 0, dangMo: false };
     l.traLoi = ({ signal }) => {
         Object.assign(l, { soLanMo: l.soLanMo + 1, dangMo: true });
+        if (!im) setInterval(() => { if (l.dangMo) l.guiTho(':ping\n\n'); }, 15_000);
         return new Response(new ReadableStream({
             start(c) {
                 l.c = c;
@@ -160,6 +162,11 @@ async function traLoi(duong, { method = 'GET', headers = {}, body, signal } = {}
 export function trinhDuyet({ phien = MAU.phien, webLocks = true } = {}) {
     mock.timers.reset();
     mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    AbortSignal.timeout = (ms) => {   // bản của Node chạy đồng hồ thật
+        const c = new AbortController();
+        setTimeout(() => c.abort(new DOMException('', 'TimeoutError')), ms);
+        return c.signal;
+    };
     const kho = new Map();
     if (phien) kho.set('oj.phien', JSON.stringify(phien));
     const hangKhoa = new Map();

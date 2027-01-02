@@ -79,6 +79,13 @@
                 <p><button id="cong-bo" class="phu">Công bố bảng xếp hạng đầy đủ</button></p>
                 <p class="goi-y">Chỉ dùng sau khi kỳ thi kết thúc — nó mở bảng đã đóng băng
                     cho mọi người.</p>
+                <div id="khu-dung-lai" hidden>
+                    <p><button id="dung-lai" type="button" class="phu">Dựng lại bảng xếp hạng</button></p>
+                    <p class="goi-y">Bảng đã chốt thì không tự đổi khi có bài được chấm lại. Nút này
+                        xoá bảng rồi tính lại từ mọi bài nộp, theo kết quả chấm hiện tại. Trong lúc
+                        tính, người xem thấy bảng chưa đủ.</p>
+                    <div id="tien-do-dung-lai" aria-live="polite"></div>
+                </div>
             </section>
         </section>
 
@@ -89,7 +96,7 @@
             <p id="nguon-bang" class="goi-y"></p>
 
             <div class="cuon-ngang">
-                <table>
+                <table class="xep-hang">
                     <caption class="goi-y">Top 50</caption>
                     <thead>
                     <tr>

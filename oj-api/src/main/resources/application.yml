@@ -32,6 +32,10 @@ spring:
       password: ${OJ_REDIS_PASSWORD:}
       timeout: 200ms
       connect-timeout: 200ms
+      # Mặc định là thử lại mãi ngay trong request đang mở luồng: Redis chết thì người xem chờ tới khi nó sống lại.
+      listener:
+        recovery:
+          max-retries: 0
 
   rabbitmq:
     host: ${OJ_RABBIT_HOST:localhost}
@@ -59,7 +63,7 @@ spring:
   task:
     scheduling:
       pool:
-        size: 6
+        size: 7
 
 server:
   port: 8080
@@ -199,7 +203,10 @@ oj:
 
   jobs:
     lease: 120s
-    poll-interval: 5s
+    # Cũng là nhịp tiếp bài khi chấm lại: thưa quá thì máy chấm ngồi không giữa hai lô.
+    poll-interval: 500ms
+    # Việc đang chờ thứ kéo dài (kỳ thi đang chạy, công tắc tắt) thì nghỉ chừng này mới hỏi lại.
+    pause: 5s
 
   contest:
     standings-interval: 2s

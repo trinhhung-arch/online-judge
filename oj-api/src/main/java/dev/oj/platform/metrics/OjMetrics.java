@@ -18,6 +18,8 @@ public final class OjMetrics {
 
     public static final String STANDINGS_DRIFT = "oj.standings.drift";
 
+    public static final String TAG_CONTEST = "contest";
+
     private OjMetrics() {
     }
 }

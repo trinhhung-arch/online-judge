@@ -65,18 +65,19 @@ class BangXepHangHttpIT extends HttpIT {
     @DisplayName("★ DB-23 · đang đóng băng, gọi thẳng API bằng từng vai: khách, thí sinh, SETTER chủ kỳ thi đều chỉ nhận bản chụp; riêng ADMIN nhận bảng thật")
     void db23_ma_tran_vai() {
         long id = dangDongBang(bayGio.plus(Duration.ofHours(1)));
+        String tu = du.doc(id).freezeAt().toString();
 
         for (String token : new String[]{null, bearerDev(),
                 bearer(SETTER_ID, "setter", Role.SETTER)}) {
             var res = xem(id, token);
             assertThat(top(res)).singleElement().satisfies(d -> assertThat(d)
                     .containsEntry("tongDiem", 0).containsEntry("soBaiChoSauFreeze", 1));
-            assertThat(res.getBody()).containsEntry("dongBang", true);
+            assertThat(res.getBody()).containsEntry("dongBang", true).containsEntry("dongBangLuc", tu);
         }
         var admin = xem(id, bearer(ADMIN_ID, "admin", Role.ADMIN));
         assertThat(top(admin)).singleElement().satisfies(d -> assertThat(d)
                 .containsEntry("tongDiem", 1).containsEntry("soBaiChoSauFreeze", 0));
-        assertThat(admin.getBody()).containsEntry("dongBang", false);
+        assertThat(admin.getBody()).containsEntry("dongBang", false).containsEntry("dongBangLuc", tu);
     }
 
     @Test
@@ -86,8 +87,8 @@ class BangXepHangHttpIT extends HttpIT {
 
         var res = xem(id, bearerDev());
 
-        assertThat(res.getBody()).containsOnlyKeys("contestId", "format", "dongBang", "top",
-                "cuaToi", "hangCuaToi", "quanhToi");
+        assertThat(res.getBody()).containsOnlyKeys("contestId", "format", "dongBang",
+                "dongBangLuc", "top", "cuaToi", "hangCuaToi", "quanhToi");
         assertThat(top(res)).allSatisfy(d -> assertThat(d).containsOnlyKeys("hang", "userId",
                 "handle", "displayName", "tongDiem", "penaltyGiay", "soBaiDat",
                 "soBaiChoSauFreeze"));

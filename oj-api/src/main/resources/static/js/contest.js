@@ -3,6 +3,7 @@ import { chu, bao, lienKetDangNhap, vaiTroItNhat } from './khung.js';
 import { khoiDong, gio } from './trang.js';
 import { DUONG, DS } from './duong-dan.js';
 import { gan as ganBangXepHang } from './bang-xep-hang.js';
+import { veNutDungLai } from './dung-lai-bang.js';
 
 const o = khoiDong();
 const slug = new URLSearchParams(location.search).get('slug');
@@ -151,6 +152,7 @@ async function tai() {
     khuRaDe.hidden = !laNguoiRaDe;
     soanDeRieng.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}`;
     khuCongBo.hidden = !vaiTroItNhat('ADMIN');
+    veNutDungLai(kyThi, o);
     if (!khuRaDe.hidden) goiYMaDe();
 
     bangXepHang ??= ganBangXepHang(kyThi.id, { o });

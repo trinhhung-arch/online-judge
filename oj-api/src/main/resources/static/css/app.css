@@ -605,6 +605,14 @@ dl:empty { display: none; }
     color: var(--nguy-chu);
 }
 
+/* Tên 64 ký tự gõ liền không được đẩy các cột điểm ra khỏi khung, kể cả trên điện thoại rộng 360px. */
+.xep-hang .ten { min-width: 6rem; overflow-wrap: anywhere; }
+/* Tên do người dùng đặt nằm trong khung riêng: ký tự đảo chiều chữ hay dấu chồng dấu không lan ra ngoài tên. */
+bdi { display: inline-block; overflow: clip; }
+@media (max-width: 480px) {
+    .xep-hang th, .xep-hang td { padding-left: 5px; padding-right: 5px; }
+}
+
 td code {
     overflow-wrap: anywhere;
     font-size: 0.88em;

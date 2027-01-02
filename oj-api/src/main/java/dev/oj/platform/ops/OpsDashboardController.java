@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 
 @RequiresRole(Role.ADMIN)
 @RestController
@@ -38,7 +39,9 @@ public class OpsDashboardController {
         ket.put("mayChamSong", (long) gauge(OjMetrics.WORKERS_LIVE));
         ket.put("baiDaCham", (long) tongVerdict(null));
         ket.put("tiLeIe", tiLeIe());
-        ket.put("drift", (long) gauge(OjMetrics.STANDINGS_DRIFT));
+        Map<String, Long> kyThiLech = kyThiLech();
+        ket.put("drift", kyThiLech.values().stream().mapToLong(Long::longValue).sum());
+        ket.put("kyThiLech", kyThiLech);
         ket.put("apiP95Ms", p95ApiMs());
         return ket;
     }
@@ -46,6 +49,14 @@ public class OpsDashboardController {
     private double gauge(String ten) {
         Gauge g = metrics.find(ten).gauge();
         return g == null ? 0 : g.value();
+    }
+
+    private Map<String, Long> kyThiLech() {
+        Map<String, Long> lech = new TreeMap<>();
+        for (Gauge g : metrics.find(OjMetrics.STANDINGS_DRIFT).gauges()) {
+            lech.put(g.getId().getTag(OjMetrics.TAG_CONTEST), (long) g.value());
+        }
+        return lech;
     }
 
     private double tiLeIe() {
