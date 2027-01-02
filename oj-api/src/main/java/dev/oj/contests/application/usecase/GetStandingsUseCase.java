@@ -11,6 +11,7 @@ import dev.oj.platform.security.PublicAccess;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,7 +44,8 @@ public class GetStandingsUseCase {
                 .orElseThrow(ContestsException::khongTimThay);
 
         boolean laAdmin = nguoiGoi != null && nguoiGoi.isAdmin();
-        boolean dongBang = contest.dangDongBang(clock.instant()) && !laAdmin;
+        boolean dangDongBang = contest.dangDongBang(clock.instant());
+        boolean dongBang = dangDongBang && !laAdmin;
 
         List<StandingsReader.Dong> top =
                 standings.top(contestId, properties.contest().topSize(), dongBang);
@@ -61,14 +63,16 @@ public class GetStandingsUseCase {
                 }
             }
         }
-        return new BangXepHang(contest, dongBang, top, cuaToi, hangCuaToi, quanhToi);
+        return new BangXepHang(contest, dongBang, dangDongBang ? contest.freezeAt() : null,
+                top, cuaToi, hangCuaToi, quanhToi);
     }
 
     public CurrentUser nguoiGoiHienTai() {
         return currentUser.currentOrNull();
     }
 
-    public record BangXepHang(Contest contest, boolean dongBang,
+    /** {@code dongBangLuc} có giá trị cả với ADMIN: họ nhận bảng thật, nhưng phải biết người khác đang xem bản chụp. */
+    public record BangXepHang(Contest contest, boolean dongBang, Instant dongBangLuc,
                               List<StandingsReader.Dong> top,
                               StandingsReader.Dong cuaToi, Integer hangCuaToi,
                               List<StandingsReader.DongCoHang> quanhToi) {

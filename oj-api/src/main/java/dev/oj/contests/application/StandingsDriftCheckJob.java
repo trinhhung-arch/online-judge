@@ -4,11 +4,8 @@ import dev.oj.contests.application.port.ContestRepository;
 import dev.oj.contests.application.port.StandingsRepository;
 import dev.oj.contests.application.port.StandingsRepository.DiemDaLuu;
 import dev.oj.contests.domain.Contest;
-import dev.oj.contests.domain.ContestFormat;
-import dev.oj.contests.domain.ContestFormat.KetQuaDe;
 import dev.oj.contests.domain.ContestsException;
 import dev.oj.judging.application.published.JudgingQueries;
-import dev.oj.judging.application.published.JudgingQueries.ScoredSubmission;
 import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.jobs.JobContext;
 import dev.oj.platform.jobs.JobHandler;
@@ -19,10 +16,9 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 @Component
@@ -36,23 +32,14 @@ public class StandingsDriftCheckJob implements JobHandler {
     private final AppProperties properties;
     private final Clock clock;
 
-    private final java.util.concurrent.atomic.AtomicInteger soDongLechGanNhat =
-            new java.util.concurrent.atomic.AtomicInteger();
-
     public StandingsDriftCheckJob(ContestRepository contests, StandingsRepository standings,
                                   JudgingQueries judging, AppProperties properties,
-                                  Clock clock,
-                                  io.micrometer.core.instrument.MeterRegistry metrics) {
+                                  Clock clock) {
         this.contests = contests;
         this.standings = standings;
         this.judging = judging;
         this.properties = properties;
         this.clock = clock;
-        io.micrometer.core.instrument.Gauge
-                .builder(dev.oj.platform.metrics.OjMetrics.STANDINGS_DRIFT, soDongLechGanNhat,
-                        java.util.concurrent.atomic.AtomicInteger::get)
-                .description("P8 — số dòng bảng xếp hạng lệch ở lần đối soát gần nhất")
-                .register(metrics);
     }
 
     @Override
@@ -73,27 +60,24 @@ public class StandingsDriftCheckJob implements JobHandler {
             tran = tranDoiSoat(contestId);
             daLuu = standings.tongKetDaLuu(contestId);
         } while (tran != tranDoiSoat(contestId));
-        Map<Long, DiemDaLuu> tinhLai = tinhLaiTuDau(contest, ctx, tran);
+        Map<Long, DiemDaLuu> tinhLai = TinhLaiCaBang.tuDau(contests, judging, contest,
+                properties.contest().standingsBatchSize(), tran, daDoc -> {
+                    ctx.kiemHuy();
+                    ctx.tienDo(daDoc, null);
+                });
 
-        var lech = new TreeMap<String, Object>();
-        var cacNguoi = gopKhoa(tinhLai, daLuu);
+        Set<Long> lech = TinhLaiCaBang.nguoiLech(tinhLai, daLuu);
+        var cacNguoi = new HashSet<>(tinhLai.keySet());
+        cacNguoi.addAll(daLuu.keySet());
         int soDongKiem = cacNguoi.size();
-        int soDongLech = 0;
-
-        for (Long userId : cacNguoi) {
-            DiemDaLuu a = tinhLai.get(userId);
-            DiemDaLuu b = daLuu.get(userId);
-            if (a == null || !a.equals(b)) {
-                soDongLech++;
-                if (lech.size() < 10) {
-                    lech.put(String.valueOf(userId), moTa(a, b));
-                }
-            }
+        int soDongLech = lech.size();
+        var mau = new TreeMap<String, Object>();
+        for (Long userId : lech.stream().limit(10).toList()) {
+            mau.put(String.valueOf(userId), moTa(tinhLai.get(userId), daLuu.get(userId)));
         }
 
-        soDongLechGanNhat.set(soDongLech);
         standings.ghiDrift(contestId, soDongKiem, soDongLech, Map.of(
-                "soDongLech", soDongLech, "mau", lech));
+                "soDongLech", soDongLech, "mau", mau));
 
         if (soDongLech > 0) {
             log.error("★ DRIFT: bảng xếp hạng contest {} lệch {}/{} dòng. "
@@ -108,54 +92,9 @@ public class StandingsDriftCheckJob implements JobHandler {
     private long tranDoiSoat(long contestId) {
         long mocDaTinh = standings.watermark(contestId);
         Instant nguong = clock.instant().minus(properties.contest().standingsGrace());
-        boolean soTatCa = contests.daChotBangXepHang(contestId)
+        boolean soTatCa = contests.chotBangLuc(contestId).isPresent()
                 || judging.baiKeTiepDaChamTruoc(contestId, mocDaTinh, nguong);
         return soTatCa ? Long.MAX_VALUE : mocDaTinh;
-    }
-
-    private Map<Long, DiemDaLuu> tinhLaiTuDau(Contest contest, JobContext ctx, long tran) {
-        Map<Long, Map<Long, KetQuaDe>> theoNguoi = new LinkedHashMap<>();
-        ContestFormat format = contest.format();
-        Map<Long, Integer> diemCuaDe = BaiChamKyThi.diemCuaDe(contests, contest.id());
-        long sau = 0;
-        int daDoc = 0;
-
-        for (;;) {
-            ctx.kiemHuy();
-            List<ScoredSubmission> lo = judging.baiDaChamTrongContest(
-                    contest.id(), sau, properties.contest().standingsBatchSize())
-                    .stream().filter(bai -> bai.submissionId() <= tran).toList();
-            if (lo.isEmpty()) {
-                break;
-            }
-            for (ScoredSubmission bai : lo) {
-                Map<Long, KetQuaDe> theoDe = theoNguoi.computeIfAbsent(
-                        bai.userId(), k -> new LinkedHashMap<>());
-                KetQuaDe truoc = theoDe.getOrDefault(bai.problemId(),
-                        KetQuaDe.trong(bai.problemId()));
-                theoDe.put(bai.problemId(), format.apDung(truoc,
-                        BaiChamKyThi.tu(bai, diemCuaDe), contest));
-                sau = Math.max(sau, bai.submissionId());
-            }
-            daDoc += lo.size();
-            ctx.tienDo(daDoc, null);
-        }
-
-        Map<Long, DiemDaLuu> ketQua = new LinkedHashMap<>();
-        theoNguoi.forEach((userId, theoDe) -> {
-            var cacDe = new ArrayList<>(theoDe.values());
-            var tong = format.tongHop(cacDe);
-            ketQua.put(userId, new DiemDaLuu(tong.tongDiem(),
-                    format.penaltyGiay(cacDe, contest), tong.soBaiDat(),
-                    tong.lanGhiDiemCuoi()));
-        });
-        return ketQua;
-    }
-
-    private static java.util.Set<Long> gopKhoa(Map<Long, DiemDaLuu> a, Map<Long, DiemDaLuu> b) {
-        var tatCa = new java.util.LinkedHashSet<>(a.keySet());
-        tatCa.addAll(b.keySet());
-        return tatCa;
     }
 
     private static Map<String, Object> moTa(DiemDaLuu tinhLai, DiemDaLuu daLuu) {

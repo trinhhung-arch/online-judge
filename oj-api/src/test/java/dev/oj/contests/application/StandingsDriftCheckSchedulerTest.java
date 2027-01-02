@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -142,7 +143,7 @@ class StandingsDriftCheckSchedulerTest {
         @Override public void xoaBangXepHang(long c) { throw chuaCan(); }
         @Override public void xoaCuaNguoi(long c, long u) { throw chuaCan(); }
         @Override public void xoaDongBangCuaNguoi(long c, long u) { throw chuaCan(); }
-        @Override public boolean daChupDongBang(long c) { throw chuaCan(); }
+        @Override public Optional<Instant> chupDongBangLuc(long c) { throw chuaCan(); }
         @Override public void ghiTongKetDongBang(long c, long u, TongKet t, int p) {
             throw chuaCan();
         }
@@ -188,7 +189,7 @@ class StandingsDriftCheckSchedulerTest {
         @Override public void ketThuc(long j, JobStatus s, String e, Instant l) {
             throw chuaCan();
         }
-        @Override public void tamNghi(long j, String l) { throw chuaCan(); }
+        @Override public void tamNghi(long j, String l, Duration d) { throw chuaCan(); }
         @Override public void huy(long j, Instant l) { throw chuaCan(); }
         @Override public void ghiSuKien(long j, String m, String t) { throw chuaCan(); }
         @Override public List<JobRepository.JobEvent> suKienGanDay(long j, int g) { throw chuaCan(); }

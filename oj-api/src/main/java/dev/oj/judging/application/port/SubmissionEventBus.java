@@ -6,6 +6,7 @@ public interface SubmissionEventBus {
 
     void publish(SubmissionEvent event);
 
+    /** Trả null khi chưa nghe được: Redis không trả lời. */
     AutoCloseable subscribe(long submissionId, SubmissionEventListener listener);
 
     @FunctionalInterface

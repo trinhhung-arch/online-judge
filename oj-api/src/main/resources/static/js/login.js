@@ -161,7 +161,8 @@ document.getElementById('form-dang-ky').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const form = ev.target;
 
-    const loi = loiHandle(form.handle.value.trim());
+    form.handle.value = form.handle.value.trim();
+    const loi = loiHandle(form.handle.value);
     if (loi) {
         veLoiHandle(loi);
         oHandle.focus();

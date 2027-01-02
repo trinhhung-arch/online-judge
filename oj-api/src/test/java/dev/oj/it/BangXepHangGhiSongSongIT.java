@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,6 +32,7 @@ class BangXepHangGhiSongSongIT extends PostgresIT {
 
     private static final String CAU_DOC_KET_QUA = "AND user_id IN (";
 
+    @Autowired ApplicationContext ctx;
     @Autowired ContestRepository contests;
     @Autowired ContestAuthoringRepository soanKyThi;
     @Autowired StandingsUpdater updater;
@@ -118,10 +121,77 @@ class BangXepHangGhiSongSongIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("★ BX-44 · bài nộp trước còn đang ghi mà bài nộp sau đã chấm xong → bảng chờ rồi tính đủ cả hai, không bỏ qua bài nộp trước")
+    void bx44_bai_nop_truoc_ghi_xong_sau() throws InterruptedException {
+        long truoc = trongLucDangGhiMotBai(() -> {
+            nguoiKhacDat(Instant.now());
+            updater.capNhat(contest());
+        });
+        cham(truoc, "AC", 100);
+        updater.capNhat(contest());
+
+        assertThat(soNguoiDat()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("★ BX-45 · một giao dịch ghi bị treo → bảng chỉ chờ nó tối đa thời gian ân hạn, bài nộp trước mốc ấy vẫn lên")
+    void bx45_giao_dich_treo_khong_giu_bang() throws InterruptedException {
+        trongLucDangGhiMotBai(() -> {
+            nguoiKhacDat(Instant.now().minus(Duration.ofMinutes(6)));
+            assertThat(updater.capNhat(contest())).isEqualTo(1);
+        });
+    }
+
+    @Test
+    @DisplayName("★ BX-46 · hết ân hạn mà còn giao dịch khác đang ghi → bài nộp giây cuối vẫn vào bảng trước khi chốt")
+    void bx46_chot_khong_bo_bai_giay_cuoi() throws InterruptedException {
+        trongLucDangGhiMotBai(() -> {
+            nguoiKhacDat(Instant.now());
+            jdbc.sql("UPDATE contests SET ends_at = :luc WHERE id = :id").param("id", contestId)
+                    .param("luc", DuLieuBang.gio(Instant.now().minus(Duration.ofMinutes(5))))
+                    .update();
+            updater.nhip();
+            updater.nhip();
+        });
+
+        assertThat(soNguoiDat()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("khoá gọi ngoài transaction thì NÉM — không im lặng khoá rồi nhả ngay")
     void khoa_ngoai_transaction_thi_nem() {
         assertThatThrownBy(() -> khoa.khoaKyThi(contestId))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    private long trongLucDangGhiMotBai(Runnable viec) throws InterruptedException {
+        CountDownLatch dangGhi = new CountDownLatch(1);
+        CountDownLatch viecXong = new CountDownLatch(1);
+        AtomicLong bai = new AtomicLong();
+        Thread nguoiNop = luong("nguoi-nop", () -> bai.set(nop()));
+        Thread nguoiKhac = luong("nguoi-khac", () -> {
+            cho(dangGhi);
+            try {
+                viec.run();
+            } finally {
+                viecXong.countDown();
+            }
+        });
+        DiemHenSql.hen(nguoiNop, "INSERT INTO judge_queue", dangGhi,
+                () -> viecXong.getCount() == 0);
+        chayVaChoXong(nguoiNop, nguoiKhac);
+        return bai.get();
+    }
+
+    private void nguoiKhacDat(Instant luc) {
+        var du = new DuLieuBang(ctx);
+        du.nop(contestId, du.nguoi("nguoi-khac"), PROBLEM_ID, "AC", 100, luc);
+    }
+
+    private int soNguoiDat() {
+        return jdbc.sql("""
+                SELECT count(*) FROM contest_standings WHERE contest_id = :c AND solved_count = 1
+                """).param("c", contestId).query(Integer.class).single();
     }
 
     private boolean coLuotDangChoKhoa() {

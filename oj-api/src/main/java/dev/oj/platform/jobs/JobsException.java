@@ -4,8 +4,16 @@ import dev.oj.platform.error.DomainException;
 
 public class JobsException extends DomainException {
 
+    private final boolean motNhip;
+
     private JobsException(Kind kind, String code, String publicMessage, String logMessage) {
+        this(kind, code, publicMessage, logMessage, false);
+    }
+
+    private JobsException(Kind kind, String code, String publicMessage, String logMessage,
+                          boolean motNhip) {
         super(kind, code, publicMessage, logMessage);
+        this.motNhip = motNhip;
     }
 
     public static JobsException khongTimThay() {
@@ -35,5 +43,15 @@ public class JobsException extends DomainException {
     public static JobsException tamNghi(String lyDo) {
         return new JobsException(Kind.CONFLICT, "job.tam_nghi", lyDo,
                 "job tự nhường lượt: " + lyDo);
+    }
+
+    /** Cho lý do tự hết trong chừng một giây. Lý do có thể kéo dài thì dùng {@link #tamNghi}. */
+    public static JobsException tamNghiMotNhip(String lyDo) {
+        return new JobsException(Kind.CONFLICT, "job.tam_nghi", lyDo,
+                "job nghỉ một nhịp: " + lyDo, true);
+    }
+
+    public boolean motNhip() {
+        return motNhip;
     }
 }

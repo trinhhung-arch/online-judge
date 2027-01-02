@@ -1,5 +1,6 @@
 package dev.oj.platform.error;
 
+import dev.oj.platform.trace.TraceIdFilter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -98,6 +99,20 @@ class GlobalExceptionHandlerTest {
         }
         assertThat(handler.handleGiaTriPostgresTuChoi(new DataIntegrityViolationException("không có gốc"))
                 .getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Test
+    @DisplayName("★ NT-24, NT-25 · câu báo lỗi 500 mang sẵn mã sự cố, và không hứa gì về bài nộp")
+    void cau_bao_500() {
+        TraceIdFilter.set("5bb1d25c553d9e9e");
+        try {
+            var than = handler.handleUnexpected(new IllegalStateException("kho dữ liệu không trả lời")).getBody();
+
+            assertThat(than.message()).contains("5bb1d25c553d9e9e").doesNotContain("không bị ảnh hưởng");
+            assertThat(than.traceId()).isEqualTo("5bb1d25c553d9e9e");
+        } finally {
+            TraceIdFilter.clear();
+        }
     }
 
     private static DataIntegrityViolationException loiSql(String sqlState) {

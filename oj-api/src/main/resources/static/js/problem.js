@@ -126,6 +126,10 @@ async function nop() {
         bao(o, 'Chưa có mã nguồn nào để nộp.', 'loi');
         return;
     }
+    if (new Blob([ma]).size > TRAN_MA_NGUON) {
+        bao(o, 'Mã nguồn lớn hơn 64KB.', 'loi');
+        return;
+    }
     nutNop.disabled = true;
     bao(o, 'Đang gửi…');
     try {
@@ -139,7 +143,11 @@ async function nop() {
             nutNop.disabled = false;
         }, { once: true });
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.', 'loi');
+        // Lỗi không có mã là máy chủ chưa trả lời: rớt mạng hay cổng mạng hỏng, không rõ bài đã tới nơi chưa.
+        const xemLai = 'Xem "Bài nộp của tôi" trước khi nộp lại.';
+        const lyDo = !(e instanceof LoiApi && e.code) ? `Mất kết nối khi gửi, bài có thể đã được nhận. ${xemLai}`
+            : e.code === 'internal.error' ? `${e.message} Bài có thể chưa được nhận. ${xemLai}` : e.message;
+        bao(o, lyDo, 'loi');
         if (e instanceof LoiApi && e.status === 429) {
             demNguocLai(Number(e.retryAfter) || 10);
         } else {

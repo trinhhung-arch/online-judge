@@ -66,6 +66,7 @@ export const DUONG = {
         goDe:        (id, pid) => `/api/v1/contests/${encodeURIComponent(id)}`
             + `/problems/${encodeURIComponent(pid)}`,
         congBo:      (id) => `/api/v1/contests/${encodeURIComponent(id)}/reveal`,
+        dungLaiBang: (id) => `/api/v1/contests/${encodeURIComponent(id)}/standings/rebuild`,
     },
 
     ngonNgu:   '/api/v1/languages',

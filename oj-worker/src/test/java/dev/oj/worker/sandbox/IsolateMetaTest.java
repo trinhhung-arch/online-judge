@@ -3,6 +3,8 @@ package dev.oj.worker.sandbox;
 import dev.oj.worker.sandbox.IsolateMeta.Outcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -56,6 +58,16 @@ class IsolateMetaTest {
     }
 
     @Test
+    @DisplayName("★ CB-16 · hết bộ nhớ đúng lúc máy bận nên CPU time cũng quá hạn (TO + cg-oom-killed): vẫn là MLE")
+    void oomLucMayBanVanLaMle() {
+        assertThat(IsolateMeta.parse(List.of(
+                "time:1.715", "time-wall:1.739", "cg-mem:65536", "cg-oom-killed:1",
+                "status:TO", "message:Time limit exceeded")).outcome())
+                .as("cùng một bài không được ra MLE lúc máy rảnh mà TLE lúc máy bận")
+                .isEqualTo(Outcome.MEMORY_LIMIT);
+    }
+
+    @Test
     @DisplayName("SG không kèm OOM là RE thật (SIGSEGV)")
     void tinHieuLaRe() {
         assertThat(IsolateMeta.parse(List.of(
@@ -81,6 +93,16 @@ class IsolateMetaTest {
         assertThat(IsolateMeta.parse(List.of("status:ZZ-mã-isolate-tương-lai")).outcome())
                 .as("IE thì API cho chấm lại 2 lần; RE là verdict cuối và không sửa được")
                 .isEqualTo(Outcome.INTERNAL_ERROR);
+    }
+
+    @ParameterizedTest(name = "[{index}] \"{0}\"")
+    @DisplayName("★ BM-100 · file meta trống hoặc đứt giữa chừng là IE: đĩa đầy thì bài lặp vô hạn cũng để lại đúng 0 byte")
+    @ValueSource(strings = {"", "time:9.000", "time:0.004\ntime-wall:0.031\nmax-rss:1636", "exitcode:4", "exitsig:9"})
+    void metaTrongLaIe(String meta) {
+        IsolateMeta doc = IsolateMeta.parse(meta.lines().toList());
+
+        assertThat(doc.outcome()).isEqualTo(Outcome.INTERNAL_ERROR);
+        assertThat(doc.diagnostic()).as("log phải chỉ được người trực đi xem đĩa").contains("đĩa đầy");
     }
 
     @Test

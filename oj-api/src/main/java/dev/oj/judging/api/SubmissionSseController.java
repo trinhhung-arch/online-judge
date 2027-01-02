@@ -32,7 +32,7 @@ public class SubmissionSseController {
                 }
             });
             SseEmitters.send(emitter, watch.current());
-            return watch.alreadyFinished() ? null : watch;
+            return watch.nothingToWatch() ? null : watch;
         });
     }
 }

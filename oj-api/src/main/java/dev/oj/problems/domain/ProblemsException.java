@@ -44,6 +44,20 @@ public class ProblemsException extends DomainException {
                 "Từ chối xuất bản đề có current_testdata_version = 0");
     }
 
+    public static ProblemsException daBiSuaNoiKhac() {
+        return new ProblemsException(Kind.CONFLICT, "problem.da_bi_sua_noi_khac",
+                "Chưa lưu: sau khi bạn mở đề này thì nó đã được sửa ở nơi khác. Chữ bạn gõ vẫn còn "
+                        + "trên trang: hãy chép lại phần cần giữ, rồi mở lại đề để lấy bản mới nhất.",
+                "Từ chối PUT mang revision cũ hơn bản đang lưu");
+    }
+
+    public static ProblemsException dangNapTestdata() {
+        return new ProblemsException(Kind.CONFLICT, "problem.dang_nap_testdata",
+                "Chưa lưu: bộ test của đề này đang được nạp. Đợi nạp xong rồi hãy đổi giới hạn "
+                        + "hoặc cách so đáp án.",
+                "Từ chối đổi giới hạn khi còn job TESTDATA_IMPORT đang sống");
+    }
+
     public static ProblemsException khoTestdataHong() {
         return new ProblemsException(Kind.UNAVAILABLE, "problem.kho_testdata_hong",
                 "Kho dữ liệu test hiện không dùng được. Thử lại sau.",

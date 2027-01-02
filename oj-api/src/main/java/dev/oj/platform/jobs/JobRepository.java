@@ -1,5 +1,6 @@
 package dev.oj.platform.jobs;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ public interface JobRepository {
 
     void ketThuc(long jobId, JobStatus status, String errorMessage, Instant luc);
 
-    void tamNghi(long jobId, String lyDo);
+    void tamNghi(long jobId, String lyDo, Duration nghi);
 
     void huy(long jobId, Instant luc);
 

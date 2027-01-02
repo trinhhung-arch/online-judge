@@ -14,5 +14,11 @@ public interface TestdataRepository {
 
     void kichHoatPhienBan(long problemId, int version);
 
+    /** Giữ dòng đề tới hết transaction, để hai lượt sửa cùng lúc xếp hàng sau nhau. */
+    void khoaDe(long problemId);
+
+    /** Đưa đề sang một phiên bản mới mang đúng bộ test đang dùng. Trả về số phiên bản mới. */
+    int sangPhienBanMoi(long problemId, long createdBy);
+
     java.util.Optional<String> shaCuaPhienBan(long problemId, Integer version);
 }

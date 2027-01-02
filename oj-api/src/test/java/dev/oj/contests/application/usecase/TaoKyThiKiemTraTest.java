@@ -197,7 +197,7 @@ class TaoKyThiKiemTraTest {
         @Override public void dangKy(long c, long u, Instant l) { throw chuaCan(); }
         @Override public List<Contest> danhSach(Long s, int g) { throw chuaCan(); }
         @Override public List<Contest> canCapNhat(Instant b) { throw chuaCan(); }
-        @Override public boolean daChotBangXepHang(long c) { throw chuaCan(); }
+        @Override public Optional<Instant> chotBangLuc(long c) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant b) { throw chuaCan(); }
         @Override public boolean congBo(long c, Instant l) { throw chuaCan(); }

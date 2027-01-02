@@ -70,7 +70,8 @@ export function veThanh() {
     }
     thanh.append(khuPhien);
 
-    document.body.prepend(thanh);
+    // Đứng sau liên kết "Bỏ qua tới nội dung chính", để bấm Tab lần đầu là tới liên kết ấy.
+    document.body.querySelector('a.bo-qua').after(thanh);
 }
 
 async function dangXuat() {

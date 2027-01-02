@@ -78,6 +78,19 @@ class GetStandingsUseCaseTest {
     }
 
     @Test
+    @DisplayName("★ UI-35 · ADMIN thấy bảng thật nhưng vẫn được báo mọi người khác đang xem bảng đóng băng từ lúc nào")
+    void gio_dong_bang() {
+        var cuaAdmin = useCase.thucHien(1L, QUAN_TRI);
+        assertThat(cuaAdmin.dongBang()).isFalse();
+        assertThat(cuaAdmin.dongBangLuc()).isEqualTo(DONG_BANG);
+        assertThat(useCase.thucHien(1L, null).dongBangLuc()).isEqualTo(DONG_BANG);
+
+        var truocDo = new GetStandingsUseCase(currentUser, new ContestGia(), new StandingsGia(),
+                AppPropertiesGia.macDinh(), Clock.fixed(DONG_BANG.minusSeconds(1), ZoneOffset.UTC));
+        assertThat(truocDo.thucHien(1L, QUAN_TRI).dongBangLuc()).isNull();
+    }
+
+    @Test
     @DisplayName("khán giả chưa đăng nhập vẫn xem được bảng, chỉ không có dòng của mình")
     void khan_gia_chua_dang_nhap_van_xem_duoc() {
         var bang = useCase.thucHien(1L, null);
@@ -152,7 +165,7 @@ class GetStandingsUseCaseTest {
         @Override public void dangKy(long c, long u, Instant luc) { throw chuaCan(); }
         @Override public List<Contest> danhSach(Long sauId, int gioiHan) { throw chuaCan(); }
         @Override public List<Contest> canCapNhat(Instant t) { throw chuaCan(); }
-        @Override public boolean daChotBangXepHang(long id) { throw chuaCan(); }
+        @Override public Optional<Instant> chotBangLuc(long id) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant bayGio) { throw chuaCan(); }
         @Override public boolean congBo(long contestId, Instant luc) { throw chuaCan(); }

@@ -8,16 +8,23 @@ import dev.oj.platform.security.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.DataWithMediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class SseStreamsTest {
 
@@ -79,11 +86,43 @@ class SseStreamsTest {
     void dong_som_thi_nhip_ping_don() throws InterruptedException {
         moHetTran().forEach(SseEmitter::complete);
 
-        for (int i = 0; i < 200 && daDong.get() < TRAN; i++) {
-            Thread.sleep(25);
-        }
+        choDong(TRAN);
 
         assertThat(daDong).as("nguồn không đóng là một listener Redis sống mãi").hasValue(TRAN);
         assertThatCode(this::moHetTran).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("★ TT-37 · một người xem ngừng đọc, lượt ghi cho họ kẹt lại: nhịp giữ kết nối của người khác vẫn chạy")
+    void mot_nguoi_ngung_doc_thi_nguoi_khac_van_co_nhip() throws Exception {
+        var dangGhi = new CountDownLatch(1);
+        var docTiep = new CountDownLatch(1);
+        Set<DataWithMediaType> goiTin = mock();
+        when(goiTin.isEmpty()).thenAnswer(goi -> {   // Spring hỏi câu này khi đã giữ khoá ghi của luồng
+            dangGhi.countDown();
+            docTiep.await();
+            return true;
+        });
+        SseEmitter.SseEventBuilder suKien = mock();
+        when(suKien.build()).thenReturn(goiTin);
+        SseEmitter ngungDoc = mo();
+        var luotGhi = CompletableFuture.runAsync(() -> assertThatCode(() -> ngungDoc.send(suKien))
+                .doesNotThrowAnyException());
+        assertThat(dangGhi.await(5, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(200);   // để nhịp của người ngừng đọc tới và kẹt theo
+
+        mo().complete();
+        choDong(1);
+        int daDonTrongLucKet = daDong.get();
+        docTiep.countDown();
+        luotGhi.join();
+
+        assertThat(daDonTrongLucKet).as("nhịp 50 ms phải thấy luồng vừa đóng của người khác").isEqualTo(1);
+    }
+
+    private void choDong(int soLuong) throws InterruptedException {
+        for (int i = 0; i < 200 && daDong.get() < soLuong; i++) {
+            Thread.sleep(25);
+        }
     }
 }
