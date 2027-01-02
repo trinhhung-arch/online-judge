@@ -11,7 +11,7 @@
 1. **Mọi thực thi mã người dùng đi qua `isolate`.** Không `ProcessBuilder` trần, không `Runtime.exec`, không "chạy tạm để debug". Nếu bạn thấy mình đang viết `new ProcessBuilder("g++", ...)` thì đã sai.
 2. **Biên dịch cũng trong sandbox.** Compiler bomb là có thật — `#include` đệ quy và template explosion làm `g++` ăn hết RAM máy.
 3. **Không mạng trong box.** Không bao giờ bật `--share-net`.
-4. **Filesystem read-only trừ `/box`.** Không đọc được `/etc`, `/proc/self/*`, `/home`.
+4. **Filesystem read-only, kể cả `/box` lúc chạy.** Chỉ bước biên dịch ghi được `/box`; lúc chạy chỉ còn `/dev/shm` ghi được (ADR 033). Không đọc được `/etc`, `/proc/self/*`, `/home`.
 5. **Testdata không nằm trong box.** Input đi vào **chỉ qua stdin**. Nếu file test nằm trong thư mục box, một chương trình bốn dòng đọc thư mục là lộ toàn bộ đáp án.
 6. **Giới hạn output.** Chương trình in 10GB ra stdout phải bị cắt, không được làm đầy đĩa của host.
 7. **Không chạy bằng root.** Worker chạy user thường, mỗi box một uid riêng.

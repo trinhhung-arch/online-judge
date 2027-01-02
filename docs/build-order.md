@@ -460,7 +460,7 @@ Không có FR mới. Đây là mốc thuần chất lượng, và là **rủi ro
 |---|---|---|
 | **2.1** | `scripts/build-isolate.sh` — build `isolate` **từ nguồn, trên chính máy sẽ chấm**, không copy binary giữa hai kiến trúc | xong |
 | **2.2** | ★ **14 test tấn công trước** — `oj-worker/src/test/resources/attacks/*` + `SandboxAttackIT`. Danh sách ở `nfrplan.md` 4.1 | **14/14 xanh** |
-| **2.3** | `IsolateCommand` — cgroup v2 · **không** `--share-net` · fs read-only trừ `/box` · uid riêng · giới hạn output. Gỡ thêm `/proc` và `/tmp` (mặc định của isolate **có** cả hai) | xong |
+| **2.3** | `IsolateCommand` — cgroup v2 · **không** `--share-net` · fs read-only, chỉ bước biên dịch ghi được `/box` (ADR 033) · uid riêng · giới hạn output. Gỡ thêm `/proc` và `/tmp` (mặc định của isolate **có** cả hai) | xong |
 | **2.4** | `Compiler` — **biên dịch cũng trong box**. Đo được: bom template chạm trần 512MB sau 4,4s | xong |
 | **2.5** | `IsolateMeta` — đọc file `meta` → verdict. Mã lạ → `IE`, **không map bừa sang `RE`**; `SG`+`cg-oom` → `MLE` | xong |
 | **2.6** | `SlotPool` + `JobExecutor` — số box = `judge_slots` cố định theo config (**không** theo số core). Dọn box bằng `try`-with-resources | xong |

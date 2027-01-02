@@ -57,6 +57,7 @@ public final class IsolateCommand {
         argv.add(seconds(cfg.run().extraTime().toMillis()));
         argv.add("-E");
         argv.add("PATH=/usr/bin:/bin");
+        argv.add("--dir=" + BOX_DIR + "=./box");
         hide(argv, cfg.run().hiddenDirs());
         return finish(cfg, argv, program);
     }

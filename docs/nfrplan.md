@@ -195,7 +195,7 @@ Tuần 12: chạy worker đồng thời trên **Mac host + WSL của người A 
 | `isolate` + cgroup v2 | Giới hạn CPU time, RAM, số process, số file mở, dung lượng ghi |
 | **Compile cũng trong sandbox** | Compiler bomb là có thật: `#include` đệ quy, template explosion làm g++ ăn hết RAM |
 | **Không network trong box** | Tuyệt đối không bật `--share-net`. Không DNS, không socket |
-| Filesystem read-only trừ `/box` | Không đọc được `/etc`, `/proc/self/mem`, `/home` |
+| Filesystem read-only, kể cả `/box` lúc chạy | Chỉ bước biên dịch ghi được `/box`; lúc chạy chỉ còn `/dev/shm` ghi được (ADR 033). Không đọc được `/etc`, `/proc/self/mem`, `/home` |
 | Chạy bằng user không đặc quyền | Worker không chạy root, box chạy uid riêng biệt |
 | **Xoá testdata khỏi box trước khi chạy code người dùng** | Input chỉ vào qua **stdin**. Nếu file test nằm trong box, một chương trình đơn giản đọc thư mục là lộ toàn bộ đáp án |
 | Giới hạn output | Chương trình in 10GB ra stdout phải bị cắt, không được làm đầy disk |
