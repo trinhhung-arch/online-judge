@@ -57,6 +57,32 @@ test('MP-05 · tài khoản bị khoá giữa giờ: làm mới bị từ chối
     assert.equal(may.phien(), null);
 });
 
+test('MP-05b · câu trả lời đổi phiên không về: trang mở sau đổi tiếp ngay, dù nó chỉ gọi đường công khai', async () => {
+    const may = trinhDuyet().tra('GET /x', HET_HAN).tra(LAM_MOI, matMang, PHIEN_MOI);
+    const { goi } = await tabTrangThai(may);
+    await assert.rejects(goi('/x'), TypeError);
+    await tabTrangThai(may);
+    assert.deepEqual(may.daGui(LAM_MOI).map((y) => y.body.refreshToken), ['r1', 'r1']);
+    assert.equal(may.phien().refreshToken, 'r2');
+    await tabTrangThai(may);
+    assert.equal(may.daGui(LAM_MOI).length, 2, 'đổi xong rồi thì trang mở sau không đổi nữa');
+});
+
+test('MP-05c · mở thêm tab đúng lúc tab kia đang đổi phiên: tab mới chờ, không đổi thêm lần nữa', async () => {
+    const cham = treo();
+    const may = trinhDuyet().tra('GET /x', chiNhanTokenMoi)
+        .tra(LAM_MOI, cham.traLoi, loi(401, 'identity.phien_bi_dung_lai', 'x'));
+    const { goi } = await tabTrangThai(may);
+    const dangCho = goi('/x');
+    await lang();
+    await tabTrangThai(may);
+    cham.xong(PHIEN_MOI);
+    assert.deepEqual(await dangCho, { on: true });
+    await lang();
+    assert.equal(may.daGui(LAM_MOI).length, 1);
+    assert.equal(may.phien().refreshToken, 'r2');
+});
+
 const nutRa = (trang) => trang.document.body.querySelector('header').children.at(-1).children.at(-1);
 
 test('MP-06 · đăng xuất: báo máy chủ thu hồi, xoá phiên, về trang chủ; máy chủ hỏng vẫn ra được', async () => {

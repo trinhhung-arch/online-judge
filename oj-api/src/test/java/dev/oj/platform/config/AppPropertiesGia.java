@@ -26,7 +26,7 @@ public final class AppPropertiesGia {
 
     public static AppProperties voiBcrypt(int soSuat, Duration cho) {
         var auth = new AuthProperties("k".repeat(32), Duration.ofMinutes(15), Duration.ofDays(7),
-                12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
+                Duration.ofSeconds(30), 12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
                 10, Duration.ofHours(1), "t".repeat(32), true,
                 soSuat, cho, Duration.ofSeconds(2), 10, Duration.ofMinutes(15),
                 10, Duration.ofMinutes(15),
@@ -52,7 +52,7 @@ public final class AppPropertiesGia {
     public static AppProperties voiTurnstile(TurnstileProperties turnstile) {
         var a = authMacDinh();
         var auth = new AuthProperties(a.jwtSecret(), a.accessTtl(), a.refreshTtl(),
-                a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
+                a.refreshReuseGrace(), a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
                 a.maxRegistrationsPerIp(), a.registrationWindow(), a.totpKey(),
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
@@ -69,7 +69,7 @@ public final class AppPropertiesGia {
     public static AppProperties voiXacMinhEmail(EmailVerificationProperties xacMinh) {
         var a = authMacDinh();
         var auth = new AuthProperties(a.jwtSecret(), a.accessTtl(), a.refreshTtl(),
-                a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
+                a.refreshReuseGrace(), a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
                 a.maxRegistrationsPerIp(), a.registrationWindow(), a.totpKey(),
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
@@ -81,7 +81,7 @@ public final class AppPropertiesGia {
     public static AppProperties voiKhoaTotp(String khoa) {
         var a = authMacDinh();
         var auth = new AuthProperties(a.jwtSecret(), a.accessTtl(), a.refreshTtl(),
-                a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
+                a.refreshReuseGrace(), a.bcryptCost(), a.maxLoginFailures(), a.loginWindow(), a.lockout(),
                 a.maxRegistrationsPerIp(), a.registrationWindow(), khoa,
                 a.requireAdminTwoFactor(), a.bcryptConcurrency(), a.bcryptWait(),
                 a.loginMinInterval(), a.totpMaxFailures(), a.totpLockout(),
@@ -92,7 +92,7 @@ public final class AppPropertiesGia {
 
     public static AuthProperties authMacDinh() {
         return new AuthProperties("k".repeat(32), Duration.ofMinutes(15), Duration.ofDays(7),
-                12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
+                Duration.ofSeconds(30), 12, 5, Duration.ofSeconds(60), Duration.ofMinutes(15),
                 10, Duration.ofHours(1), "t".repeat(32), true,
                 4, Duration.ofMillis(150), Duration.ofSeconds(2), 10, Duration.ofMinutes(15),
                 10, Duration.ofMinutes(15),

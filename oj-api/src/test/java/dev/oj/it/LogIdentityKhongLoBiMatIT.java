@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.Map;
 
@@ -69,21 +70,29 @@ class LogIdentityKhongLoBiMatIT extends HttpIT {
     }
 
     @Test
-    @DisplayName("★ làm mới, dùng lại token cũ (bị coi là trộm), đăng xuất, token bịa: không giá trị refresh token nào vào log")
+    @DisplayName("★ làm mới, gửi lại token cũ (được cặp khác, rồi bị coi là trộm), đăng xuất, token bịa: không giá trị refresh token nào vào log")
     void refresh_token_khong_vao_log() {
         String r1 = (String) login("dev", MAT_KHAU_DEV).getBody().get("refreshToken");
-        var lan1 = goi(http.post().uri("/api/v1/auth/refresh").body(Map.of("refreshToken", r1)));
-        assertThat(lan1.getStatusCode()).isEqualTo(HttpStatus.OK);
-        String r2 = (String) lan1.getBody().get("refreshToken");
+        String r2 = tokenMoi(r1);
+        String r3 = tokenMoi(r1);
+        String r4 = tokenMoi(r3);
 
-        assertThat(goi(http.post().uri("/api/v1/auth/refresh").body(Map.of("refreshToken", r1)))
-                .getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(goi(http.post().uri("/api/v1/auth/logout").body(Map.of("refreshToken", r2)))
+        assertThat(lamMoi(r1).getBody()).containsEntry("code", "identity.phien_bi_dung_lai");
+        assertThat(goi(http.post().uri("/api/v1/auth/logout").body(Map.of("refreshToken", r4)))
                 .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(goi(http.post().uri("/api/v1/auth/refresh").body(Map.of("refreshToken", MOC)))
-                .getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(lamMoi(MOC).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 
-        khongLo(r1, r2, MOC);
+        khongLo(r1, r2, r3, r4, MOC);
+    }
+
+    private String tokenMoi(String refreshToken) {
+        var phien = lamMoi(refreshToken);
+        assertThat(phien.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return (String) phien.getBody().get("refreshToken");
+    }
+
+    private ResponseEntity<Map<String, Object>> lamMoi(String refreshToken) {
+        return goi(http.post().uri("/api/v1/auth/refresh").body(Map.of("refreshToken", refreshToken)));
     }
 
     @Test

@@ -273,7 +273,7 @@ class IdentityUseCasesTest {
     class XoayVong {
 
         private RefreshSessionUseCase useCase() {
-            return new RefreshSessionUseCase(tokens, users, phatPhien, nhatKy,
+            return new RefreshSessionUseCase(tokens, users, phatPhien, nhatKy, props,
                     Clock.fixed(BAY_GIO, ZoneOffset.UTC));
         }
 
@@ -291,11 +291,12 @@ class IdentityUseCasesTest {
         }
 
         @Test
-        @DisplayName("★ token cũ dùng lại → THU HỒI TOÀN BỘ phiên, vì nó nghĩa là có bản sao")
+        @DisplayName("★ token cũ dùng lại sau 30 giây → THU HỒI TOÀN BỘ phiên, vì nó nghĩa là có bản sao")
         void dung_lai_token_cu_thi_thu_hoi_het() {
             long id = themNguoiDung("bi-trom", Role.USER);
             SessionIssuer.Session mot = dangNhap().thucHien("bi-trom", "matkhau-tot-123", "curl", IP, null);
             SessionIssuer.Session hai = useCase().thucHien(mot.refreshToken(), "curl", IP);
+            tokens.bayGio = tokens.bayGio.plusSeconds(30);
 
             assertThatThrownBy(() -> useCase().thucHien(mot.refreshToken(), "curl", IP))
                     .isInstanceOf(IdentityException.class)
@@ -308,21 +309,19 @@ class IdentityUseCasesTest {
         }
 
         @Test
-        @DisplayName("★ thua cuộc đua thu hồi → xử lý như dùng lại, và KHÔNG phát phiên mới")
-        void thua_cuoc_dua_thi_la_dung_lai() {
+        @DisplayName("★ hai lượt cùng gửi một token chen nhau → cả hai được phiên, chỉ token phát sau cùng còn sống")
+        void hai_luot_chen_nhau_thi_con_mot_token_song() {
             themNguoiDung("bi-dua", Role.USER);
             SessionIssuer.Session mot = dangNhap().thucHien("bi-dua", "matkhau-tot-123", "curl", IP, null);
-            int soTokenTruoc = tokens.theoBam.size();
             tokens.chenGiua = () -> {
                 tokens.chenGiua = () -> { };
                 useCase().thucHien(mot.refreshToken(), "curl", IP);
             };
 
-            assertThatThrownBy(() -> useCase().thucHien(mot.refreshToken(), "curl", IP))
-                    .isInstanceOf(IdentityException.class)
-                    .hasFieldOrPropertyWithValue("code", "identity.phien_bi_dung_lai");
-            assertThat(tokens.theoBam).as("chỉ lượt thắng được sinh token").hasSize(soTokenTruoc + 1);
-            assertThat(nhatKy.hanhDong).contains("REFRESH_TOKEN_REUSE_DETECTED");
+            SessionIssuer.Session sauCung = useCase().thucHien(mot.refreshToken(), "curl", IP);
+
+            assertThat(tokens.conSong()).containsExactly(RefreshTokenSecret.bam(sauCung.refreshToken()));
+            assertThat(nhatKy.hanhDong).doesNotContain("REFRESH_TOKEN_REUSE_DETECTED");
         }
 
         @Test

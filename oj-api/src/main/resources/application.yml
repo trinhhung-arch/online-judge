@@ -174,6 +174,7 @@ oj:
     jwt-secret: ${OJ_JWT_SECRET}
     access-ttl: 15m
     refresh-ttl: 7d
+    refresh-reuse-grace: 30s
     bcrypt-cost: 12
     max-login-failures: 5
     login-window: 60s

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import dev.oj.identity.domain.MaTotp;
+import dev.oj.identity.domain.RefreshTokenSecret;
 import dev.oj.platform.config.AppProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -29,25 +30,20 @@ class SessionLifecycleHttpIT extends HttpIT {
     class Phien {
 
         @Test
-        @DisplayName("làm mới trả token mới, và token cũ dùng lại thì giết cả phiên mới")
-        void xoay_vong_va_phat_hien_dung_lai() {
+        @DisplayName("★ token cũ gửi lại trong 30 giây được cặp khác; quá 30 giây thì giết cả phiên mới")
+        void gui_lai_token_cu_trong_va_qua_an_han() {
             String cu = (String) login("dev", MAT_KHAU_DEV).getBody().get("refreshToken");
+            String khongToiNoi = tokenMoi(lamMoi(cu));
 
-            Map<String, Object> moi = http.post().uri("/api/v1/auth/refresh")
-                    .body(Map.of("refreshToken", cu)).retrieve().body(THAN_JSON);
-            assertThat((String) moi.get("refreshToken")).isNotEqualTo(cu);
+            luiLuotDoi(25);
+            String moi = tokenMoi(lamMoi(cu));
+            assertThat(moi).isNotIn(cu, khongToiNoi);
 
-            var dungLai = http.post().uri("/api/v1/auth/refresh")
-                    .body(Map.of("refreshToken", cu))
-                    .exchange((req, r) -> ResponseEntity.status(r.getStatusCode())
-                            .body(r.bodyTo(THAN_JSON)), false);
+            luiLuotDoi(5);
+            var dungLai = lamMoi(cu);
             assertThat(dungLai.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
             assertThat(dungLai.getBody()).containsEntry("code", "identity.phien_bi_dung_lai");
-
-            HttpStatusCode sauDo = http.post().uri("/api/v1/auth/refresh")
-                    .body(Map.of("refreshToken", moi.get("refreshToken")))
-                    .exchange((req, r) -> r.getStatusCode(), false);
-            assertThat(sauDo).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(lamMoi(moi).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
@@ -121,8 +117,8 @@ class SessionLifecycleHttpIT extends HttpIT {
         }
 
         @Test
-        @DisplayName("★ cùng một refresh token gửi SONG SONG → đúng MỘT lượt thắng, còn lại là dùng lại")
-        void lam_moi_song_song_chi_mot_luot_thang() throws Exception {
+        @DisplayName("★ cùng một refresh token gửi SONG SONG → lượt nào cũng được phiên, nhưng chỉ MỘT token còn sống")
+        void lam_moi_song_song_chi_mot_token_song() throws Exception {
             String cu = (String) login("dev", MAT_KHAU_DEV).getBody().get("refreshToken");
             int soLuot = 8;
             var chot = new CountDownLatch(1);
@@ -137,20 +133,25 @@ class SessionLifecycleHttpIT extends HttpIT {
                 chot.countDown();
             }
 
-            List<ResponseEntity<Map<String, Object>>> ketQua = new ArrayList<>();
+            List<String> bamDaPhat = new ArrayList<>();
             for (var h : hen) {
-                ketQua.add(h.get());
+                bamDaPhat.add(RefreshTokenSecret.bam(tokenMoi(h.get())));
             }
-            var thang = ketQua.stream()
-                    .filter(r -> HttpStatus.OK.equals(r.getStatusCode()))
-                    .toList();
-            assertThat(thang).as("số lượt làm mới thành công").hasSize(1);
-            assertThat(ketQua).filteredOn(r -> !HttpStatus.OK.equals(r.getStatusCode()))
-                    .allSatisfy(r -> assertThat(r.getBody())
-                            .containsEntry("code", "identity.phien_bi_dung_lai"));
+            assertThat(bamDaPhat).doesNotHaveDuplicates();
+            assertThat(jdbc.sql("SELECT token_sha256 FROM refresh_tokens WHERE revoked_at IS NULL")
+                    .query(String.class).list()).singleElement().isIn(bamDaPhat);
+        }
 
-            assertThat(lamMoi((String) thang.get(0).getBody().get("refreshToken")).getStatusCode())
-                    .isEqualTo(HttpStatus.UNAUTHORIZED);
+        private String tokenMoi(ResponseEntity<Map<String, Object>> traLoi) {
+            assertThat(traLoi.getStatusCode()).isEqualTo(HttpStatus.OK);
+            return (String) traLoi.getBody().get("refreshToken");
+        }
+
+        /** Như thể mọi lượt đổi token đã xảy ra sớm hơn chừng ấy giây. */
+        private void luiLuotDoi(int giay) {
+            jdbc.sql("""
+                    UPDATE refresh_tokens SET revoked_at = revoked_at - make_interval(secs => :giay)
+                    """).param("giay", giay).update();
         }
 
         private ResponseEntity<Map<String, Object>> lamMoi(String refreshToken) {

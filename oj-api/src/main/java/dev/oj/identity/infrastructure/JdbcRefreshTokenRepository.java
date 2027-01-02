@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -36,6 +37,17 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
             UPDATE refresh_tokens
                SET revoked_at = now(), revoked_reason = :lyDo, replaced_by_id = :thayThe
              WHERE id = :id AND revoked_at IS NULL
+            """;
+
+    private static final String THU_HOI_TOKEN_THAY_THE = """
+            UPDATE refresh_tokens AS moi
+               SET revoked_at = now(), revoked_reason = :lyDo
+              FROM refresh_tokens AS cu
+             WHERE cu.id = :id
+               AND cu.revoked_at > now() - make_interval(secs => :anHanGiay)
+               AND moi.id = cu.replaced_by_id
+               AND moi.revoked_at IS NULL
+            RETURNING moi.id
             """;
 
     private static final String GAN_THAY_THE = """
@@ -81,6 +93,17 @@ public class JdbcRefreshTokenRepository implements RefreshTokenRepository {
                 .param("thayThe", thayTheBoiId)
                 .param("id", tokenId)
                 .update() == 1;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Long> thuHoiTokenThayThe(long tokenId, Duration anHan, String lyDo) {
+        return jdbc.sql(THU_HOI_TOKEN_THAY_THE)
+                .param("lyDo", lyDo)
+                .param("id", tokenId)
+                .param("anHanGiay", anHan.toSeconds())
+                .query(Long.class)
+                .optional();
     }
 
     @Override

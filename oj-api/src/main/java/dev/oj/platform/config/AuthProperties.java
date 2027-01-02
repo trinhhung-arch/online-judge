@@ -6,6 +6,7 @@ public record AuthProperties(
         String jwtSecret,
         Duration accessTtl,
         Duration refreshTtl,
+        Duration refreshReuseGrace,
         int bcryptCost,
         int maxLoginFailures,
         Duration loginWindow,
@@ -46,6 +47,13 @@ public AuthProperties {
                     "oj.auth.refresh-ttl (" + refreshTtl + ") phải LỚN HƠN access-ttl ("
                             + accessTtl + ") — nếu không thì refresh token hết hạn trước "
                             + "thứ nó dùng để làm mới, và người dùng bị đăng xuất mỗi 15 phút");
+        }
+        if (refreshReuseGrace == null || refreshReuseGrace.isNegative()
+                || refreshReuseGrace.compareTo(Duration.ofSeconds(30)) > 0) {
+            throw new IllegalStateException(
+                    "oj.auth.refresh-reuse-grace = " + refreshReuseGrace + ". FR-AUTH-02 chốt 30 giây, "
+                            + "và đó là trần của khoảng thời gian một refresh token đã đổi còn đổi lại "
+                            + "được. Kéo dài là phải hỏi người — CLAUDE.md mục 5.4");
         }
         if (bcryptCost != 12) {
             throw new IllegalStateException(

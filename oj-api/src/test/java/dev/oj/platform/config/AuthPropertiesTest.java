@@ -20,6 +20,7 @@ class AuthPropertiesTest {
         String jwtSecret = goc.jwtSecret();
         Duration accessTtl = goc.accessTtl();
         Duration refreshTtl = goc.refreshTtl();
+        Duration refreshReuseGrace = goc.refreshReuseGrace();
         int bcryptCost = goc.bcryptCost();
         int maxLoginFailures = goc.maxLoginFailures();
         Duration loginWindow = goc.loginWindow();
@@ -31,7 +32,7 @@ class AuthPropertiesTest {
         Duration passwordCheckWindow = goc.passwordCheckWindow();
 
         AuthProperties dung() {
-            return new AuthProperties(jwtSecret, accessTtl, refreshTtl, bcryptCost,
+            return new AuthProperties(jwtSecret, accessTtl, refreshTtl, refreshReuseGrace, bcryptCost,
                     maxLoginFailures, loginWindow, lockout, goc.maxRegistrationsPerIp(),
                     goc.registrationWindow(), totpKey, goc.requireAdminTwoFactor(),
                     goc.bcryptConcurrency(), goc.bcryptWait(), goc.loginMinInterval(),
@@ -138,5 +139,18 @@ class AuthPropertiesTest {
                 ban -> ban.refreshTtl = null)) {
             khongKhoiDong(sua, "refresh-ttl");
         }
+    }
+
+    @Test
+    @DisplayName("★ FR-AUTH-02 · refresh-reuse-grace thiếu, âm, quá 30 giây → không khởi động; 0 (tắt) và 30 giây → được")
+    void an_han_gui_lai_token_co_tran() {
+        for (Consumer<Ban> sua : List.<Consumer<Ban>>of(
+                ban -> ban.refreshReuseGrace = null,
+                ban -> ban.refreshReuseGrace = Duration.ofSeconds(-1),
+                ban -> ban.refreshReuseGrace = Duration.ofSeconds(31))) {
+            khongKhoiDong(sua, "refresh-reuse-grace");
+        }
+        assertThatCode(() -> dung(ban -> ban.refreshReuseGrace = Duration.ZERO)).doesNotThrowAnyException();
+        assertThatCode(() -> dung(ban -> ban.refreshReuseGrace = Duration.ofSeconds(30))).doesNotThrowAnyException();
     }
 }
