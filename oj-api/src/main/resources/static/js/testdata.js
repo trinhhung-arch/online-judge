@@ -20,7 +20,8 @@ function tenTuHeader(header, macDinh) {
 
 async function nap(ev) {
     ev.preventDefault();
-    if (!deHienTai) return;
+    const id = deHienTai;   // giữ lại từ lúc bấm: trong khi chờ máy chủ, trang có thể đã mở đề khác
+    if (!id) return;
 
     const tep = oTep.files?.[0];
     if (!tep) {
@@ -34,9 +35,9 @@ async function nap(ev) {
         await damBaoPhienConHan();
         const than = new FormData();
         than.append('file', tep);
-        const kq = await goi(DUONG.de.testdata(deHienTai), { method: 'POST', body: than });
+        const kq = await goi(DUONG.de.testdata(id), { method: 'POST', body: than });
 
-        bao(o(), `Đã nhận gói. Việc #${kq.jobId} đang chạy ở máy chủ — rời trang cũng không `
+        bao(o(), `Đã nhận gói cho đề #${id}. Việc #${kq.jobId} đang chạy ở máy chủ — rời trang cũng không `
             + 'dừng nó.', 'on');
 
         dangTheoDoi?.dung();
@@ -44,7 +45,7 @@ async function nap(ev) {
             vao: oTienDo,
             khiXong: (job) => {
                 if (job.status === 'DONE') {
-                    bao(o(), 'Nạp bộ test xong.', 'on');
+                    bao(o(), `Nạp bộ test cho đề #${id} xong.`, 'on');
                     form.reset();
                 } else {
                     bao(o(), `Việc #${job.id} kết thúc với trạng thái ${job.status}.`, 'loi');
@@ -59,12 +60,13 @@ async function nap(ev) {
 }
 
 async function taiVe() {
-    if (!deHienTai) return;
+    const id = deHienTai;
+    if (!id) return;
     nutTaiVe.disabled = true;
     bao(o(), '');
     try {
         await damBaoPhienConHan();
-        const res = await fetch(DUONG.de.testdata(deHienTai), {
+        const res = await fetch(DUONG.de.testdata(id), {
             headers: accessToken() ? { Authorization: `Bearer ${accessToken()}` } : {},
         });
         if (!res.ok) {
@@ -79,7 +81,7 @@ async function taiVe() {
 
         const blob = await res.blob();
         const ten = tenTuHeader(res.headers.get('Content-Disposition'),
-            `testdata-${deHienTai}.zip`);
+            `testdata-${id}.zip`);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -103,6 +105,7 @@ function o() {
 }
 
 export function ganTestdata(problemId, { o: vung }) {
+    if (problemId !== deHienTai) form.reset();   // gói đã chọn là của đề trước
     deHienTai = problemId;
     vungBao = vung;
 

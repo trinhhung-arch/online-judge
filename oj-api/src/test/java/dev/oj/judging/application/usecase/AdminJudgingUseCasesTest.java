@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -270,7 +271,7 @@ class AdminJudgingUseCasesTest {
         }
 
         @Override
-        public void tamNghi(long jobId, String lyDo) {
+        public void tamNghi(long jobId, String lyDo, Duration nghi) {
         }
 
         @Override

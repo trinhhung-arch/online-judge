@@ -3,6 +3,7 @@ package dev.oj.it;
 import dev.oj.judging.application.port.RejudgeRepository;
 import dev.oj.judging.application.published.QueueStatusQuery;
 import dev.oj.judging.domain.DomainRules;
+import dev.oj.judging.domain.RejudgeJob;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.audit.AuditLogReader;
 import dev.oj.platform.settings.SystemSettings;
@@ -87,17 +88,18 @@ class VanHanhIT extends PostgresIT {
         }
 
         @Test
-        @DisplayName("★ doNhip đếm rejudge riêng, và KHÔNG lấy thời gian chờ của dòng rejudge")
+        @DisplayName("★ doNhip đếm rejudge riêng; chỉ bài live đang CHỜ mới tính là chờ, bài đang chấm thì không")
         void do_nhip_tach_theo_uu_tien() {
-            long r = baiDaCham();
-            rejudge.dayVaoHangDoi(List.of(r));
+            rejudge.dayVaoHangDoi(List.of(baiDaCham()));
+            jdbc.sql("""
+                    INSERT INTO judge_queue (submission_id, priority, attempt, claimed_at,
+                    lease_until) VALUES (:id, 0, 1, now(), now() + interval '120 seconds')
+                    """)
+                    .param("id", baiDaCham()).update();
+            assertThat(rejudge.doNhip()).isEqualTo(new RejudgeJob.NhipHangDoi(1, null));
 
-            var nhip = rejudge.doNhip();
-
-            assertThat(nhip.rejudgeDangCho()).isEqualTo(1);
-            assertThat(nhip.liveChoLauNhat())
-                    .as("chỉ có dòng rejudge trong hàng đợi -> KHÔNG có bài live nào chờ")
-                    .isNull();
+            jdbc.sql("UPDATE judge_queue SET claimed_at = NULL, lease_until = NULL WHERE priority = 0").update();
+            assertThat(rejudge.doNhip().liveChoLauNhat()).isNotNull();
         }
     }
 

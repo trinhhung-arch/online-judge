@@ -98,6 +98,8 @@ class NhipTungKyThiTest {
         updater(new JudgingGia()).nhip();
 
         assertThat(contests.loiGoi).containsExactly("chot 1");
+        assertThat(bus.daBao).as("TT-38: tin của bài cuối có thể đã mất, chốt rồi thì bảng không đổi nữa")
+                .containsExactly(1L);
     }
 
     @Test
@@ -164,10 +166,11 @@ class NhipTungKyThiTest {
     }
 
     private final List<String> audit = new ArrayList<>();
+    private final BusGia bus = new BusGia();
 
     private StandingsUpdater updater(JudgingGia judging) {
         return new StandingsUpdater(contests, standings, new KhoaGia(null), judging,
-                new BusGia(), (h, l, id, ct) -> audit.add(h), AppPropertiesGia.macDinh(), CLOCK,
+                bus, (h, l, id, ct) -> audit.add(h), AppPropertiesGia.macDinh(), CLOCK,
                 new TxGia());
     }
 
@@ -211,8 +214,8 @@ class NhipTungKyThiTest {
         }
 
         @Override
-        public boolean daChotBangXepHang(long contestId) {
-            throw chuaCan();
+        public Optional<Instant> chotBangLuc(long contestId) {
+            return Optional.empty();
         }
 
         @Override
@@ -252,7 +255,7 @@ class NhipTungKyThiTest {
 
         @Override public long watermark(long c) { return 0; }
 
-        @Override public boolean daChupDongBang(long c) { return false; }
+        @Override public Optional<Instant> chupDongBangLuc(long c) { return Optional.empty(); }
 
         @Override
         public void chotBanChup(long c, Instant luc) {
@@ -279,10 +282,8 @@ class NhipTungKyThiTest {
         @Override public void xoaBangXepHang(long c) { throw chuaCan(); }
         @Override public void xoaCuaNguoi(long c, long u) { throw chuaCan(); }
         @Override public void xoaDongBangCuaNguoi(long c, long u) { throw chuaCan(); }
-        @Override public Map<Long, DiemDaLuu> tongKetDaLuu(long c) { throw chuaCan(); }
-        @Override public void ghiDrift(long c, int k, int l, Map<String, Object> ct) {
-            throw chuaCan();
-        }
+        @Override public Map<Long, DiemDaLuu> tongKetDaLuu(long c) { return Map.of(); }
+        @Override public void ghiDrift(long c, int k, int l, Map<String, Object> ct) { }
         @Override public List<Long> canSoatLech(Instant b, Instant k, Instant c) {
             throw chuaCan();
         }
@@ -292,7 +293,7 @@ class NhipTungKyThiTest {
         boolean conBaiCho;
 
         @Override
-        public List<ScoredSubmission> baiDaChamLienMach(long c, long sau, int gioiHan) {
+        public List<ScoredSubmission> baiDaChamLienMach(long c, Instant t, long sau, int gioiHan) {
             return List.of();
         }
 
@@ -302,7 +303,7 @@ class NhipTungKyThiTest {
         }
 
         @Override
-        public boolean conBaiChoChamTrongContest(long contestId) {
+        public boolean conBaiChoChamTrongContest(long contestId, Collection<Long> cacDe) {
             return conBaiCho;
         }
 
@@ -322,7 +323,7 @@ class NhipTungKyThiTest {
         }
 
         @Override
-        public List<ScoredSubmission> baiDaChamCuaNguoi(long c, long u, long sau, int gioiHan) {
+        public List<ScoredSubmission> baiDaChamCuaNguoi(long c, long u, Instant t, long sau, int g) {
             throw chuaCan();
         }
 

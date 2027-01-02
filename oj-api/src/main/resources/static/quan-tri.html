@@ -27,7 +27,9 @@
     <section class="the" aria-labelledby="tieu-cham-lai">
         <h2 id="tieu-cham-lai">Chấm lại một đề</h2>
         <p class="goi-y">Việc chạy nền ở ưu tiên thấp nhất và tự phanh khi hàng đợi bài nộp
-            trực tiếp bắt đầu chờ lâu. Bấm được giữa giờ cao điểm, nhưng nó sẽ chạy chậm lại.</p>
+            trực tiếp bắt đầu chờ lâu. Bấm được giữa giờ cao điểm, nhưng nó sẽ chạy chậm lại.
+            Kỳ thi đã chốt bảng xếp hạng thì bảng không tự đổi theo: chấm lại xong, mở kỳ thi đó
+            rồi bấm “Dựng lại bảng xếp hạng”.</p>
         <form id="form-cham-lai">
             <label for="cham-lai-id">Mã số đề (problemId)</label>
             <input id="cham-lai-id" name="problemId" type="number" min="1" required
@@ -41,8 +43,8 @@
 
     <section class="the" aria-labelledby="tieu-bai-nop">
         <h2 id="tieu-bai-nop">Ẩn / hiện một bài nộp</h2>
-        <p class="goi-y">Ẩn là <strong>không xoá</strong> (FR-SUB-09): bài vẫn còn, vẫn tính
-            điểm, chỉ không hiện ra công khai.</p>
+        <p class="goi-y">Ẩn là <strong>không xoá</strong> (FR-SUB-09): bài vẫn còn, nhưng không
+            hiện ra công khai và không được tính điểm trên bảng xếp hạng.</p>
         <form id="form-bai-nop">
             <label for="bai-nop-id">Mã số bài nộp</label>
             <input id="bai-nop-id" name="submissionId" type="number" min="1" required

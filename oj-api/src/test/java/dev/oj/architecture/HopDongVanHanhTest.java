@@ -51,6 +51,19 @@ class HopDongVanHanhTest {
     }
 
     @Test
+    @DisplayName("★ nhịp tiếp bài chấm lại ngắn hơn thời gian chấm một bài, nếu không máy chấm ngồi chờ giữa hai lô")
+    void nhip_tiep_bai_cham_lai_du_ngan() throws IOException {
+        String api = Files.readString(YML_API);
+        double baiMoiGiay = Double.parseDouble(chuoi(api, "throughput-estimate"));
+        double giayMotBai = so(Files.readString(YML_WORKER), "slots") / baiMoiGiay;
+
+        assertThat(thoiGian(api, "poll-interval").toMillis() / 1000.0)
+                .as("oj.jobs.poll-interval phải ngắn hơn %.1f giây (slot ÷ throughput-estimate): mỗi nhịp "
+                        + "chỉ tiếp được tới trần max-in-flight", giayMotBai)
+                .isLessThan(giayMotBai);
+    }
+
+    @Test
     @DisplayName("shutdown-grace nằm giữa thời gian chấm một bài và lease 120s")
     void an_han_tat_may_hop_ly() throws IOException {
         String worker = Files.readString(YML_WORKER);

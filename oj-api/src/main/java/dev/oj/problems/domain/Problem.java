@@ -61,6 +61,13 @@ public record Problem(
         return code != null && CODE_PATTERN.matcher(code).matches();
     }
 
+    /** Phần người ra đề sửa được mà làm đổi kết quả chấm. Khác nhau ở đây thì bài cũ phải chấm lại. */
+    public String cachCham() {
+        return timeLimitMs + " ms, " + memoryLimitKb + " KB, " + checkerType.code()
+                + (checkerEpsilon == null ? "" : " " + checkerEpsilon.stripTrailingZeros())
+                + ", " + scoringMode;
+    }
+
     public boolean hasTestdata() {
         return currentTestdataVersion >= 1;
     }

@@ -44,8 +44,9 @@
 
                 <h4>Soạn đề riêng</h4>
                 <p><a id="soan-de-rieng" class="nut" href="#">Soạn đề mới cho kỳ thi này</a></p>
-                <p class="goi-y">Đề mới, chỉ thuộc kỳ thi này. Nó không xuất hiện ở trang
-                    Đề bài cho tới khi kỳ thi kết thúc — rồi vào kho như mọi đề khác.</p>
+                <p class="goi-y">Viết đề mới, hoặc mở một bản nháp đã có ở trang ấy. Đề chỉ
+                    thuộc kỳ thi này: nó không xuất hiện ở trang Đề bài cho tới khi kỳ thi
+                    kết thúc — rồi vào kho như mọi đề khác.</p>
 
                 <h4>Mượn đề từ kho</h4>
                 <p class="goi-y">Đề đang có trong kho sẽ <b>tạm biến mất</b> khỏi trang Đề
@@ -57,7 +58,8 @@
                            list="ds-ma-de" autocomplete="off" aria-describedby="goi-y-ma-de">
                     <datalist id="ds-ma-de"></datalist>
                     <p class="goi-y" id="goi-y-ma-de">Đúng chuỗi ở cột “Mã đề” của trang
-                        Đề bài. Đề phải đã xuất bản trước khi thêm vào kỳ thi.</p>
+                        Đề bài. Bản nháp thì đưa vào bằng nút ở trên, đừng xuất bản
+                        trước: xuất bản là ai cũng đọc được.</p>
 
                     <label for="nhan-de-moi">Nhãn</label>
                     <input id="nhan-de-moi" name="label" required placeholder="A"
@@ -79,6 +81,13 @@
                 <p><button id="cong-bo" class="phu">Công bố bảng xếp hạng đầy đủ</button></p>
                 <p class="goi-y">Chỉ dùng sau khi kỳ thi kết thúc — nó mở bảng đã đóng băng
                     cho mọi người.</p>
+                <div id="khu-dung-lai" hidden>
+                    <p><button id="dung-lai" type="button" class="phu">Dựng lại bảng xếp hạng</button></p>
+                    <p class="goi-y">Bảng đã chốt thì không tự đổi khi có bài được chấm lại. Nút này
+                        xoá bảng rồi tính lại từ mọi bài nộp, theo kết quả chấm hiện tại. Trong lúc
+                        tính, người xem thấy bảng chưa đủ.</p>
+                    <div id="tien-do-dung-lai" aria-live="polite"></div>
+                </div>
             </section>
         </section>
 
@@ -89,7 +98,7 @@
             <p id="nguon-bang" class="goi-y"></p>
 
             <div class="cuon-ngang">
-                <table>
+                <table class="xep-hang">
                     <caption class="goi-y">Top 50</caption>
                     <thead>
                     <tr>

@@ -38,3 +38,17 @@ nó vượt qua lúc chưa có verdict thì không nhịp nào quay lại lấy.
 - Bảng đã chốt thì tính lại người đó theo mọi bài đã chấm, không dừng ở watermark: không còn nhịp nào
   chạy để bù. Còn hở vài mili giây nếu hiện lại bài đúng lúc bảng đang chốt; đối soát báo, dựng lại là
   đúng.
+
+**Bổ sung 2026-12-26 — bảng đã chốt thì tính lại theo verdict lúc chốt.** Sau khi chốt, đề có thể
+đổi bộ test rồi chấm lại, còn bảng giữ kết quả cũ (ADR 021). Tính lại một người theo verdict hiện tại
+thì riêng dòng của người đó theo bộ test mới, mọi dòng khác theo bộ cũ. `baiDaChamCuaNguoi` giờ lấy
+lượt chấm cuối cùng trong `judge_runs` xong trước `standings_settled_at`. Bảng chưa chốt vẫn theo
+verdict hiện tại. Muốn cả bảng theo verdict mới thì dựng lại: dựng lại đặt mốc chốt mới, nên lần tính
+lại sau đó cũng theo verdict mới.
+
+**Bổ sung 2026-12-27 — hết khe vài mili giây lúc chốt.** Lượt chốt giữ khoá của kỳ thi từ lúc đối
+chiếu cả bảng tới lúc ghi dấu chốt (ADR 021), mà tính lại một người cũng cần khoá ấy. Hiện lại bài
+đúng lúc bảng đang chốt thì bài hoặc nằm trong lần đối chiếu, hoặc được tính ngay sau khi chốt.
+
+**Bổ sung 2027-01-01.** Bản chụp gốc nay cũng có các bài chấm xong sau lúc chụp (022), nên tính lại một
+người vì một việc không liên quan không còn làm dòng công khai của họ khác đi.

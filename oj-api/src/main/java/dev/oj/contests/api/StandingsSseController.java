@@ -46,6 +46,9 @@ public class StandingsSseController {
                 }
             };
             AutoCloseable dangNghe = bus.subscribe(contestId, guiBang);
+            if (dangNghe == null) {
+                return null;
+            }
             try {
                 guiBang.run();
             } catch (RuntimeException e) {

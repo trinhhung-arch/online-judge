@@ -14,6 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -125,8 +126,12 @@ public class JdbcJobRepository implements JobRepository {
     }
 
     @Override
-    public void tamNghi(long jobId, String lyDo) {
-        jdbc.sql(JobSql.TAM_NGHI).param("lyDo", lyDo).param("id", jobId).update();
+    public void tamNghi(long jobId, String lyDo, Duration nghi) {
+        jdbc.sql(JobSql.TAM_NGHI)
+                .param("lyDo", lyDo)
+                .param("nghiGiay", nghi.toMillis() / 1000.0)
+                .param("id", jobId)
+                .update();
     }
 
     @Override

@@ -56,14 +56,14 @@ public class RebuildStandingsJob implements JobHandler {
         } while (mot > 0);
 
         bus.bangDaDoi(contestId);
-        ctx.ghiSuKien("INFO", "Đã dựng lại bảng xếp hạng từ " + daXuLy + " bài nộp");
+        ctx.ghiSuKien("INFO", "Đã dựng lại bảng xếp hạng");
     }
 
     private void choChamLaiXong(long contestId) {
         for (ContestRepository.DeCuaContest de : contests.deCua(contestId)) {
             if (judging.conBaiLechBoTest(contestId, de.problemId())) {
                 throw JobsException.tamNghi("Đề " + de.code() + " còn bài của kỳ thi chưa chấm lại bằng bộ "
-                        + "test hiện tại. Bảng sẽ tự dựng lại khi chấm lại xong. Nếu đề này không có "
+                        + "test và giới hạn hiện tại. Bảng sẽ tự dựng lại khi chấm lại xong. Nếu đề này không có "
                         + "lượt chấm lại nào đang chạy thì hãy chấm lại nó.");
             }
         }

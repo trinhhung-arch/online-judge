@@ -21,11 +21,19 @@ const SO_LIEU = [
     ['rejudgeDangCho', 'Chấm lại đang chờ', (v) => v],
     ['choLauNhatMs', 'Chờ lâu nhất', (v) => `${(v / 1000).toFixed(1)} giây`],
     ['mayChamSong', 'Máy chấm sống', (v) => v],
-    ['baiDaCham', 'Tổng bài đã chấm', (v) => v],
-    ['tiLeIe', 'Tỉ lệ IE', (v) => `${(v * 100).toFixed(2)}%`],
+    ['baiDaCham', 'Đã chấm từ lúc API khởi động', (v) => v],
+    ['tiLeIe', 'Tỉ lệ IE từ lúc API khởi động', (v) => `${(v * 100).toFixed(2)}%`],
     ['drift', 'Lệch bảng xếp hạng', (v) => v],
     ['apiP95Ms', 'API p95', (v) => `${Math.round(v)} ms`],
 ];
+
+function themKyThiLech(oSo, soDongTheoSlug) {
+    for (const [slug, soDong] of Object.entries(soDongTheoSlug ?? {})) {
+        const link = chu('a', `${slug}: ${soDong} dòng`);
+        link.href = `/contest.html?slug=${encodeURIComponent(slug)}`;
+        oSo.append(' · ', link);
+    }
+}
 
 async function taiBangSo() {
     bao(o, '');
@@ -35,7 +43,9 @@ async function taiBangSo() {
         for (const [khoa, nhan, doc] of SO_LIEU) {
             const v = so[khoa];
             bangSo.append(chu('dt', nhan));
-            bangSo.append(chu('dd', v === null || v === undefined ? '—' : doc(v)));
+            const oSo = chu('dd', v === null || v === undefined ? '—' : doc(v));
+            if (khoa === 'drift') themKyThiLech(oSo, so.kyThiLech);
+            bangSo.append(oSo);
         }
         capNhatLuc.textContent = `Số liệu lúc ${gio(new Date().toISOString())}.`;
     } catch (e) {
@@ -125,7 +135,9 @@ function veNguoiDung(u) {
     const tr = chu('tr');
     tr.append(chu('td', u.id));
     tr.append(chu('td', u.handle));
-    tr.append(chu('td', u.displayName));
+    const oTen = chu('td');
+    oTen.append(chu('bdi', u.displayName));
+    tr.append(oTen);
 
     const oVaiTro = chu('td');
     const chon = document.createElement('select');

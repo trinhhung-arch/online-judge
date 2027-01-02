@@ -179,7 +179,7 @@ test('GD-06 · nút Đăng nhập trên thanh đầu trang cũng đưa về tran
     for (const [diaChi, dich] of [[TRANG, `/login.html?tiep=${encodeURIComponent(TRANG)}`],
         [`/login.html?tiep=${encodeURIComponent(TRANG)}`, '/login.html']]) {
         const trang = await captcha(mayThi({ phien: null }, chiTiet())).mo(diaChi);
-        const nut = trang.document.body.children[0].children[2].children[0];
+        const nut = trang.document.body.querySelector('header').children[2].children[0];
         assert.deepEqual([nut.textContent, nut.href], ['Đăng nhập', dich]);
     }
 });

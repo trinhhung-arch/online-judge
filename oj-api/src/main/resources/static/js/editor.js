@@ -21,7 +21,7 @@ const KIEU = {
     '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
         background: 'var(--nhan)', opacity: '.25',
     },
-    // app.css đặt chữ trắng cho phần bôi chọn, và luật ấy lọt được vào shadow root.
+    // app.css đặt màu chữ riêng cho phần bôi chọn, và luật ấy lọt được vào shadow root.
     '.cm-line::selection, .cm-line ::selection': { color: 'currentcolor' },
 };
 

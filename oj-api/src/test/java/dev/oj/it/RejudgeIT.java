@@ -55,11 +55,31 @@ class RejudgeIT extends PostgresIT {
                 .isThrownBy(() -> handler.chay(ctx))
                 .satisfies(e -> assertThat(e.code())
                         .as("đầy trần thì job NHƯỜNG LƯỢT, không kết thúc")
-                        .isEqualTo("job.tam_nghi"));
+                        .isEqualTo("job.tam_nghi"))
+                .satisfies(e -> assertThat(e.motNhip())
+                        .as("máy chấm rút bài trong chừng một giây, nghỉ lâu hơn là để nó ngồi không")
+                        .isTrue());
 
         assertThat(dangChoRejudge())
                 .as("max-in-flight = 2, nên tối đa 2 dòng rejudge chờ cùng lúc")
                 .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("★ DS-33 · bài chấm lại đang nằm trên máy chấm cũng tính vào trần: xong bài nào mới đẩy thêm bài ấy")
+    void bai_dang_cham_cung_tinh_vao_tran() {
+        taoBaiDaCham(6);
+        dayToiKhiNghi();
+        var dangCham = claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64")).orElseThrow();
+        claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64")).orElseThrow();
+
+        dayToiKhiNghi();
+        assertThat(dangChoRejudge()).as("hai bài đang chấm đã là 2 trên 6 slot").isEqualTo(2);
+
+        xong(dangCham.submissionId(), dangCham.attempt());
+        dayToiKhiNghi();
+        assertThat(dangChoRejudge()).as("một slot trống thì đẩy đúng một bài").isEqualTo(2);
+        assertThat(ctx.daXongCuoi).isEqualTo(3);
     }
 
     @Test
@@ -119,7 +139,8 @@ class RejudgeIT extends PostgresIT {
 
         assertThatExceptionOfType(JobsException.class)
                 .isThrownBy(() -> handler.chay(ctx))
-                .satisfies(e -> assertThat(e.code()).isEqualTo("job.tam_nghi"));
+                .satisfies(e -> assertThat(e.code()).isEqualTo("job.tam_nghi"))
+                .satisfies(e -> assertThat(e.motNhip()).as("kỳ thi kéo dài, đừng hỏi lại dồn dập").isFalse());
 
         assertThat(dangChoRejudge())
                 .as("không một bài nào được đẩy trong lúc có kỳ thi")
@@ -189,8 +210,11 @@ class RejudgeIT extends PostgresIT {
 
     private void chamLai(long id) {
         rejudge.dayVaoHangDoi(List.of(id));
-        int attempt = claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64"))
-                .orElseThrow().attempt();
+        xong(id, claimJudgeJob.claim(ClaimRequestDto.single("mac-m1max-host", "arm64"))
+                .orElseThrow().attempt());
+    }
+
+    private void xong(long id, int attempt) {
         assertThat(recordResult.record(new JudgeResultDto(id, attempt, Verdict.AC, 100, 100, null,
                 3, 23, 8192, null, null, "mac-m1max-host", new BigDecimal("1.000"), Instant.now(),
                 List.of()))).isEqualTo(RecordJudgeResultUseCase.Outcome.RECORDED);
@@ -215,12 +239,16 @@ class RejudgeIT extends PostgresIT {
     }
 
     private void chayRoiDonHangDoi() {
+        dayToiKhiNghi();
+        donHangDoi();
+    }
+
+    private void dayToiKhiNghi() {
         try {
             handler.chay(ctx);
         } catch (JobsException e) {
             assertThat(e.code()).isEqualTo("job.tam_nghi");
         }
-        donHangDoi();
     }
 
     private void donHangDoi() {

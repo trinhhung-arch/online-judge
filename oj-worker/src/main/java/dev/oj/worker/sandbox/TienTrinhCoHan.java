@@ -11,8 +11,17 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 final class TienTrinhCoHan {
+
+    /**
+     * Java mở tệp để ghi mà không đặt O_CLOEXEC: tiến trình con sinh ra đúng lúc đó còn giữ tệp thêm vài mili giây.
+     * Chạy tệp ấy trong lúc này thì Linux báo "Text file busy", và bài đúng thành RE. Vì vậy ghi tệp vào box giữ khoá
+     * ghi, sinh tiến trình giữ khoá đọc.
+     */
+    static final ReadWriteLock GHI_HAY_SINH = new ReentrantReadWriteLock();
 
     private TienTrinhCoHan() {
     }
@@ -22,7 +31,13 @@ final class TienTrinhCoHan {
 
     static KetQua chay(ProcessBuilder lenh, String ten, long tranStdout, long tranStderr,
                        Duration han, Duration hanDon) throws IOException {
-        Process process = lenh.start();
+        Process process;
+        GHI_HAY_SINH.readLock().lock();
+        try {
+            process = lenh.start();
+        } finally {
+            GHI_HAY_SINH.readLock().unlock();
+        }
         try {
             Future<OutputLimiter.Captured> stdout = bom(process.getInputStream(), tranStdout, ten);
             Future<OutputLimiter.Captured> stderr = bom(process.getErrorStream(), tranStderr, ten);

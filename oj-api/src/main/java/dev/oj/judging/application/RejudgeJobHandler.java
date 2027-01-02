@@ -92,7 +92,7 @@ public class RejudgeJobHandler implements JobHandler {
                 rejudge.dayVaoHangDoi(List.of(id)).forEach(this::goCuaImLang);
                 if (rejudge.conMangBoTestCu(id)) {
                     ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong, CHI_BAI_LECH, chiBaiLech));
-                    throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test cũ. "
+                    throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test hoặc giới hạn cũ. "
                             + "Chấm lại sẽ tự chạy tiếp khi bài đó có kết quả.");
                 }
                 viTri = id;
@@ -116,8 +116,8 @@ public class RejudgeJobHandler implements JobHandler {
         int suat = RejudgeJob.suatConLai(nhip, cauHinh.maxInFlight(),
                 cauHinh.liveWaitBrake(), clock.instant());
         if (suat == 0) {
-            throw JobsException.tamNghi("Đã đủ " + cauHinh.maxInFlight()
-                    + " bài chấm lại đang chờ (trần 30% năng lực). Chạy tiếp khi máy "
+            throw JobsException.tamNghiMotNhip("Đã đủ " + cauHinh.maxInFlight()
+                    + " bài chấm lại đang chờ hoặc đang chấm (trần 30% năng lực). Chạy tiếp khi máy "
                     + "chấm rút bớt — đây là nhịp bình thường, không phải sự cố.");
         }
         return Math.min(suat, cauHinh.batchSize());

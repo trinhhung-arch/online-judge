@@ -71,6 +71,8 @@ Trước khi viết bất kỳ endpoint đọc dữ liệu nào, xác định ô
 - **Mở luồng qua `SseStreams.mo(...)`, không tự `new SseEmitter`.** Chỗ đó đòi đăng nhập, chặn trần
   `oj.sse.max-per-user` và dọn listener khi luồng đóng. Nó giữ tập luồng đang mở chỉ để **đếm**, theo
   từng tiến trình API; phát sự kiện vẫn đi qua Redis.
+- **Nghe Redis qua `NgheRedis.nghe(...)`, không gọi thẳng `RedisMessageListenerContainer`.** Redis không trả
+  lời thì nó trả `null` trong vài giây: luồng đóng, trang hỏi REST (ADR 011).
 
 ---
 
