@@ -215,6 +215,9 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 > lại…" và tự nối lại. Mọi trang chờ một lần đọc dữ liệu tối đa 30 giây; nộp bài và các lệnh ghi khác không bị cắt. Tên
 > hiển thị nằm trong khung riêng: ký tự đảo chiều chữ hay dấu chồng dấu trong tên không làm đọc sai tên đăng nhập đi kèm.
 
+> **FR-CON-04, FR-SUB-05** (2027-01-02): một người xem ngừng nhận dữ liệu thì chỉ luồng của họ đứng, nhịp giữ kết nối
+> của mọi người khác vẫn chạy. Bảng vừa chốt thì người đang xem luôn được báo một lần, phòng khi tin của bài cuối đã mất.
+
 ### 2.5 — FR-AI · AI Code Reviewer  *(tuần 14–15 nếu chọn phương án C)*
 
 > ## ⚠️ TOÀN BỘ MỤC NÀY CHƯA ĐƯỢC LÀM

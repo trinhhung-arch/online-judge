@@ -47,9 +47,9 @@ export function gan(contestId, { o }) {
         return tr;
     }
 
-    function dongNgat() {
+    function dongChu(cau) {
         const tr = chu('tr');
-        const o = chu('td', '…');
+        const o = chu('td', cau);
         o.colSpan = 6;
         tr.append(o);
         return tr;
@@ -76,13 +76,9 @@ export function gan(contestId, { o }) {
         } else if (b.cuaToi && !coTrongTop(b.cuaToi)) {
             cac.push(b.cuaToi);
         }
-        than.replaceChildren(...cac.map((d) => (d ? veDong(d, b.format) : dongNgat())));
+        than.replaceChildren(...cac.map((d) => (d ? veDong(d, b.format) : dongChu('…'))));
 
-        if (!cac.length) {
-            const tr = chu('tr');
-            tr.append(chu('td', 'Chưa có ai ghi điểm.'));
-            than.append(tr);
-        }
+        if (!cac.length) than.append(dongChu('Chưa có ai ghi điểm.'));
     }
 
     let loiDaBao = '';
