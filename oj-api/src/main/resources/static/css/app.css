@@ -512,6 +512,16 @@ h1.verdict, h2.verdict, h3.verdict { color: var(--v-chu); }
 }
 .thong-bao:empty { display: none; }
 
+/* Trang dài: nút bấm ở đâu thì câu báo cũng phải trong tầm nhìn, nếu không lời từ chối trông như đã xong. */
+.bam-day {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+}
+
+/* Cao bằng câu báo dài nhất ở màn hình 375px: đi bằng phím Tab thì ô đang đứng không nằm sau câu báo. */
+html:has(.bam-day) { scroll-padding-bottom: 8rem; }
+
 input[aria-invalid="true"],
 select[aria-invalid="true"] {
     border-color: var(--sai);

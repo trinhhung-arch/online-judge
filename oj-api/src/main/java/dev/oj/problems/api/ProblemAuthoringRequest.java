@@ -19,7 +19,8 @@ public record ProblemAuthoringRequest(
         BigDecimal checkerEpsilon,
         String scoringMode,
         String feedbackLevel,
-        Boolean allowPublicSolutions) {
+        Boolean allowPublicSolutions,
+        String revision) {
 
     public AuthorProblemUseCase.Command toCommand() {
         return new AuthorProblemUseCase.Command(

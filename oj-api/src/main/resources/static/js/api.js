@@ -99,7 +99,10 @@ export async function goi(duongDan, tuyChon = {}) {
         signal: tuyChon.method ? undefined : AbortSignal.timeout?.(HAN_DOC_MS),
     });
 
-    if (res.ok) return doc(res);
+    if (res.ok) {
+        tuyChon.nhanHeader?.(res.headers);
+        return doc(res);
+    }
 
     const loi = await loiTu(res);
     if (loi.code !== 'auth.token_het_han' || tuyChon.khongLamMoi) throw loi;

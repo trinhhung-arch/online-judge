@@ -54,6 +54,7 @@ public class AuthorProblemUseCase {
         return id;
     }
 
+    // Chỉ là bước ghi. Trang soạn đề gọi EditProblemUseCase: nó giữ khoá dòng đề và lo việc chấm lại.
     public void sua(long problemId, Command lenh) {
         lenh.kiemTra(false);
         camSuaKhiDangThi(problemId);

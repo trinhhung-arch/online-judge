@@ -92,7 +92,7 @@ public class RejudgeJobHandler implements JobHandler {
                 rejudge.dayVaoHangDoi(List.of(id)).forEach(this::goCuaImLang);
                 if (rejudge.conMangBoTestCu(id)) {
                     ctx.luuViTri(Map.of(VI_TRI, viTri, DA_XONG, daXong, CHI_BAI_LECH, chiBaiLech));
-                    throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test cũ. "
+                    throw JobsException.tamNghi("Có bài nộp đang được chấm bằng bộ test hoặc giới hạn cũ. "
                             + "Chấm lại sẽ tự chạy tiếp khi bài đó có kết quả.");
                 }
                 viTri = id;
