@@ -23,7 +23,7 @@
     ]
   },
   "bang": {
-    "contestId": 5, "format": "ICPC", "dongBang": false,
+    "contestId": 5, "format": "ICPC", "dongBang": false, "dongBangLuc": null,
     "top": [{"hang": 1, "userId": 7, "handle": "thi-sinh", "displayName": "Thí sinh", "tongDiem": 100, "penaltyGiay": 1200, "soBaiDat": 1, "soBaiChoSauFreeze": 0}],
     "cuaToi": {"hang": 1, "userId": 7, "handle": "thi-sinh", "displayName": "Thí sinh", "tongDiem": 100, "penaltyGiay": 1200, "soBaiDat": 1, "soBaiChoSauFreeze": 0},
     "hangCuaToi": 1,
