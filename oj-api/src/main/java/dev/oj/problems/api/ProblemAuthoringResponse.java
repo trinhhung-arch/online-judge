@@ -1,5 +1,6 @@
 package dev.oj.problems.api;
 
+import dev.oj.problems.application.usecase.EditProblemUseCase;
 import dev.oj.problems.domain.Problem;
 
 import java.math.BigDecimal;
@@ -17,7 +18,8 @@ public record ProblemAuthoringResponse(
         String scoringMode,
         String feedbackLevel,
         boolean allowPublicSolutions,
-        String status) {
+        String status,
+        String revision) {
 
     public static ProblemAuthoringResponse from(Problem de, String statementHtml) {
         return new ProblemAuthoringResponse(
@@ -33,6 +35,7 @@ public record ProblemAuthoringResponse(
                 de.scoringMode().name(),
                 de.feedbackLevel().name(),
                 de.allowPublicSolutions(),
-                de.status().name());
+                de.status().name(),
+                EditProblemUseCase.revision(de));
     }
 }

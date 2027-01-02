@@ -58,6 +58,50 @@ public class JdbcTestdataRepository implements TestdataRepository {
             UPDATE problems SET current_testdata_version = :version WHERE id = :problemId
             """;
 
+    // Không dùng NO KEY: bài đang nộp phải đợi lưu xong (ADR 036 có số đo), nếu không nó lọt vào giữa
+    // lúc hỏi "đề có bài nộp chưa" và lúc commit, rồi chấm theo giới hạn cũ mà không ai biết.
+    private static final String KHOA_DE = """
+            SELECT id FROM problems WHERE id = :problemId FOR UPDATE
+            """;
+
+    private static final String SAO_PHIEN_BAN = """
+            INSERT INTO testdata_versions (problem_id, version, manifest_sha256,
+                                           test_count, total_bytes, created_by, note)
+            SELECT v.problem_id,
+                   (SELECT max(version) + 1 FROM testdata_versions WHERE problem_id = :problemId),
+                   v.manifest_sha256, v.test_count, v.total_bytes, :createdBy,
+                   'Vẫn bộ test của phiên bản ' || v.version || ', đổi giới hạn hoặc cách so đáp án'
+              FROM testdata_versions v
+              JOIN problems p ON p.id = v.problem_id AND p.current_testdata_version = v.version
+             WHERE v.problem_id = :problemId
+            RETURNING version
+            """;
+
+    // shortcut: không sao nhóm test, vì FR-PROB-06 chưa có chỗ nhập nhóm. Làm FR-PROB-06 thì sao cả subtasks.
+    private static final String SAO_TESTCASE = """
+            INSERT INTO testcases (problem_id, testdata_version, ordinal, is_sample,
+                                   input_sha256, output_sha256, input_bytes, output_bytes)
+            SELECT t.problem_id, :moi, t.ordinal, t.is_sample,
+                   t.input_sha256, t.output_sha256, t.input_bytes, t.output_bytes
+              FROM testcases t
+              JOIN problems p ON p.id = t.problem_id
+                             AND p.current_testdata_version = t.testdata_version
+             WHERE t.problem_id = :problemId
+            """;
+
+    private static final String SAO_NOI_DUNG_SAMPLE = """
+            INSERT INTO sample_testcase_contents (testcase_id, input_text, output_text, explanation)
+            SELECT moi.id, c.input_text, c.output_text, c.explanation
+              FROM testcases cu
+              JOIN problems p ON p.id = cu.problem_id
+                             AND p.current_testdata_version = cu.testdata_version
+              JOIN sample_testcase_contents c ON c.testcase_id = cu.id
+              JOIN testcases moi ON moi.problem_id = cu.problem_id
+                                AND moi.testdata_version = :moi
+                                AND moi.ordinal = cu.ordinal
+             WHERE cu.problem_id = :problemId
+            """;
+
     private final JdbcClient jdbc;
 
     public JdbcTestdataRepository(@Qualifier("appJdbcClient") JdbcClient jdbc) {
@@ -112,6 +156,21 @@ public class JdbcTestdataRepository implements TestdataRepository {
     @Override
     public void kichHoatPhienBan(long problemId, int version) {
         jdbc.sql(KICH_HOAT).param("version", version).param("problemId", problemId).update();
+    }
+
+    @Override
+    public void khoaDe(long problemId) {
+        jdbc.sql(KHOA_DE).param("problemId", problemId).query(Long.class).optional();
+    }
+
+    @Override
+    public int sangPhienBanMoi(long problemId, long createdBy) {
+        int moi = jdbc.sql(SAO_PHIEN_BAN).param("problemId", problemId).param("createdBy", createdBy)
+                .query(Integer.class).single();
+        jdbc.sql(SAO_TESTCASE).param("problemId", problemId).param("moi", moi).update();
+        jdbc.sql(SAO_NOI_DUNG_SAMPLE).param("problemId", problemId).param("moi", moi).update();
+        kichHoatPhienBan(problemId, moi);
+        return moi;
     }
 
     @Override
