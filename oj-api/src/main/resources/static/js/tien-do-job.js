@@ -46,7 +46,7 @@ export function theoDoi(jobId, { vao, khiXong }) {
         const cacSuKien = job.suKien || [];
         if (cacSuKien.length) {
             const ds = chu('ul', null, 'su-kien');
-            for (const sk of [...cacSuKien].reverse().slice(0, 5)) {
+            for (const sk of cacSuKien.slice(0, 5).reverse()) {
                 ds.append(chu('li', `${sk.level} · ${sk.message}`));
             }
             khoi.append(ds);
