@@ -14,6 +14,9 @@ public final class ProblemRules {
 
     public static final int STATEMENT_MAX_CHARS = 200_000;
 
+    // Từ 1 trở lên thì in toàn số 0 cũng đúng, vì |0 - x| <= 1 * |x| với mọi x.
+    public static final BigDecimal EPSILON_TRAN = BigDecimal.ONE;
+
     private ProblemRules() {
     }
 
@@ -65,9 +68,15 @@ public final class ProblemRules {
             throw ProblemsException.khongHopLe("problem.epsilon_thua",
                     "Chỉ checker so sánh số thực mới dùng epsilon.");
         }
-        if (laFloat && epsilon.signum() <= 0) {
+        // Máy chấm so bằng double, nên 1e-400 với nó cũng là 0.
+        if (laFloat && epsilon.doubleValue() <= 0) {
             throw ProblemsException.khongHopLe("problem.epsilon_khong_duong",
-                    "Sai số epsilon phải là một số dương.");
+                    "Sai số epsilon phải lớn hơn 0, ví dụ 0.000001.");
+        }
+        if (laFloat && epsilon.compareTo(EPSILON_TRAN) >= 0) {
+            throw ProblemsException.khongHopLe("problem.epsilon_qua_lon",
+                    "Sai số epsilon phải nhỏ hơn " + EPSILON_TRAN + ", ví dụ 0.000001. "
+                            + "Lớn hơn nữa thì in toàn số 0 cũng được tính là đúng.");
         }
     }
 }
