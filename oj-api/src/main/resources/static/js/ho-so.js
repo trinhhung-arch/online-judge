@@ -9,6 +9,12 @@ if (o) {
     const formMatKhau = document.getElementById('form-mat-khau');
     const chonNgonNgu = document.getElementById('ngon-ngu');
     const chiSoDoc = document.getElementById('chi-so-doc');
+    const nutLuu = formHoSo.querySelector('button[type=submit]');
+
+    // Khoá tới khi tải xong: lưu lúc chưa có danh sách thì mất ngôn ngữ ưa dùng.
+    let uaDung = null;
+    chonNgonNgu.disabled = true;
+    nutLuu.disabled = true;
 
     const VAI_TRO = { USER: 'Người dùng', SETTER: 'Người ra đề', ADMIN: 'Quản trị viên' };
 
@@ -26,7 +32,8 @@ if (o) {
         dongChiSoDoc('Tham gia', gio(hs.createdAt));
 
         formHoSo.displayName.value = hs.displayName || '';
-        chonNgonNgu.value = hs.preferredLanguageId ?? '';
+        uaDung = hs.preferredLanguageId;
+        nutLuu.disabled = false;
         return hs;
     }
 
@@ -38,8 +45,8 @@ if (o) {
                 chonNgonNgu.append(opt);
             }
             chonNgonNgu.value = idDangChon ?? '';
+            chonNgonNgu.disabled = false;
         } catch {
-            chonNgonNgu.disabled = true;
             chonNgonNgu.insertAdjacentElement('afterend',
                 chu('p', 'Không tải được danh sách ngôn ngữ.', 'goi-y'));
         }
@@ -47,23 +54,21 @@ if (o) {
 
     formHoSo.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const nut = formHoSo.querySelector('button[type=submit]');
-        nut.disabled = true;
+        nutLuu.disabled = true;
         bao(o, '');
         try {
-            const chon = chonNgonNgu.value;
             await goi(DUONG.toi.hoSo, {
                 method: 'PATCH',
                 body: {
                     displayName: formHoSo.displayName.value.trim(),
-                    preferredLanguageId: chon === '' ? null : Number(chon),
+                    preferredLanguageId: chonNgonNgu.disabled ? uaDung : Number(chonNgonNgu.value) || null,
                 },
             });
             bao(o, 'Đã lưu hồ sơ.', 'on');
         } catch (e) {
             bao(o, e instanceof LoiApi ? e.message : 'Không lưu được hồ sơ.', 'loi');
         } finally {
-            nut.disabled = false;
+            nutLuu.disabled = false;
         }
     });
 

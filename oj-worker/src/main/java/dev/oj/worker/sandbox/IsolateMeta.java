@@ -50,10 +50,11 @@ public record IsolateMeta(
 
     public Outcome outcome() {
         if (status == null || status.isBlank()) {
-            return Outcome.OK;
+            // Chạy xong thì isolate luôn ghi exitcode:0. Thiếu nó là đĩa đầy hoặc isolate bị giết giữa chừng.
+            return exitCode != null && exitCode == 0 ? Outcome.OK : Outcome.INTERNAL_ERROR;
         }
         return switch (status) {
-            case "TO" -> Outcome.TIME_LIMIT;
+            case "TO" -> cgOomKilled ? Outcome.MEMORY_LIMIT : Outcome.TIME_LIMIT;
             case "SG" -> cgOomKilled ? Outcome.MEMORY_LIMIT : Outcome.RUNTIME_ERROR;
             case "RE" -> Outcome.RUNTIME_ERROR;
             default -> Outcome.INTERNAL_ERROR;
@@ -70,7 +71,9 @@ public record IsolateMeta(
 
     public String diagnostic() {
         if (outcome() == Outcome.INTERNAL_ERROR) {
-            StringBuilder sb = new StringBuilder("isolate meta nguyên văn:");
+            StringBuilder sb = new StringBuilder(status == null
+                    ? "file meta trống hoặc đứt giữa chừng (đĩa đầy? isolate bị giết?), nguyên văn:"
+                    : "isolate meta nguyên văn:");
             raw.forEach((k, v) -> sb.append('\n').append(k).append(':').append(v));
             return sb.toString();
         }

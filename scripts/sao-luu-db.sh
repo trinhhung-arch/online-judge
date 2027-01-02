@@ -81,7 +81,8 @@ fi
 muc_luc=$(docker exec -i "$CONTAINER" pg_restore --list < "$tam" 2>/dev/null)
 thieu=""
 for bang in users problems submissions judge_queue testcases; do
-    echo "$muc_luc" | grep -q "TABLE DATA public $bang " || thieu="$thieu $bang"
+    # Không dùng `echo | grep -q`: grep thoát sớm thì echo chết theo, và pipefail coi bản tốt là thiếu bảng.
+    [[ "$muc_luc" == *"TABLE DATA public $bang "* ]] || thieu="$thieu $bang"
 done
 if [ -n "$thieu" ]; then
     loi "Dump thiếu dữ liệu bảng:$thieu. GIỮ NGUYÊN bản cũ."

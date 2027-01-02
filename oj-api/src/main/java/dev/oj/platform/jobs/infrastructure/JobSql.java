@@ -56,6 +56,7 @@ final class JobSql {
                    started_at = COALESCE(started_at, now())
              WHERE id = (SELECT id FROM jobs
                           WHERE status IN ('PENDING', 'PAUSED')
+                            AND (lease_until IS NULL OR lease_until <= now())
                           ORDER BY heartbeat_at NULLS FIRST, id
                           LIMIT 1
                           FOR UPDATE SKIP LOCKED)
@@ -90,10 +91,11 @@ final class JobSql {
              WHERE id = :id
             """;
 
+    // Job đang nghỉ thì không ai giữ nó, nên lease_until mang nghĩa còn lại: chưa ai được nhận trước giờ này.
     static final String TAM_NGHI = """
             UPDATE jobs
                SET status = 'PAUSED', error_message = :lyDo,
-                   lease_owner = NULL, lease_until = NULL
+                   lease_owner = NULL, lease_until = now() + make_interval(secs => :nghiGiay)
              WHERE id = :id AND status = 'RUNNING'
             """;
 

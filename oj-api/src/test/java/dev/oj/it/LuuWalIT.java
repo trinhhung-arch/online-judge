@@ -47,7 +47,7 @@ class LuuWalIT {
         return may.execInContainer("sh", "-c", lenh);
     }
 
-    private static String archiveCommand() throws IOException {
+    static String archiveCommand() throws IOException {
         Matcher m = Pattern.compile("(?m)^\\s*- archive_command=(.+)$").matcher(Files.readString(COMPOSE));
         assertThat(m.find()).as("không thấy archive_command trong %s", COMPOSE).isTrue();
         return m.group(1).trim();

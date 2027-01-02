@@ -1,8 +1,8 @@
 package dev.oj.problems.application.usecase;
 
 import dev.oj.platform.contest.ContestWindowQuery;
-import dev.oj.platform.security.AuthorizationException;
 import dev.oj.platform.security.CurrentUserProvider;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
 import dev.oj.platform.security.PublicAccess;
 import dev.oj.problems.application.StatementService;
 import dev.oj.problems.application.port.ProblemRepository;
@@ -54,15 +54,10 @@ public class GetProblemUseCase {
     }
 
     private void kiemLichThi(Problem de) {
-        Long userId = null;
-        boolean laNguoiRaDe = false;
-        try {
-            var nguoiGoi = currentUser.current();
-            userId = nguoiGoi.id();
-            laNguoiRaDe = nguoiGoi.isAdmin() || nguoiGoi.id() == de.ownerId();
-        } catch (AuthorizationException e) {
-            userId = null;
-        }
+        CurrentUser nguoiGoi = currentUser.currentOrNull();
+        Long userId = nguoiGoi == null ? null : nguoiGoi.id();
+        boolean laNguoiRaDe = nguoiGoi != null
+                && (nguoiGoi.isAdmin() || nguoiGoi.owns(de.ownerId()));
         if (lichThi.deBiKhoaBoiLichThi(de.id(), userId, laNguoiRaDe)) {
             throw ProblemNotFoundException.byId(de.id());
         }

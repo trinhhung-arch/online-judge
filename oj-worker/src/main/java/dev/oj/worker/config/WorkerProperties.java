@@ -1,5 +1,6 @@
 package dev.oj.worker.config;
 
+import dev.oj.contract.ClaimRequestDto;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.unit.DataSize;
 
@@ -28,6 +29,10 @@ public record WorkerProperties(
         if (hostName == null || hostName.isBlank()) {
             throw new IllegalStateException("oj.worker.host-name bắt buộc — API dùng nó để tra "
                     + "judge_hosts và để ghi vào judge_runs");
+        }
+        if (!ClaimRequestDto.ARCH_ARM64.equals(arch) && !ClaimRequestDto.ARCH_AMD64.equals(arch)) {
+            throw new IllegalStateException("oj.worker.arch (OJ_WORKER_ARCH) phải là arm64 hoặc amd64, đang là '"
+                    + arch + "'. Lệnh uname -m gọi hai loại máy ấy là aarch64 và x86_64");
         }
         if (slots < 1 || slots > 32) {
             throw new IllegalStateException(

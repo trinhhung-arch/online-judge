@@ -41,8 +41,6 @@ for c in cpuset cpu memory pids; do
 done
 grep -q memory /sys/fs/cgroup/boxes/cgroup.subtree_control || { echo "khong bat duoc controller memory cho /sys/fs/cgroup/boxes" >&2; exit 1; }
 echo /sys/fs/cgroup/boxes > /run/isolate/cgroup
-# Bao cao cu tu luot truoc doc y het bao cao that. Xoa truoc khi chay.
-rm -rf /work/oj-worker/target/failsafe-reports
 mvn -B -pl oj-worker -am verify -Dit.test="$OJ_IT"
 ma=$?
 # Tra lai quyen so huu target/ cho nguoi dung host — Maven vua ghi bang root tren bind mount.
@@ -53,6 +51,9 @@ echo
 echo "── Chạy $IT trong container ──"
 NHAT_KY=$(mktemp -t oj-sandbox-test)
 trap 'rm -f "$NHAT_KY"' EXIT
+
+# Xoá ở đây chứ không trong container: container chết sớm thì báo cáo lần trước đọc y hệt báo cáo thật.
+rm -rf "$GOC/oj-worker/target/failsafe-reports"
 
 docker run --rm --name oj-sandbox-test \
     --user root --entrypoint /bin/sh \

@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public class JdbcStandingsRepository implements StandingsRepository {
@@ -63,9 +64,9 @@ public class JdbcStandingsRepository implements StandingsRepository {
                    updated_at = now()
             """;
 
-    private static final String DA_CHUP = """
-            SELECT EXISTS (SELECT 1 FROM contests
-                            WHERE id = :contestId AND frozen_captured_at IS NOT NULL)
+    private static final String CHUP_LUC = """
+            SELECT frozen_captured_at FROM contests
+             WHERE id = :contestId AND frozen_captured_at IS NOT NULL
             """;
 
     private static final String CHUP_TONG = """
@@ -212,9 +213,9 @@ public class JdbcStandingsRepository implements StandingsRepository {
     }
 
     @Override
-    public boolean daChupDongBang(long contestId) {
-        return Boolean.TRUE.equals(jdbc.sql(DA_CHUP)
-                .param("contestId", contestId).query(Boolean.class).single());
+    public Optional<Instant> chupDongBangLuc(long contestId) {
+        return jdbc.sql(CHUP_LUC).param("contestId", contestId)
+                .query(OffsetDateTime.class).optional().map(OffsetDateTime::toInstant);
     }
 
     @Override

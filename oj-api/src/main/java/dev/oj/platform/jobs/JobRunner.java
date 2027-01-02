@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
@@ -96,7 +97,10 @@ public class JobRunner {
 
         TraceIdFilter.set(null);
         try {
-            log.info("Bắt đầu job {} loại {}", job.id(), job.type());
+            // Chạy tiếp sau khi nghỉ thì không ghi lại: chấm lại nghỉ cả chục nghìn lần.
+            if (job.errorMessage() == null) {
+                log.info("Bắt đầu job {} loại {}", job.id(), job.type());
+            }
             handler.chay(context(job));
             jobs.ketThuc(job.id(), JobStatus.DONE, null, clock.instant());
             log.info("Job {} xong", job.id());
@@ -123,8 +127,11 @@ public class JobRunner {
             return;
         }
         if ("job.tam_nghi".equals(e.code())) {
-            log.info("Job {} tạm nghỉ: {}", job.id(), e.publicMessage());
-            jobs.tamNghi(job.id(), e.publicMessage());
+            if (!e.motNhip()) {
+                log.info("Job {} tạm nghỉ: {}", job.id(), e.publicMessage());
+            }
+            jobs.tamNghi(job.id(), e.publicMessage(),
+                    e.motNhip() ? Duration.ZERO : properties.jobs().pause());
             return;
         }
         log.warn("Job {} hỏng: {}", job.id(), e.getMessage());

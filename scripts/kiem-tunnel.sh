@@ -28,6 +28,9 @@ else
     if [ "$m" = 000 ]; then
         echo "     Không kết nối được tới https://$MIEN — DNS chưa trỏ, tunnel chưa lên," >&2
         echo "     hoặc gõ sai tên miền." >&2
+    elif [ "$m" = 530 ]; then
+        echo "     Cloudflare không thấy tunnel nào nối vào: cloudflared chưa chạy, hoặc máy chủ đang tắt," >&2
+        echo "     hoặc máy đã bật lại mà chưa ai đăng nhập (LaunchAgent chỉ chạy sau khi đăng nhập)." >&2
     else
         echo "     Tunnel lên nhưng oj-api không trả lời." >&2
     fi

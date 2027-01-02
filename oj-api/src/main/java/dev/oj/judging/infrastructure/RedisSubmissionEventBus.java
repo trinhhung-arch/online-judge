@@ -1,13 +1,12 @@
 package dev.oj.judging.infrastructure;
 
 import dev.oj.judging.application.port.SubmissionEventBus;
+import dev.oj.platform.web.NgheRedis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.listener.ChannelTopic;
-import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,14 +23,12 @@ public class RedisSubmissionEventBus implements SubmissionEventBus {
             "Không đẩy được sự kiện realtime cho submission {}: {}. Trang sẽ tự cập nhật ở nhịp polling kế tiếp.";
 
     private final StringRedisTemplate redis;
-    private final RedisMessageListenerContainer container;
+    private final NgheRedis ngheRedis;
     private final ObjectMapper json;
 
-    public RedisSubmissionEventBus(StringRedisTemplate redis,
-                                   RedisMessageListenerContainer container,
-                                   ObjectMapper json) {
+    public RedisSubmissionEventBus(StringRedisTemplate redis, NgheRedis ngheRedis, ObjectMapper json) {
         this.redis = redis;
-        this.container = container;
+        this.ngheRedis = ngheRedis;
         this.json = json;
     }
 
@@ -46,10 +43,7 @@ public class RedisSubmissionEventBus implements SubmissionEventBus {
 
     @Override
     public AutoCloseable subscribe(long submissionId, SubmissionEventListener listener) {
-        ChannelTopic topic = ChannelTopic.of(channel(submissionId));
-        MessageListener adapter = new SubmissionMessageListener(listener);
-        container.addMessageListener(adapter, topic);
-        return () -> container.removeMessageListener(adapter, topic);
+        return ngheRedis.nghe(channel(submissionId), new SubmissionMessageListener(listener));
     }
 
     private static String channel(long submissionId) {

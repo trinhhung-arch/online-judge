@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -180,7 +181,7 @@ class NghiaVuChamLaiTest {
         @Override public void ketThuc(long j, JobStatus s, String e, Instant l) {
             throw chuaCan();
         }
-        @Override public void tamNghi(long j, String l) { throw chuaCan(); }
+        @Override public void tamNghi(long j, String l, Duration d) { throw chuaCan(); }
         @Override public void huy(long j, Instant l) { throw chuaCan(); }
         @Override public void ghiSuKien(long j, String m, String t) { throw chuaCan(); }
         @Override public List<JobEvent> suKienGanDay(long j, int g) { throw chuaCan(); }

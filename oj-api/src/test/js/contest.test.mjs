@@ -23,7 +23,7 @@ async function moKyThi(conBaoLau) {
         return json({
             id: 1, title: 'Kỳ thi', format: 'ICPC', bayGio: new Date(bayGio).toISOString(),
             startsAt: new Date(moDe).toISOString(), endsAt: new Date(moDe + 60 * PHUT).toISOString(),
-            trangThai: daMo ? 'DANG_CHAY' : 'SAP_DIEN_RA',
+            trangThai: !daMo ? 'SAP_DIEN_RA' : bayGio < moDe + 60 * PHUT ? 'DANG_CHAY' : 'DA_KET_THUC',
             cacDe: daMo ? [{ label: 'A', code: 'X1', points: 100 }] : [],
         });
     });
@@ -41,6 +41,18 @@ test('★ để trang mở qua giờ bắt đầu: đề tự hiện, tính theo
     assert.deepEqual([luotTai, soDe()], [2, 1]);
     await qua(10 * PHUT);
     assert.equal(luotTai, 2, 'đề đã hiện thì thôi không hỏi nữa');
+});
+
+test('★ VP-21 · để trang mở qua giờ kết thúc: tự ghi "Đã kết thúc" theo giờ máy chủ, rồi thôi hỏi', async () => {
+    const tomTat = () => id('tom-tat').children[0].textContent;
+    await moKyThi(-59 * PHUT);
+    await qua(55_000);
+    assert.equal(luotTai, 1);
+    assert.match(tomTat(), /· Đang diễn ra ·/);
+    await troi(5000);
+    assert.match(tomTat(), /· Đã kết thúc ·/);
+    await qua(10 * PHUT);
+    assert.equal(luotTai, 2);
 });
 
 test('★ rớt mạng đúng lúc mở đề: tự thử lại tới khi được', async () => {

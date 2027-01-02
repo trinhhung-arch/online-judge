@@ -1,8 +1,10 @@
 import { goi, LoiApi, phien } from './api.js';
-import { chu, bao, vaiTroItNhat } from './khung.js';
+import { chu, bao, lienKetDangNhap, vaiTroItNhat } from './khung.js';
 import { khoiDong, gio } from './trang.js';
 import { DUONG, DS } from './duong-dan.js';
+import { nhoLai } from './de-gan-day.js';
 import { gan as ganBangXepHang } from './bang-xep-hang.js';
+import { veNutDungLai } from './dung-lai-bang.js';
 
 const o = khoiDong();
 const slug = new URLSearchParams(location.search).get('slug');
@@ -26,6 +28,7 @@ const NHAN_TRANG_THAI = {
 const NHIP_DO_GIO_MS = 5000;
 const CHO_TRA_LOI_MS = 30_000;
 
+const daDangNhapLucMo = phien() !== null;
 let kyThi = null;
 let lechGio = 0;   // giờ máy chủ trừ giờ máy này
 let hoiLaiTu = 0;
@@ -67,13 +70,18 @@ function nutGo(d) {
     const nut = chu('button', 'Gỡ', 'phu');
     nut.type = 'button';
     nut.addEventListener('click', async () => {
-        if (!confirm(`Gỡ đề ${d.code} (nhãn ${d.label}) khỏi kỳ thi? `
-            + 'Đề không bị xoá — nó quay về kho đề chung.')) return;
+        const veDau = d.soanRieng ? 'về lại bản nháp, chỉ người soạn đọc được'
+            : 'quay về kho đề chung, ai cũng đọc được';
+        if (!confirm(`Gỡ đề ${d.code} (nhãn ${d.label}) khỏi kỳ thi? Đề không bị xoá: không còn kỳ thi `
+            + `nào dùng thì nó ${veDau}. Chỉ muốn đổi nhãn hay điểm thì bấm “Sửa”.`)) return;
         nut.disabled = true;
         bao(o, '');
         try {
             await goi(DUONG.kyThi.goDe(kyThi.id, d.problemId), { method: 'DELETE' });
-            bao(o, `Đã gỡ đề ${d.code} khỏi kỳ thi.`, 'on');
+            // Bản nháp không hiện ở danh sách nào, nên phải cho lại số đề.
+            if (d.soanRieng) nhoLai(d.problemId, d.code);
+            bao(o, `Đã gỡ đề ${d.code} khỏi kỳ thi.`
+                + (d.soanRieng ? ` Mở lại nó ở trang Soạn đề, số ${d.problemId}.` : ''), 'on');
             await tai();
         } catch (e) {
             bao(o, e instanceof LoiApi ? e.message : 'Không gỡ được đề.', 'loi');
@@ -90,22 +98,36 @@ function nutSua(d) {
         return p;
     }
     const a = chu('a', 'Sửa');
-    a.href = `/ra-de.html?id=${encodeURIComponent(d.problemId)}`;
+    a.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}&slug=${encodeURIComponent(kyThi.slug)}&id=${encodeURIComponent(d.problemId)}`;
     return a;
 }
 
 function veDanhSachDe() {
     bangDe.replaceChildren(...kyThi.cacDe.map(veDe));
 
-    if (kyThi.cacDe.length) {
-        viSaoTrong.hidden = true;
-        return;
+    const cau = viSaoKhongVaoThiDuoc();
+    if (!kyThi.cacDe.length) {
+        cau.unshift(chu('span', kyThi.trangThai === 'SAP_DIEN_RA'
+            ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}. Trang tự hiện đề khi tới giờ. `
+            : 'Kỳ thi này chưa có đề nào. '));
     }
-    viSaoTrong.hidden = false;
     viSaoTrong.className = 'thong-bao';
-    viSaoTrong.textContent = kyThi.trangThai === 'SAP_DIEN_RA'
-        ? `Kỳ thi chưa bắt đầu. Đề bài mở lúc ${gio(kyThi.startsAt)}. Trang tự hiện đề khi tới giờ.`
-        : 'Kỳ thi này chưa có đề nào.';
+    viSaoTrong.replaceChildren(...cau);
+    viSaoTrong.hidden = !cau.length;
+}
+
+// Đề đang khoá thì trang đề chỉ được nói "không tìm thấy", nên lý do phải nằm ở đây.
+function viSaoKhongVaoThiDuoc() {
+    if (!kyThi.registrationRequired || kyThi.daDangKy || laNguoiRaDe) return [];
+    if (kyThi.trangThai === 'SAP_DIEN_RA') {
+        return phien() ? [] : [chu('span', 'Phải đăng ký trước giờ đó mới vào thi được. '),
+            lienKetDangNhap('Đăng nhập để đăng ký')];
+    }
+    if (kyThi.trangThai !== 'DANG_CHAY') return [];
+    return phien()
+        ? [chu('span', 'Bạn chưa đăng ký kỳ thi này nên không mở được đề. Đăng ký đã đóng khi kỳ thi bắt đầu.')]
+        : [chu('span', `Đề chỉ mở cho thí sinh đã đăng ký. Bạn ${daDangNhapLucMo ? 'không còn' : 'chưa'} đăng nhập. `),
+            lienKetDangNhap('Đăng nhập để vào thi')];
 }
 
 function veDangKy() {
@@ -134,8 +156,9 @@ async function tai() {
     veDangKy();
 
     khuRaDe.hidden = !laNguoiRaDe;
-    soanDeRieng.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}`;
+    soanDeRieng.href = `/ra-de.html?kyThi=${encodeURIComponent(kyThi.id)}&slug=${encodeURIComponent(kyThi.slug)}`;
     khuCongBo.hidden = !vaiTroItNhat('ADMIN');
+    veNutDungLai(kyThi, o);
     if (!khuRaDe.hidden) goiYMaDe();
 
     bangXepHang ??= ganBangXepHang(kyThi.id, { o });
@@ -162,8 +185,8 @@ async function doiMaDeRaId(maDe) {
     } catch (e) {
         if (e instanceof LoiApi && e.status === 404) {
             throw new LoiApi(404, 'contest.ma_de_khong_ro',
-                `Không tìm thấy đề có mã “${maDe}”. `
-                + 'Kiểm lại cột “Mã đề” ở trang Đề bài — và đề phải đã xuất bản.');
+                `Kho đề không có mã “${maDe}”. Kiểm lại cột “Mã đề” ở trang Đề bài. `
+                + 'Nếu đó là bản nháp thì đừng xuất bản: bấm “Soạn đề mới cho kỳ thi này” rồi mở nó ở đó.');
         }
         throw e;
     }
@@ -221,20 +244,22 @@ document.getElementById('cong-bo').addEventListener('click', async () => {
     }
 });
 
-// Tới giờ thì tự tải lại. Mỗi máy mở trang một lúc khác nhau nên nhịp này cũng rải lượt tải ra vài giây.
+// Tới giờ mở và giờ đóng thì tự tải lại. Mỗi máy mở trang một lúc khác nhau nên lượt tải cũng rải ra vài giây.
 setInterval(() => {
+    const moc = { SAP_DIEN_RA: kyThi?.startsAt, DANG_CHAY: kyThi?.endsAt }[kyThi?.trangThai];
     const bayGio = Date.now();
-    if (kyThi?.trangThai !== 'SAP_DIEN_RA' || bayGio < hoiLaiTu
-            || bayGio + lechGio < Date.parse(kyThi.startsAt)) return;
+    if (!moc || bayGio < hoiLaiTu || bayGio + lechGio < Date.parse(moc)) return;
     hoiLaiTu = bayGio + CHO_TRA_LOI_MS;   // máy chủ đang chậm thì không hỏi dồn
     tai().catch(() => {}).finally(() => { hoiLaiTu = 0; });
 }, NHIP_DO_GIO_MS);
 
+function khongMoDuoc(cau) {
+    bao(o, cau, 'loi');
+    tieuDe.textContent = 'Không mở được kỳ thi';
+}
+
 if (!slug) {
-    bao(o, 'Thiếu tham số kỳ thi trên đường dẫn.', 'loi');
+    khongMoDuoc('Thiếu tham số kỳ thi trên đường dẫn.');
 } else {
-    tai().catch((e) => {
-        bao(o, e instanceof LoiApi ? e.message : 'Không tải được kỳ thi.', 'loi');
-        tieuDe.textContent = 'Không mở được kỳ thi';
-    });
+    tai().catch((e) => khongMoDuoc(e instanceof LoiApi ? e.message : 'Không tải được kỳ thi.'));
 }

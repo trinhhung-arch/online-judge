@@ -1,8 +1,8 @@
 package dev.oj.problems.application.usecase;
 
 import dev.oj.platform.contest.ContestWindowQuery;
-import dev.oj.platform.security.AuthorizationException;
 import dev.oj.platform.security.CurrentUserProvider;
+import dev.oj.platform.security.CurrentUserProvider.CurrentUser;
 import dev.oj.platform.security.PublicAccess;
 import dev.oj.platform.web.CursorPage;
 import dev.oj.problems.application.port.ProblemRepository;
@@ -33,40 +33,26 @@ public class ListProblemsUseCase {
     public CursorPage<ProblemRepository.ProblemListItem> thucHien(
             String tagSlug, Boolean daGiai, String cursor, int size) {
 
-        Long requesterId = idNguoiGoiHoacNull();
+        CurrentUser nguoiGoi = currentUser.currentOrNull();
+        Long requesterId = nguoiGoi == null ? null : nguoiGoi.id();
+        boolean laAdmin = nguoiGoi != null && nguoiGoi.isAdmin();
         if (daGiai != null && requesterId == null) {
             throw ProblemsException.khongHopLe("problem.loc_da_giai_can_dang_nhap",
                     "Cần đăng nhập để lọc theo bài đã giải.");
         }
         return problems.danhSachDaXuatBan(
                 new ProblemRepository.ListFilter(rong(tagSlug) ? null : tagSlug.trim(),
-                        requesterId, daGiai, idBiKhoa(requesterId)),
+                        requesterId, daGiai, idBiKhoa(requesterId, laAdmin)),
                 cursor(cursor), size);
     }
 
-    private List<Long> idBiKhoa(Long requesterId) {
+    private List<Long> idBiKhoa(Long requesterId, boolean laAdmin) {
         List<Long> ds = new ArrayList<>();
         ds.add(CANH_RONG);
-        if (!laAdmin()) {
+        if (!laAdmin) {
             ds.addAll(lichThi.deBiKhoaChoNguoiXem(requesterId));
         }
         return ds;
-    }
-
-    private boolean laAdmin() {
-        try {
-            return currentUser.current().isAdmin();
-        } catch (AuthorizationException e) {
-            return false;
-        }
-    }
-
-    private Long idNguoiGoiHoacNull() {
-        try {
-            return currentUser.current().id();
-        } catch (AuthorizationException e) {
-            return null;
-        }
     }
 
     private static Long cursor(String cursor) {

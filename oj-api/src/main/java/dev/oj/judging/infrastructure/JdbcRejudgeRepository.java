@@ -18,10 +18,10 @@ import java.util.List;
 public class JdbcRejudgeRepository implements RejudgeRepository {
 
     private static final String NHIP = """
-            SELECT count(*) FILTER (WHERE priority = :uuTienRejudge)          AS rejudge_dang_cho,
-                   min(enqueued_at) FILTER (WHERE priority = :uuTienLive)     AS live_cho_lau_nhat
+            SELECT count(*) FILTER (WHERE priority = :uuTienRejudge)          AS rejudge_chua_xong,
+                   min(enqueued_at) FILTER (WHERE priority = :uuTienLive
+                                              AND claimed_at IS NULL)         AS live_cho_lau_nhat
               FROM judge_queue
-             WHERE claimed_at IS NULL
             """;
 
     private static final String BAI_CUA_DE = """
@@ -96,7 +96,7 @@ public class JdbcRejudgeRepository implements RejudgeRepository {
                 .query((rs, n) -> {
                     OffsetDateTime lauNhat = rs.getObject("live_cho_lau_nhat", OffsetDateTime.class);
                     return new RejudgeJob.NhipHangDoi(
-                            rs.getInt("rejudge_dang_cho"),
+                            rs.getInt("rejudge_chua_xong"),
                             lauNhat == null ? null : lauNhat.toInstant());
                 })
                 .single();

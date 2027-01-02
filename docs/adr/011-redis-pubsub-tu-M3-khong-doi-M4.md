@@ -30,6 +30,15 @@
   kết nối dài. Nó cũng chính là đường vá cho mọi sự cố Redis.
 - M5 dùng lại đúng kết nối này cho leaderboard, nên chi phí hạ tầng bằng 0 ở đó.
 
+**Bổ sung 2026-12-30 — đăng ký nghe đi qua một cửa, và hỏng thì báo ngay.** `RedisMessageListenerContainer`
+đăng ký ngay trong request của người mở luồng, và mặc định của nó không hợp ở đây: Redis chết thì request
+ấy chờ tới khi Redis sống lại; Redis treo thì từng người chờ người trước (đo: 40 người cùng mở, người cuối
+chờ 8,3 giây); hai người đầu tiên cùng vào thì nó mở hai kết nối, mỗi tin tới hai lần; người cuối rời đi
+đúng lúc người mới vào thì người mới không nhận được gì (đo: 7 trong 400 lượt). Nay cả hai trang nghe qua
+`NgheRedis`: từng người một, chờ tới lượt không quá 2 giây, không thử lại
+(`spring.data.redis.listener.recovery.max-retries: 0`). Không nghe được thì luồng đóng mà không báo lỗi,
+trang hỏi REST định kỳ. Nối lại sau khi **đã** nghe được là việc của Lettuce, không phụ thuộc dòng cấu hình ấy.
+
 **Điều đã KHÔNG chọn, và vì sao.** Postgres `LISTEN/NOTIFY` không cần dependency nào, nhưng nó
 chiếm một connection thường trực cho mỗi instance API — trên một hệ thống đã cố ý chia hai pool
 vì sợ cạn connection (`postgres-design.md` mục 11) — và M5 vẫn sẽ cần Redis cho leaderboard.

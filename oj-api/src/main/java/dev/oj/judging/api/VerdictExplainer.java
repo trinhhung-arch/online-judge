@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 public final class VerdictExplainer {
 
     private static final Pattern SIGNAL = Pattern.compile("signal=(\\d+)");
+    private static final Pattern CPU_VA_DONG_HO = Pattern.compile("cpu=(\\d+)ms wall=(\\d+)ms");
 
     private VerdictExplainer() {
     }
@@ -65,6 +66,11 @@ public final class VerdictExplainer {
     private static String timeLimit(Facts facts) {
         String measured = RuntimeFormatter.seconds(facts.timeMs());
         String limit = RuntimeFormatter.seconds(facts.timeLimitMs());
+        if (biDungLucCho(facts.isolateStatus())) {
+            return "Vượt giới hạn thời gian vì chờ quá lâu: mới tính toán " + measured + " / " + limit
+                    + " nhưng theo đồng hồ đã chạy gấp đôi giới hạn. Thường là do gọi sleep, hoặc "
+                    + "đợi một thứ không bao giờ tới.";
+        }
         String head = "Vượt giới hạn thời gian: " + measured + " / " + limit + ".";
 
         if (facts.timeMs() != null && facts.timeLimitMs() != null
@@ -116,6 +122,16 @@ public final class VerdictExplainer {
         }
         Matcher matcher = SIGNAL.matcher(isolateStatus);
         return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    /** Hạn đồng hồ gấp đôi hạn CPU: đồng hồ quá hai lần CPU nghĩa là bị dừng lúc chờ, không phải lúc tính. */
+    private static boolean biDungLucCho(String isolateStatus) {
+        if (isolateStatus == null) {
+            return false;
+        }
+        Matcher matcher = CPU_VA_DONG_HO.matcher(isolateStatus);
+        return matcher.find()
+                && Long.parseLong(matcher.group(2)) > 2 * Long.parseLong(matcher.group(1));
     }
 
     private static String incidentCode(String isolateStatus) {

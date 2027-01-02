@@ -11,8 +11,8 @@ const kho = new (class {   // như localStorage thật: Object.keys() chỉ th�
 
 export function phanTu() {
     const nghe = {};
-    const nutGui = { disabled: false };
-    return {
+    const nutGui = { disabled: false, after: (...c) => pt.children.unshift(...c) };
+    const pt = {
         children: [], elements: {}, files: [], style: {}, hidden: false, value: '', textContent: '', className: '',
         addEventListener(ten, fn) { (nghe[ten] ??= []).push(fn); },
         async ban(ten, them = {}) {
@@ -22,10 +22,10 @@ export function phanTu() {
         replaceChildren(...c) { this.children = c; },
         get childElementCount() { return this.children.length; },
         querySelector: () => nutGui,
-        prepend(...c) { this.children.unshift(...c); },
         remove() {}, reset() {}, click() {}, focus() {}, setAttribute() {}, removeAttribute() {},
         scrollIntoView() {}, insertAdjacentElement() {},
     };
+    return pt;
 }
 
 export const id = (ma) => theoId[ma] ??= phanTu();
@@ -58,7 +58,8 @@ export async function moTrang(tep, diaChi, traLoi) {
     globalThis.location = { pathname, search, href, origin };
     globalThis.confirm = () => true;
     globalThis.document = {
-        getElementById: id, createElement: phanTu, querySelectorAll: () => [], body: phanTu(), title: '',
+        getElementById: id, createElement: (the) => Object.assign(phanTu(), { tagName: the.toUpperCase() }),
+        querySelectorAll: () => [], body: phanTu(), title: '',
     };
     globalThis.window = { addEventListener: (ten, fn) => (cuaSo[ten] ??= []).push(fn) };
     globalThis.localStorage = kho;
