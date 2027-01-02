@@ -5,6 +5,8 @@ import { DUONG } from './duong-dan.js';
 import { ganTestdata } from './testdata.js';
 import { nhoLai, veGanDay as veDsGanDay } from './de-gan-day.js';
 import { ganXoaDe } from './xoa-de.js';
+import { theoDoi } from './tien-do-job.js';
+import { GIAI_THICH_PHAN_HOI, NHAN_TRANG_THAI } from './nhan-de.js';
 
 const o = khoiDong({ doiDangNhap: true });
 
@@ -25,8 +27,12 @@ const khuTestdata = document.getElementById('khu-testdata');
 const khuTrangThai = document.getElementById('trang-thai-de');
 const canhBaoPhanHoi = document.getElementById('canh-bao-phan-hoi');
 const ganDay = document.getElementById('gan-day');
+const oChamLai = document.getElementById('tien-do-cham-lai');
 
 let deHienTai = null;
+let banGoc = null;      // dấu của bản đang sửa: máy chủ so nó để biết có ai lưu chen vào giữa không
+let daLuu = null;       // nội dung form ở lần mở hoặc lưu gần nhất
+let dangChamLai = null;
 
 const xoaDe = ganXoaDe({
     o,
@@ -36,19 +42,6 @@ const xoaDe = ganXoaDe({
         veGiaiThichPhanHoi();
     },
 });
-
-const GIAI_THICH_PHAN_HOI = {
-    NONE: 'Kín nhất. Thí sinh chỉ biết đúng hay sai — không rút trích được gì từ verdict.',
-    TEST_INDEX: 'Mặc định. Nói sai ở test thứ mấy; đủ để gỡ lỗi, chưa đủ để dựng lại bộ test.',
-    SAMPLE_DETAIL: 'Hở nhất. Chỉ hiện chi tiết của test VÍ DỤ — vốn đã công khai — nhưng hãy '
-        + 'chắc rằng những test bạn đánh dấu "sample" thật sự là test bạn muốn cho xem.',
-};
-
-const NHAN_TRANG_THAI = {
-    DRAFT: 'Bản nháp — chưa ai ngoài bạn thấy đề này.',
-    PUBLISHED: 'Đã xuất bản — mọi người thấy đề và nộp bài được. Đề nằm trong kỳ thi thì kín tới giờ mở.',
-    RETIRED: 'Đã gỡ xuống — không nhận bài nộp mới. Bài đã nộp giữ nguyên.',
-};
 
 function veTrangThai(id, trangThai) {
     nutXuatBan.hidden = !id || trangThai === 'PUBLISHED';
@@ -61,8 +54,23 @@ function veTrangThai(id, trangThai) {
     }
 }
 
-function datCheDo(id, code, trangThai) {
+const chuaLuu = () => JSON.stringify(docTuForm()) !== daLuu;
+
+// Gọi ngay trước lúc ghi đè form, không phải lúc bấm: trong khi chờ máy chủ người ta vẫn gõ tiếp.
+function choRoiDi() {
+    if (nutLuu.disabled) {
+        bao(o, 'Đang lưu. Đợi xong rồi mở đề khác.', 'loi');
+        return false;
+    }
+    return !chuaLuu() || confirm('Bỏ những thay đổi chưa lưu?');
+}
+
+function datCheDo(id, code, trangThai, noiDung = docTuForm()) {
     deHienTai = id;
+    banGoc = null;
+    daLuu = JSON.stringify(noiDung);
+    dangChamLai?.dung();
+    oChamLai.replaceChildren();
     tieuDeForm.textContent = id ? `Sửa đề #${id}${code ? ` · ${code}` : ''}` : 'Đề mới';
     nutLuu.textContent = id ? 'Lưu thay đổi' : 'Tạo đề';
     khuTestdata.hidden = !id;
@@ -123,10 +131,12 @@ async function moDe(id) {
     try {
         const de = await goi(DUONG.de.soan(id));
         const trongKyThi = kyThiDich === null ? null : await timTrongKyThi(id);
+        if (!choRoiDi()) return;
         doVaoForm(de);
         form.label.value = trongKyThi?.label ?? '';
         form.points.value = trongKyThi?.points ?? 100;
         datCheDo(id, de.code, de.status);
+        banGoc = de.revision;
         nhoLai(id, de.code);
         veDsGanDay(ganDay, moDe);
         ganTestdata(id, { o });
@@ -135,6 +145,15 @@ async function moDe(id) {
     } catch (e) {
         bao(o, e instanceof LoiApi ? e.message : 'Không mở được đề.', 'loi');
     }
+}
+
+async function vuaTao(id, than) {
+    datCheDo(id, than.code, 'DRAFT', than);
+    nhoLai(id, than.code);
+    veDsGanDay(ganDay, moDe);
+    ganTestdata(id, { o });
+    // Vừa tạo nên chưa ai kịp sửa: bản đọc lại chính là bản vừa gửi.
+    banGoc = (await goi(DUONG.de.soan(id)).catch(() => null))?.revision;
 }
 
 async function luu(ev) {
@@ -147,30 +166,35 @@ async function luu(ev) {
         const id = deHienTai;
         if (id) {
             if (kyThiDich !== null) await ganVaoKyThi(id, viTri);
-            await goi(DUONG.de.sua(id), { method: 'PUT', body: than });
+            let dau;
+            await goi(DUONG.de.sua(id), {
+                method: 'PUT', body: { ...than, revision: banGoc }, nhanHeader: (h) => { dau = h; },
+            });
+            banGoc = dau.get('X-Revision');
+            daLuu = JSON.stringify(than);
             nhoLai(id, than.code);
             veDsGanDay(ganDay, moDe);
-            bao(o, kyThiDich === null ? 'Đã lưu.'
+            const viecChamLai = dau.get('X-Rejudge-Job');
+            bao(o, (kyThiDich === null ? 'Đã lưu.'
                 : `Đã lưu. Đề nằm trong kỳ thi #${kyThiDich} với nhãn ${viTri.label}.`
-                    + (nutXuatBan.hidden ? '' : ' Nhớ xuất bản trước giờ mở.'), 'on');
+                    + (nutXuatBan.hidden ? '' : ' Nhớ xuất bản trước giờ mở.'))
+                + (viecChamLai ? ' Cách chấm đã đổi nên mọi bài đã nộp đang được chấm lại.' : ''), 'on');
+            if (viecChamLai) {
+                dangChamLai?.dung();
+                dangChamLai = theoDoi(viecChamLai, { vao: oChamLai });
+            }
         } else if (kyThiDich !== null) {
             const kq = await goi(DUONG.kyThi.soanDe(kyThiDich), {
                 method: 'POST',
                 body: { de: than, ...viTri },
             });
-            datCheDo(kq.problemId, than.code, 'DRAFT');
-            nhoLai(kq.problemId, than.code);
-            veDsGanDay(ganDay, moDe);
-            ganTestdata(kq.problemId, { o });
+            await vuaTao(kq.problemId, than);
             bao(o, `Đã tạo đề #${kq.problemId} và gắn vào kỳ thi với nhãn `
                 + `${viTri.label}. Nạp bộ test rồi xuất bản thì thí sinh mới `
                 + 'mở được.', 'on');
         } else {
             const kq = await goi(DUONG.de.tao, { method: 'POST', body: than });
-            datCheDo(kq.problemId, than.code, 'DRAFT');
-            nhoLai(kq.problemId, than.code);
-            veDsGanDay(ganDay, moDe);
-            ganTestdata(kq.problemId, { o });
+            await vuaTao(kq.problemId, than);
             bao(o, `Đã tạo đề #${kq.problemId}. Ghi lại số này — máy chủ không có danh sách `
                 + 'bản nháp để tra lại.', 'on');
         }
@@ -182,6 +206,10 @@ async function luu(ev) {
 }
 
 async function doiTrangThai(duongDan, hoi, xong, trangThaiMoi) {
+    if (trangThaiMoi === 'PUBLISHED' && chuaLuu()) {
+        bao(o, 'Còn thay đổi chưa lưu. Bấm “Lưu thay đổi” trước, rồi hãy xuất bản.', 'loi');
+        return;
+    }
     if (!confirm(hoi)) return;
     const id = deHienTai;
     bao(o, '');
@@ -235,6 +263,8 @@ if (o) {
     moTheoDuongDan();
 
     form.addEventListener('submit', luu);
+    // Gõ tiếp thì “Đã lưu.” không còn đúng, mà câu báo bám đáy màn hình nên còn che chữ.
+    form.addEventListener('input', () => bao(o, ''));
     form.feedbackLevel.addEventListener('change', veGiaiThichPhanHoi);
 
     document.getElementById('form-mo').addEventListener('submit', (ev) => {
@@ -243,10 +273,15 @@ if (o) {
     });
 
     document.getElementById('de-moi').addEventListener('click', () => {
+        if (!choRoiDi()) return;
         form.reset();
         datCheDo(null, null, null);
         veGiaiThichPhanHoi();
         bao(o, 'Đang soạn một đề mới.', 'on');
+    });
+
+    window.addEventListener('beforeunload', (ev) => {
+        if (chuaLuu()) ev.preventDefault();
     });
 
     nutXuatBan.addEventListener('click', () => doiTrangThai(

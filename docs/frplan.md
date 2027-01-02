@@ -151,7 +151,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
 |---|---|---|---|
-| FR-PROB-01 | SETTER tạo đề: mã đề, tiêu đề, mô tả Markdown + LaTeX (đoạn giữa hai dấu `$` hoặc `$$` giữ nguyên như người ra đề viết, Markdown không đụng vào — 2026-12-30), giới hạn thời gian, giới hạn bộ nhớ | — | Must |
+| FR-PROB-01 | SETTER tạo đề: mã đề, tiêu đề, mô tả Markdown + LaTeX (đoạn giữa hai dấu `$` hoặc `$$` giữ nguyên như người ra đề viết, Markdown không đụng vào — 2026-12-30), giới hạn thời gian, giới hạn bộ nhớ. Hai người cùng sửa một đề thì người lưu sau bị từ chối (409) và chữ vừa gõ còn nguyên trên trang; trang soạn đề hỏi trước khi bỏ chữ chưa lưu, và chỉ xuất bản khi mọi thay đổi đã lưu (2027-01-01) | — | Must |
 | FR-PROB-02 | Mô tả đề render server-side, **cache theo hash nội dung** | P1 | Must |
 | FR-PROB-03 | Upload testdata qua ZIP (`problem.yaml` + `tests/`). Giới hạn: **≤ 200MB, ≤ 1000 test, tỉ lệ nén ≤ 100:1** | SEC2 (zip bomb), R (disk) | Must |
 | FR-PROB-04 | Đánh dấu từng testcase là **sample** (công khai) hoặc **hidden**, bằng `samples: [1, 2]` trong `problem.yaml`. Test được đánh số theo thứ tự chữ cái của tên tệp. Chỉ nhận số nguyên viết thường: `010`, `1.9`, `1:30` bị từ chối, vì trước đó chúng bị hiểu thành test 8, 1, 90. Số nào chỉ hai tệp khác nhau tuỳ đếm theo chữ cái hay theo giá trị số (`tests/1` … `tests/10`) thì gói cũng bị từ chối, phải đặt tên `01`, `02`, … rồi nạp lại (2026-12-23) | SEC3 | Must |
