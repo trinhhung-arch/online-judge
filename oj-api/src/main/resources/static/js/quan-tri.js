@@ -21,8 +21,8 @@ const SO_LIEU = [
     ['rejudgeDangCho', 'Chấm lại đang chờ', (v) => v],
     ['choLauNhatMs', 'Chờ lâu nhất', (v) => `${(v / 1000).toFixed(1)} giây`],
     ['mayChamSong', 'Máy chấm sống', (v) => v],
-    ['baiDaCham', 'Tổng bài đã chấm', (v) => v],
-    ['tiLeIe', 'Tỉ lệ IE', (v) => `${(v * 100).toFixed(2)}%`],
+    ['baiDaCham', 'Đã chấm từ lúc API khởi động', (v) => v],
+    ['tiLeIe', 'Tỉ lệ IE từ lúc API khởi động', (v) => `${(v * 100).toFixed(2)}%`],
     ['drift', 'Lệch bảng xếp hạng', (v) => v],
     ['apiP95Ms', 'API p95', (v) => `${Math.round(v)} ms`],
 ];

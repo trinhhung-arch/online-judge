@@ -166,6 +166,8 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 
 > **FR-PROB-06 chưa dùng được** (2026-12-22): phần chấm theo nhóm đã có, nhưng chưa có chỗ nhập nhóm test. Vì thế API từ chối `SUBTASK` (400) và trang soạn đề bỏ lựa chọn này.
 
+> **FR-PROB-03** (2027-01-02): ở trang soạn đề, mở đề khác thì ô chọn gói test trống lại, để gói đã chọn cho đề trước không nạp nhầm vào đề sau.
+
 ### 2.3 — FR-SUB · Nộp bài và chấm bài  *(M1 — lõi của toàn dự án)*
 
 | ID | Yêu cầu | Ràng buộc NFR | Ưu tiên |
@@ -255,7 +257,7 @@ Ký hiệu cột **Ràng buộc NFR**: mã chỉ số trong `nfrplan.md` Phần 
 | FR-ADM-01 | **Rejudge hàng loạt** — job nền, có tiến độ, dừng/tiếp được, **ưu tiên thấp hơn bài nộp trực tiếp** | **P4, P6**, Quy tắc 5 | Must |
 | FR-ADM-02 | Xem `audit_log`, lọc theo người thực hiện / hành động / thời gian, phân trang | SEC, S3 | Must |
 | FR-ADM-03 | Quản lý người dùng: đổi vai trò, vô hiệu hoá | SEC | Must |
-| FR-ADM-04 | Dashboard vận hành: độ dài hàng đợi · thời gian chờ · số worker sống · tỉ lệ IE · drift, kèm đường dẫn tới từng kỳ thi đang lệch (2026-12-27) · chi phí LLM | P, R3, AI2 | Must |
+| FR-ADM-04 | Dashboard vận hành: độ dài hàng đợi · thời gian chờ · số worker sống · số bài đã chấm và tỉ lệ IE, cả hai đếm từ lúc API khởi động (2027-01-02) · drift, kèm đường dẫn tới từng kỳ thi đang lệch (2026-12-27) · chi phí LLM | P, R3, AI2 | Must |
 | FR-ADM-05 | **Trang trạng thái công khai**: "hiện có N bài đang chờ, thời gian chờ ước tính Xs", kèm mục "Máy chấm" ghi những chỗ khác với máy tính của thí sinh (2026-12-24) | U, A | Should |
 | FR-ADM-06 | Bật/tắt nhận bài nộp mới (chế độ bảo trì) — bài đang chấm vẫn chấm xong. Trang đề mở lúc bảo trì khoá nút nộp, hỏi lại mỗi 10 giây và tự mở nút khi hết bảo trì (2026-12-26) | A, R1 | Must |
 

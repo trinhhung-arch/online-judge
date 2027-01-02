@@ -103,6 +103,7 @@ function o() {
 }
 
 export function ganTestdata(problemId, { o: vung }) {
+    if (problemId !== deHienTai) form.reset();   // gói đã chọn là của đề trước
     deHienTai = problemId;
     vungBao = vung;
 

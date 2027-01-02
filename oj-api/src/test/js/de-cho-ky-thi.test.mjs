@@ -197,3 +197,13 @@ test('★ gõ mã một bản nháp vào ô mượn đề: chỉ cách đưa nó
     assert.match(trang.chu('thong-bao'), /“DE-BAY”.*đừng xuất bản.*Soạn đề mới cho kỳ thi này/s);
     assert.equal(may.daGui(GAN).length, 0);
 });
+
+test('TR-34 · chọn gói test cho đề 7 rồi mở đề 8: ô chọn tệp trống lại, gói ấy không nạp nhầm vào đề 8', async () => {
+    const trang = await mayRaDe().mo('/ra-de.html?id=7');
+    const tep = trang.o('tep');
+    Object.defineProperty(tep, 'files', { get: () => (tep.value ? [{ name: tep.value }] : []) });
+    tep.value = 'test-cua-de-7.zip';
+    await moNhanh(trang, 8);
+    await trang.guiForm('form-testdata');
+    assert.equal(trang.chu('thong-bao'), 'Chưa chọn gói testdata.');
+});
