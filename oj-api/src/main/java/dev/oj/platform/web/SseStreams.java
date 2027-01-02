@@ -1,11 +1,15 @@
 package dev.oj.platform.web;
 
 import dev.oj.platform.config.AppProperties;
+import dev.oj.platform.metrics.OjMetrics;
 import dev.oj.platform.security.CurrentUserProvider;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.filter.ServerHttpObservationFilter;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.HashSet;
@@ -61,6 +65,7 @@ public class SseStreams {
     }
 
     private void theoDoi(long userId, SseEmitter emitter, AutoCloseable nguon) {
+        doRieng();
         var nhip = new AtomicReference<ScheduledFuture<?>>();
         Runnable donDep = () -> {
             nhaCho(userId, emitter);
@@ -81,6 +86,14 @@ public class SseStreams {
             emitter.complete();
         });
         emitter.onError(e -> donDep.run());
+    }
+
+    /** Spring đo request này tới lúc luồng đóng, nên phải tách khỏi số đo độ trễ API ({@code http.server.requests}). */
+    private static void doRieng() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes yeuCau) {
+            ServerHttpObservationFilter.findObservationContext(yeuCau.getRequest())
+                    .ifPresent(soDo -> soDo.setName(OjMetrics.SSE_OPEN));
+        }
     }
 
     private void giuCho(long userId, SseEmitter emitter) {
