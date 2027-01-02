@@ -54,7 +54,7 @@ class ChiaSlotChamIT extends PostgresIT {
     @Test
     @DisplayName("★ BM-111 · trong kỳ thi, một người đang giữ cả 6 slot và còn bài xếp hàng → slot vừa trống về người khác đang chờ, dù người ấy nộp sau")
     void mot_nguoi_khong_chiem_het_slot() {
-        dangThi(USER_ID);
+        dangThi(USER_ID, SETTER_ID);
         for (int i = 0; i < SO_SLOT + 2; i++) {
             nop(USER_ID, "dev", i);
         }
@@ -176,11 +176,13 @@ class ChiaSlotChamIT extends PostgresIT {
         return daNhan;
     }
 
-    private void dangThi(long nguoi) {
+    private void dangThi(long... thiSinh) {
         Instant bayGio = Instant.now();
         long kyThi = new DuLieuBang(ctx).kyThi("ICPC", bayGio.minus(Duration.ofHours(1)),
                 bayGio.plus(Duration.ofHours(1)), null, true);
-        contests.dangKy(kyThi, nguoi, bayGio);
+        for (long nguoi : thiSinh) {
+            contests.dangKy(kyThi, nguoi, bayGio);
+        }
     }
 
     private long nop(long nguoi, String ten, int thu) {
