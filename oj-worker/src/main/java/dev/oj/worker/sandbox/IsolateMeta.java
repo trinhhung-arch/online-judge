@@ -54,7 +54,7 @@ public record IsolateMeta(
             return exitCode != null && exitCode == 0 ? Outcome.OK : Outcome.INTERNAL_ERROR;
         }
         return switch (status) {
-            case "TO" -> Outcome.TIME_LIMIT;
+            case "TO" -> cgOomKilled ? Outcome.MEMORY_LIMIT : Outcome.TIME_LIMIT;
             case "SG" -> cgOomKilled ? Outcome.MEMORY_LIMIT : Outcome.RUNTIME_ERROR;
             case "RE" -> Outcome.RUNTIME_ERROR;
             default -> Outcome.INTERNAL_ERROR;

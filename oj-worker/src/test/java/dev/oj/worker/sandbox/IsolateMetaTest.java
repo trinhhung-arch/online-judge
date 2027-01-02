@@ -58,6 +58,16 @@ class IsolateMetaTest {
     }
 
     @Test
+    @DisplayName("★ CB-16 · hết bộ nhớ đúng lúc máy bận nên CPU time cũng quá hạn (TO + cg-oom-killed): vẫn là MLE")
+    void oomLucMayBanVanLaMle() {
+        assertThat(IsolateMeta.parse(List.of(
+                "time:1.715", "time-wall:1.739", "cg-mem:65536", "cg-oom-killed:1",
+                "status:TO", "message:Time limit exceeded")).outcome())
+                .as("cùng một bài không được ra MLE lúc máy rảnh mà TLE lúc máy bận")
+                .isEqualTo(Outcome.MEMORY_LIMIT);
+    }
+
+    @Test
     @DisplayName("SG không kèm OOM là RE thật (SIGSEGV)")
     void tinHieuLaRe() {
         assertThat(IsolateMeta.parse(List.of(
