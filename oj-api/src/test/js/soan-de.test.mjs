@@ -10,10 +10,13 @@ form.elements = { title: phanTu() };
 
 let hetHan = false;
 let choXuatBan = null;
-await moTrang('ra-de.js', '/ra-de.html?id=7', async (url, { headers = {} }) => {
+const moiNhatTruoc = [6, 5, 4, 3, 2, 1].map((n) => ({ level: 'INFO', message: `câu ${n}` }));
+await moTrang('ra-de.js', '/ra-de.html?id=7', async (url, { headers = {}, method }) => {
     if (url.endsWith('/publish')) await choXuatBan;
     if (url.endsWith('/auth/refresh')) return json({ accessToken: 'moi', refreshToken: 'r2' });
     if (hetHan && headers.Authorization !== 'Bearer moi') return json({ code: 'auth.token_het_han' }, 401);
+    if (method === 'POST' && url.endsWith('/testdata')) return json({ jobId: 5 }, 202);
+    if (url.endsWith('/jobs/5')) return json({ id: 5, status: 'DONE', suKien: moiNhatTruoc });
     return json({ code: 'X7', title: 'X', status: 'DRAFT' });
 });
 
@@ -43,4 +46,12 @@ test('★ tải bộ test khi phiên vừa hết hạn: tự làm mới rồi t�
     await id('tai-ve').ban('click');
     assert.equal(phienDaLuu().accessToken, 'moi');
     assert.match(id('thong-bao').textContent, /^Đang tải/);
+});
+
+test('★ BT-05 · việc nạp ghi hơn năm câu: trang hiện năm câu mới nhất, cũ trước mới sau', async () => {
+    id('tep').files = ['goi.zip'];
+    await id('form-testdata').ban('submit');
+    await lang();
+    const cacDong = id('tien-do').children[0].children.at(-1).children.map((li) => li.textContent);
+    assert.deepEqual(cacDong, [2, 3, 4, 5, 6].map((n) => `INFO · câu ${n}`));
 });

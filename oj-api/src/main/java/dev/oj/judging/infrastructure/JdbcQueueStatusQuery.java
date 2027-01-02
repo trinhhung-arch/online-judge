@@ -24,8 +24,14 @@ public class JdbcQueueStatusQuery implements QueueStatusQuery {
                                               AND priority = :uuTienLive)              AS cho_lau_nhat
                       FROM judge_queue) q
              CROSS JOIN (SELECT count(*) AS may_song
-                           FROM judge_hosts
-                          WHERE enabled AND last_seen_at > :nguongSong) h
+                           FROM judge_hosts m
+                          WHERE m.enabled
+                            AND (m.last_seen_at > :nguongSong
+                                 -- Mọi slot đều bận thì máy không xin việc nữa, chỉ gia hạn lease.
+                                 OR EXISTS (SELECT 1
+                                              FROM judge_queue g
+                                             WHERE g.claimed_by_host = m.id
+                                               AND g.lease_until > now()))) h
             """;
 
     private final JdbcClient jdbc;

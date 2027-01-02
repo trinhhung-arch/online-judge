@@ -51,9 +51,9 @@ function ve(t) {
     bang.replaceChildren(
         dong('Đang chờ', String(t.dangCho), 'Bài đã nộp, chưa có máy chấm nào nhận'),
         dong('Đang chấm', String(t.dangCham), 'Bài đang được chấm ngay lúc này'),
-        dong('Máy chấm online', String(t.mayChamSong), 'Đếm theo lần báo cáo gần nhất'),
+        dong('Máy chấm online', String(t.mayChamSong), 'Máy vừa xin bài để chấm hoặc đang chấm'),
         dong('Chờ lâu nhất', giay(t.choLauNhatMs), 'Bài đã đợi lâu nhất trong hàng'),
-        dong('Chờ ước tính', giay(t.choUocTinhMs), 'Nếu bạn nộp bài ngay bây giờ'),
+        dong('Chờ ước tính', giay(t.mayChamSong ? t.choUocTinhMs : null), 'Nếu bạn nộp bài ngay bây giờ'),
     );
 }
 

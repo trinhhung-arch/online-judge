@@ -522,7 +522,7 @@
         "on-dinh",
         "ky-thi"
       ],
-      "chu_thich": "quet: cao là ĐÚNG. on-dinh: phải ≈ 0 — khác 0 nghĩa là bể tài khoản quá nhỏ cho TOC_DO."
+      "chu_thich": "quet: cao là ĐÚNG. on-dinh: phải ≈ 0 — khác 0 nghĩa là bể tài khoản quá nhỏ cho TOC_DO, hoặc chấm không kịp nên tài khoản đủ 5 bài chờ (ADR 035)."
     },
     {
       "ma": "máy đo",

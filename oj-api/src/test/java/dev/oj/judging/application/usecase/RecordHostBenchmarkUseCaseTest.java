@@ -72,5 +72,10 @@ class RecordHostBenchmarkUseCaseTest {
             recorded.add(benchmark);
             return known;
         }
+
+        @Override
+        public void markSeen(String hostName, Instant luc) {
+            throw new AssertionError("phép đo tốc độ không phải dấu hiệu máy còn sống");
+        }
     }
 }

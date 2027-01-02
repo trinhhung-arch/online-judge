@@ -31,6 +31,8 @@ class FakeSubmissionRepository implements SubmissionRepository {
         Role requesterRole;
         Long cursorSeen;
         int sizeSeen;
+        int soBaiCho;
+        int baiChenTruocKhoa;
 
         @Override
         public long insert(NewSubmission submission) {
@@ -73,6 +75,18 @@ class FakeSubmissionRepository implements SubmissionRepository {
         public Optional<Instant> lastSubmittedAt(long userId) {
             calls.add("submissions.lastSubmittedAt");
             return Optional.empty();
+        }
+
+        @Override
+        public void khoaLuotNop(long userId) {
+            calls.add("submissions.khoaLuotNop");
+            soBaiCho += baiChenTruocKhoa;
+        }
+
+        @Override
+        public int demBaiChuaCham(long userId, int toiDa) {
+            calls.add("submissions.demBaiChuaCham");
+            return Math.min(soBaiCho, toiDa);
         }
 
         @Override

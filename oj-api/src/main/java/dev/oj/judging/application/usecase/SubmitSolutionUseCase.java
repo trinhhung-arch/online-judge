@@ -10,6 +10,7 @@ import dev.oj.judging.domain.DomainRules;
 import dev.oj.judging.domain.JudgingException;
 import dev.oj.judging.domain.SourceBlob;
 import dev.oj.judging.domain.SubmissionStatus;
+import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.contest.ContestWindowQuery;
 import dev.oj.platform.security.CurrentUserProvider;
 import dev.oj.platform.security.RequiresRole;
@@ -39,6 +40,7 @@ public class SubmitSolutionUseCase {
     private final SystemSettings congTac;
     private final JudgeQueueRepository queue;
     private final JudgeJobPublisher events;
+    private final AppProperties.Submission gioiHan;
     private final TransactionTemplate tx;
 
     public SubmitSolutionUseCase(CurrentUserProvider currentUser,
@@ -51,6 +53,7 @@ public class SubmitSolutionUseCase {
                                  SystemSettings congTac,
                                  JudgeQueueRepository queue,
                                  JudgeJobPublisher events,
+                                 AppProperties properties,
                                  @Qualifier("appTransactionManager") PlatformTransactionManager txManager) {
         this.currentUser = currentUser;
         this.problems = problems;
@@ -62,6 +65,7 @@ public class SubmitSolutionUseCase {
         this.congTac = congTac;
         this.queue = queue;
         this.events = events;
+        this.gioiHan = properties.submission();
         this.tx = new TransactionTemplate(txManager);
     }
 
@@ -82,13 +86,15 @@ public class SubmitSolutionUseCase {
             throw JudgingException.deDaGoXuong(problem.id());
         }
 
-        rateLimiter.kiemTraVaGhiNhan(userId);
-
         Long contestId = laNguoiRaDe(nguoiGoi, problem) ? null
                 : lichThi.contestDangChayChuaDe(problem.id()).stream().boxed()
                         .findFirst().orElse(null);
+        int tranBaiCho = contestId == null ? gioiHan.maxPending() : gioiHan.maxPendingContest();
 
-        long submissionId = persist(userId, contestId, problem, language, blob);
+        kiemTranBaiCho(userId, tranBaiCho);
+        rateLimiter.kiemTraVaGhiNhan(userId);
+
+        long submissionId = persist(userId, contestId, tranBaiCho, problem, language, blob);
         publishQuietly(submissionId);
         return new SubmissionAccepted(submissionId, SubmissionStatus.QUEUED);
     }
@@ -97,9 +103,17 @@ public class SubmitSolutionUseCase {
         return nguoiGoi.isAdmin() || nguoiGoi.id() == problem.ownerId();
     }
 
-    private long persist(long userId, Long contestId, Problem problem,
+    private void kiemTranBaiCho(long userId, int tran) {
+        if (submissions.demBaiChuaCham(userId, tran) >= tran) {
+            throw JudgingException.quaNhieuBaiCho(tran);
+        }
+    }
+
+    private long persist(long userId, Long contestId, int tranBaiCho, Problem problem,
                          LanguageRepository.Language language, SourceBlob blob) {
         return tx.execute(status -> {
+            submissions.khoaLuotNop(userId);
+            kiemTranBaiCho(userId, tranBaiCho);
             sourceBlobs.saveIfAbsent(blob);
             long id = submissions.insert(new SubmissionRepository.NewSubmission(
                     userId, problem.id(), contestId, language.id(),

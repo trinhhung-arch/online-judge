@@ -93,7 +93,7 @@ public class JdbcProblemRepository implements ProblemRepository {
                               AND s.verdict = 'AC') AS da_giai
               FROM problems p
              WHERE p.status = 'PUBLISHED'
-               AND (p.id NOT IN (:idBiKhoa) OR p.owner_id = :requesterId)
+               AND (p.id NOT IN (:idBiKhoa) OR p.owner_id = :nguoiRaDe)
                AND (CAST(:cursor AS bigint) IS NULL OR p.id < CAST(:cursor AS bigint))
                AND (CAST(:tagSlug AS text) IS NULL OR EXISTS (
                         SELECT 1 FROM problem_tags pt
@@ -116,6 +116,7 @@ public class JdbcProblemRepository implements ProblemRepository {
                 .param("requesterId", loc.requesterId() == null ? 0L : loc.requesterId())
                 .param("daGiai", loc.daGiaiBoi())
                 .param("idBiKhoa", loc.idBiKhoa())
+                .param("nguoiRaDe", loc.nguoiRaDe() == null ? 0L : loc.nguoiRaDe())
                 .param("limit", size + 1)
                 .query((rs, i) -> new ProblemListItem(
                         rs.getLong("id"),

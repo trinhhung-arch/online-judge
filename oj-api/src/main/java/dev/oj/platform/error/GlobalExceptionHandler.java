@@ -3,6 +3,7 @@ package dev.oj.platform.error;
 import dev.oj.platform.error.infrastructure.GiaTriPostgresTuChoi;
 import dev.oj.platform.trace.TraceIdFilter;
 import dev.oj.platform.web.GioiHanThanRequestFilter;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -95,7 +96,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MissingServletRequestParameterException.class,
             org.springframework.web.multipart.support.MissingServletRequestPartException.class,
-            MethodArgumentTypeMismatchException.class, MultipartException.class})
+            MethodArgumentTypeMismatchException.class, MultipartException.class,
+            InvalidParameterException.class})
     public ResponseEntity<ApiError> handleBadParam(Exception e) {
         log.warn("Tham số không hợp lệ: {}", e.getMessage());
         return json(HttpStatus.BAD_REQUEST, ApiError.of(

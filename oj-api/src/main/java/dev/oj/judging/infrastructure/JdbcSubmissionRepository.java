@@ -1,6 +1,7 @@
 package dev.oj.judging.infrastructure;
 
 import dev.oj.judging.application.port.SubmissionRepository;
+import dev.oj.judging.domain.DomainRules;
 import dev.oj.judging.domain.JudgeOutcome;
 import dev.oj.judging.domain.Submission;
 import dev.oj.platform.security.Role;
@@ -81,6 +82,22 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
              WHERE user_id = :userId
              ORDER BY id DESC
              LIMIT 1
+            """;
+
+    private static final int VUNG_KHOA_LUOT_NOP = 0x5355424D;
+
+    private static final String KHOA_LUOT_NOP = """
+            SELECT pg_advisory_xact_lock(:vung, :khoa)
+            """;
+
+    private static final String BAI_CHUA_CHAM = """
+            SELECT id
+              FROM submissions
+             WHERE user_id = :userId
+               AND id >= (SELECT min(submission_id) FROM judge_queue WHERE priority = :uuTienLive)
+               AND verdict IS NULL
+             ORDER BY id DESC
+             LIMIT :toiDa
             """;
 
     private static final String MARK_JUDGING = """
@@ -189,6 +206,26 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
                 .param("userId", userId)
                 .query(Instant.class)
                 .optional();
+    }
+
+    @Override
+    public void khoaLuotNop(long userId) {
+        appJdbc.sql(KHOA_LUOT_NOP)
+                .param("vung", VUNG_KHOA_LUOT_NOP)
+                .param("khoa", Long.hashCode(userId))
+                .query((rs, n) -> Boolean.TRUE)
+                .single();
+    }
+
+    @Override
+    public int demBaiChuaCham(long userId, int toiDa) {
+        return appJdbc.sql(BAI_CHUA_CHAM)
+                .param("userId", userId)
+                .param("uuTienLive", DomainRules.PRIORITY_LIVE)
+                .param("toiDa", toiDa)
+                .query(Long.class)
+                .list()
+                .size();
     }
 
     @Override

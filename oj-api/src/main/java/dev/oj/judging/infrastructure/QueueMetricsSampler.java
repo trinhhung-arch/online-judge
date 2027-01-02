@@ -56,7 +56,7 @@ public class QueueMetricsSampler {
         Gauge.builder(OjMetrics.QUEUE_WAIT_MS, mau, m -> m.get().choLauNhatMs(clock.instant()))
                 .description("P6 — bài live chờ lâu nhất, ms").baseUnit("ms").register(registry);
         Gauge.builder(OjMetrics.WORKERS_LIVE, mau, m -> m.get().mayChamSong())
-                .description("Máy chấm còn báo danh trong cửa sổ host-liveness").register(registry);
+                .description("Máy chấm vừa xin việc trong cửa sổ host-liveness, hoặc đang giữ bài").register(registry);
     }
 
     public QueueStatusQuery.TrangThai mauGanNhat() {

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -19,24 +20,31 @@ class SubmitLatencyIT extends PostgresIT {
 
     private static final Logger log = LoggerFactory.getLogger(SubmitLatencyIT.class);
 
+    private static final int DANG_CHO = 4;
     private static final int WARMUP = 20;
     private static final int SAMPLES = 100;
     private static final Duration P2_BUDGET = Duration.ofMillis(300);
 
     @Autowired SubmitSolutionUseCase submitSolution;
+    @Autowired ApplicationContext ctx;
 
     @Test
-    @DisplayName("★ p95 của đường nộp bài nằm trong ngân sách P2")
+    @DisplayName("★ p95 của đường nộp bài nằm trong ngân sách P2, kể cả khi người nộp đang có 4 bài chờ chấm từ trước")
     void nop_bai_nhanh_hon_ngan_sach_P2() {
-        for (int i = 0; i < WARMUP; i++) {
+        DuLieuBang du = new DuLieuBang(ctx);
+        for (int i = 0; i < DANG_CHO; i++) {
             submit(i);
+        }
+        for (int i = 0; i < WARMUP; i++) {
+            du.cham(submit(DANG_CHO + i).submissionId(), "AC", 100);
         }
 
         List<Long> nanos = new ArrayList<>(SAMPLES);
         for (int i = 0; i < SAMPLES; i++) {
             long start = System.nanoTime();
-            submit(WARMUP + i);
+            var accepted = submit(DANG_CHO + WARMUP + i);
             nanos.add(System.nanoTime() - start);
+            du.cham(accepted.submissionId(), "AC", 100);
         }
         Collections.sort(nanos);
 

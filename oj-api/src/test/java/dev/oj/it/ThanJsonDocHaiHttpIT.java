@@ -67,9 +67,11 @@ class ThanJsonDocHaiHttpIT extends HttpIT {
                             "{\"code\":\"UNI\",\"title\":\"%s\",\"statementMd\":\"%1$s\"}".formatted(kyTu)),
                     gui("POST", "/api/v1/submissions", bearerDev(),
                             "{\"problemId\":1,\"languageCode\":\"cpp20\",\"source\":\"%s\"}".formatted(kyTu)))) {
-                assertThat(res.statusCode()).as("%s %s → %s", kyTu, res.uri().getPath(), res.body()).isLessThan(500);
+                assertThat(res.statusCode()).as("%s %s → %s", kyTu, res.uri().getPath(), res.body())
+                        .isLessThan(500).isNotEqualTo(429);
             }
             quenLuotNopVuaRoi(USER_ID);
+            jdbc.sql("DELETE FROM judge_queue").update();
             jdbc.sql("DELETE FROM login_attempts").update();
             jdbc.sql("DELETE FROM problems WHERE id > 1").update();
         }

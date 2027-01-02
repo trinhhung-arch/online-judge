@@ -131,6 +131,7 @@ async function nop() {
         return;
     }
     nutNop.disabled = true;
+    demNguoc.textContent = '';
     bao(o, 'Đang gửi…');
     try {
         const kq = await goi(DUONG.baiNop.nop, {
@@ -148,9 +149,10 @@ async function nop() {
         const lyDo = !(e instanceof LoiApi && e.code) ? `Mất kết nối khi gửi, bài có thể đã được nhận. ${xemLai}`
             : e.code === 'internal.error' ? `${e.message} Bài có thể chưa được nhận. ${xemLai}` : e.message;
         bao(o, lyDo, 'loi');
-        if (e instanceof LoiApi && e.status === 429) {
+        if (e instanceof LoiApi && e.status === 429 && e.code !== 'submission.qua_nhieu_bai_cho') {
             demNguocLai(Number(e.retryAfter) || 10);
         } else {
+            demNguoc.textContent = lyDo;
             nutNop.disabled = false;
         }
     }

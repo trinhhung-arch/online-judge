@@ -27,7 +27,8 @@ public interface UserRepository {
 
     long taoMoi(String handle, String email, String displayName, String passwordHash);
 
-    void capNhatHoSo(long userId, String displayName, Short preferredLanguageId);
+    /** @return false nếu tài khoản không còn hoạt động; lúc ấy không ghi gì. */
+    boolean capNhatHoSo(long userId, String displayName, Short preferredLanguageId);
 
     void doiMatKhau(long userId, String passwordHash);
 

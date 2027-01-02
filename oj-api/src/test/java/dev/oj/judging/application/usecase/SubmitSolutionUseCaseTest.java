@@ -16,6 +16,8 @@ import dev.oj.problems.domain.ProblemStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Optional;
 
@@ -41,7 +43,8 @@ class SubmitSolutionUseCaseTest {
                 new GetProblemUseCase(problemRepositoryReturning(publishedProblem()), statements(),
                         lichThi, JudgingFakes.userIs(7L, Role.USER)),
                 fakes.languages, fakes.sourceBlobs, fakes.submissions, rateLimiter,
-                lichThi, congTac, fakes.queue, fakes.publisher, fakes.txManager);
+                lichThi, congTac, fakes.queue, fakes.publisher,
+                JudgingFakes.properties(), fakes.txManager);
     }
 
     private SubmitSolutionUseCase.Command command() {
@@ -83,7 +86,8 @@ class SubmitSolutionUseCaseTest {
                 new GetProblemUseCase(problemRepositoryReturning(publishedProblem()), statements(),
                         lichThi, nguoi),
                 fakes.languages, fakes.sourceBlobs, fakes.submissions, rateLimiter,
-                lichThi, congTac, fakes.queue, fakes.publisher, fakes.txManager);
+                lichThi, congTac, fakes.queue, fakes.publisher,
+                JudgingFakes.properties(), fakes.txManager);
     }
 
     @Test
@@ -128,14 +132,56 @@ class SubmitSolutionUseCaseTest {
                 .isZero();
     }
 
+    @ParameterizedTest(name = "[{index}] kỳ thi {0}, đang chờ {1} bài → nhận: {2}")
+    @CsvSource({", 4, true", ", 5, false", "77, 9, true", "77, 10, false"})
+    @DisplayName("★ FR-SUB-08 · trần bài chưa chấm xong: 5 ngoài kỳ thi, 10 trong kỳ thi")
+    void tran_bai_chua_cham(Long kyThi, int dangCho, boolean duocNhan) {
+        lichThi.contestDangChay = kyThi;
+        fakes.submissions.soBaiCho = dangCho;
+
+        if (duocNhan) {
+            useCase.submit(command());
+        } else {
+            assertThatExceptionOfType(JudgingException.class)
+                    .isThrownBy(() -> useCase.submit(command()))
+                    .satisfies(e -> {
+                        assertThat(e.kind()).isEqualTo(DomainException.Kind.RATE_LIMITED);
+                        assertThat(e.code()).isEqualTo("submission.qua_nhieu_bai_cho");
+                        assertThat(e.publicMessage()).contains("tối đa " + dangCho + " bài");
+                        assertThat(e.retryAfter()).isNull();
+                    });
+        }
+
+        assertThat(fakes.submissions.inserted != null).isEqualTo(duocNhan);
+        assertThat(rateLimiter.soLanGoi)
+                .describedAs("chạm trần mà mất thêm lượt 10 giây là phạt hai lần cho một lỗi")
+                .isEqualTo(duocNhan ? 1 : 0);
+    }
+
     @Test
-    @DisplayName("publish nằm SAU commit, và ba câu ghi nằm TRONG transaction")
+    @DisplayName("★ FR-SUB-08 · lượt nộp khác chen vào trước khi giữ được khoá → đếm lại trong khoá, vượt trần thì không ghi gì")
+    void luot_khac_chen_vao_truoc_khoa() {
+        fakes.submissions.soBaiCho = 4;
+        fakes.submissions.baiChenTruocKhoa = 1;
+
+        assertThatExceptionOfType(JudgingException.class)
+                .isThrownBy(() -> useCase.submit(command()))
+                .satisfies(e -> assertThat(e.code()).isEqualTo("submission.qua_nhieu_bai_cho"));
+
+        assertThat(fakes.calls).contains("tx.rollback").doesNotContain("submissions.insert");
+    }
+
+    @Test
+    @DisplayName("publish nằm SAU commit; giữ khoá, đếm lại rồi mới tới ba câu ghi, tất cả TRONG transaction")
     void thu_tu_loi_goi_dung_nhu_dac_ta() {
         useCase.submit(command());
 
         assertThat(fakes.calls).containsExactly(
                 "languages.findEnabledByCode",
+                "submissions.demBaiChuaCham",
                 "tx.begin",
+                "submissions.khoaLuotNop",
+                "submissions.demBaiChuaCham",
                 "sourceBlobs.saveIfAbsent",
                 "submissions.insert",
                 "queue.enqueue",
@@ -211,7 +257,8 @@ class SubmitSolutionUseCaseTest {
                 new GetProblemUseCase(problemRepositoryReturning(null), statements(),
                         lichThi, JudgingFakes.userIs(7L, Role.USER)),
                 fakes.languages, fakes.sourceBlobs, fakes.submissions, rateLimiter,
-                lichThi, congTac, fakes.queue, fakes.publisher, fakes.txManager);
+                lichThi, congTac, fakes.queue, fakes.publisher,
+                JudgingFakes.properties(), fakes.txManager);
 
         assertThatExceptionOfType(ProblemNotFoundException.class)
                 .isThrownBy(() -> useCaseNoProblem.submit(command()));
@@ -256,7 +303,8 @@ class SubmitSolutionUseCaseTest {
                 new GetProblemUseCase(problemRepositoryReturning(deOTrangThai(ProblemStatus.RETIRED)),
                         statements(), lichThi, JudgingFakes.userIs(7L, Role.USER)),
                 fakes.languages, fakes.sourceBlobs, fakes.submissions, rateLimiter,
-                lichThi, congTac, fakes.queue, fakes.publisher, fakes.txManager);
+                lichThi, congTac, fakes.queue, fakes.publisher,
+                JudgingFakes.properties(), fakes.txManager);
     }
 
     private static Problem publishedProblem() {

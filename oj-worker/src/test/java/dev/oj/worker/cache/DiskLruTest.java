@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Random;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -79,6 +81,35 @@ class DiskLruTest {
         Files.delete(a);
 
         assertThat(lru.touch(a)).isFalse();
+    }
+
+    @Test
+    @DisplayName("★ BN-07 · dùng nhiều ngày: 1.000 lượt thêm và dùng lại ngẫu nhiên, dung lượng thật trên đĩa không lúc nào vượt trần")
+    void dung_lau_khong_vuot_tran() throws IOException {
+        DiskLru lru = new DiskLru(root, 10_000);
+        Random ngauNhien = new Random(7);
+
+        for (int i = 0; i < 1_000; i++) {
+            String ten = "t" + ngauNhien.nextInt(60);
+            if (!lru.touch(root.resolve(ten))) {
+                them(lru, ten, 1 + ngauNhien.nextInt(1_000));
+            }
+            assertThat(root.resolve(ten)).as("tệp vừa dùng").exists();
+            try (Stream<Path> tep = Files.list(root)) {
+                assertThat(tep.mapToLong(p -> p.toFile().length()).sum()).as("lượt %d", i).isLessThanOrEqualTo(10_000);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("★ BN-08 · worker từng bị tắt giữa lúc ghi: sau khi khởi động lại, mảnh dở trong thư mục con được tính vào trần và bị dọn trước")
+    void manh_do_bi_don_truoc() throws IOException {
+        Path manh = Files.write(Files.createDirectory(root.resolve("ab")).resolve("dl-1.part"), new byte[100]);
+        Files.setLastModifiedTime(manh, FileTime.fromMillis(1_000));
+
+        them(new DiskLru(root, 150), "moi", 100);
+
+        assertThat(manh).doesNotExist();
     }
 
     private Path them(DiskLru lru, String ten, int byteSo) throws IOException {
