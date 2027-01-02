@@ -104,6 +104,7 @@ class MotThiSinhHttpIT extends PhongThiHttpIT {
             assertThat(job.submissionId()).isEqualTo(bai);
             assertThat(job.sourceContent()).isEqualTo(ma);
             assertThat(job.sourceSha256()).isEqualTo(Sha256.hexOf(ma));
+            cham(job, Verdict.AC, 100);
             quenLuotNopVuaRoi(USER_ID);
         }
     }

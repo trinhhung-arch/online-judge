@@ -140,7 +140,7 @@ và để dành phần còn lại.
 | Index | Phục vụ | Kích thước ở 1M dòng |
 |---|---|---|
 | `submissions_pkey (id)` | mọi thứ | 21 MB |
-| `ix_submissions_user_recent (user_id, id DESC) INCLUDE (problem_id, language_id, created_at)` | FR-SUB-07 lịch sử · FR-SUB-08 rate limit dự phòng | 94 MB |
+| `ix_submissions_user_recent (user_id, id DESC) INCLUDE (problem_id, language_id, created_at)` | FR-SUB-07 lịch sử · FR-SUB-08 rate limit dự phòng và trần bài chưa chấm xong | 94 MB |
 | `ix_submissions_problem_recent (problem_id, id DESC)` | FR-ADM-01 rejudge theo đề · FR-CON-08 dựng lại bảng xếp hạng | 53 MB |
 
 Cố ý **không** có index trên `status`, `verdict`, `contest_id`, `created_at`.

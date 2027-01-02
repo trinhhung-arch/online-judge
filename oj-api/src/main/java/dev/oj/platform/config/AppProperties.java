@@ -57,7 +57,9 @@ public record AppProperties(
 
     public record Submission(
             int maxSourceBytes,
-            Duration rateLimit) {
+            Duration rateLimit,
+            int maxPending,
+            int maxPendingContest) {
 
         public Submission {
             if (maxSourceBytes != JudgeJobDto.MAX_SOURCE_BYTES) {
@@ -70,6 +72,13 @@ public record AppProperties(
             }
             if (rateLimit == null || rateLimit.isNegative()) {
                 throw new IllegalStateException("oj.submission.rate-limit không hợp lệ");
+            }
+            if (maxPending < 1 || maxPendingContest < maxPending) {
+                throw new IllegalStateException(
+                        "oj.submission: cần 1 <= max-pending <= max-pending-contest, nhận được "
+                                + maxPending + " / " + maxPendingContest
+                                + ". Trong giờ thi một lượt bị từ chối là mất thời gian tính điểm, "
+                                + "nên trần ở đó không được chặt hơn ngoài kỳ thi");
             }
         }
     }

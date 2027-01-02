@@ -102,7 +102,7 @@ public final class AppPropertiesGia {
     }
 
     private static AppProperties.Submission submissionMacDinh() {
-        return new AppProperties.Submission(65_536, Duration.ofSeconds(10));
+        return new AppProperties.Submission(65_536, Duration.ofSeconds(10), 5, 10);
     }
 
     private static AppProperties.Internal internalMacDinh() {

@@ -46,3 +46,7 @@ Pool `oj-judge` tắt JIT. Postgres cộng chi phí ước tính của cả hai 
   hàng khi không còn bài của ai khác: khoảng 4 ms với 360 bài, 50 ms với 2.980 bài, và gấp hai tới bốn
   lần khi máy bận. Nếu cảnh ấy thành thường gặp thì thêm cột `user_id` vào `judge_queue` để khỏi tra
   `submissions`.
+
+**Bổ sung 2026-12-27 — trần bài chưa chấm xong.** Từ [ADR 035](035-tran-bai-chua-cham-xong-moi-nguoi.md),
+một người có tối đa 5 bài chưa chấm xong khi nộp ngoài kỳ thi. Câu "người nộp một mình vẫn dùng đủ 6 slot"
+ở trên vì vậy chỉ còn đúng trong kỳ thi (trần 10); ngoài kỳ thi một người dùng được tối đa 5 slot.
