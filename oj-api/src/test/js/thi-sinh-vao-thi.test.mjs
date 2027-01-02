@@ -9,6 +9,12 @@ const DANG_NHAP = 'POST /api/v1/auth/login';
 const chiTiet = (o = {}) => ({ ...MAU.kyThi, cacDe: [], ...o });
 const BANG = { contestId: 5, format: 'ICPC', dongBang: false, top: [], cuaToi: null, hangCuaToi: null, quanhToi: [] };
 
+const DANG_THI = { trangThai: 'DANG_CHAY', cacDe: MAU.kyThi.cacDe };
+const HET_HAN = loi(401, 'auth.token_het_han', 'Hết hạn.');
+const LAM_MOI = 'POST /api/v1/auth/refresh';
+const nhacNho = (trang) => (trang.o('vi-sao-trong').hidden ? '' : trang.chu('vi-sao-trong'));
+const lienKet = (trang) => trang.o('vi-sao-trong').children.at(-1).href;
+
 const mayThi = (tuyChon, ...kyThi) => trinhDuyet(tuyChon)
     .tra(KY_THI, ...kyThi)
     .tra('GET /api/v1/contests/5/standings', BANG)
@@ -73,20 +79,85 @@ test('VP-05 · trong giờ thi: đủ đề theo nhãn, liên kết đúng, khô
     assert.deepEqual([trang.o('khu-ra-de').hidden, trang.o('khu-cong-bo').hidden], [true, true]);
 });
 
-test('VP-06 · phiên hết hạn khi mở trang kỳ thi: tự làm mới, vẫn nhận ra thí sinh đã đăng ký', async () => {
-    const may = mayThi({}, loi(401, 'auth.token_het_han', 'Hết hạn.'), chiTiet({ daDangKy: true }))
-        .tra('POST /api/v1/auth/refresh', { ...PHIEN, accessToken: 't2' });
-    const trang = await may.mo(TRANG);
-    assert.match(trang.chu('tom-tat'), /Bạn đã đăng ký\./);
-    assert.equal(may.daGui(KY_THI)[1].headers.Authorization, 'Bearer t2');
+// Như máy chủ thật: trang kỳ thi là trang công khai nhưng token quá hạn vẫn bị trả 401.
+function mayCoHanToken(o) {
+    const may = { conHan: PHIEN.accessToken, chiTiet: o, hong: null };
+    may.may = mayThi({}, ({ headers }) => (headers.Authorization === `Bearer ${may.conHan}`
+        ? json(chiTiet({ ...may.chiTiet, daDangKy: true })) : HET_HAN.clone()))
+        .tra(LAM_MOI, () => may.hong?.() ?? json({ ...PHIEN, accessToken: may.conHan }));
+    return may;
+}
+
+test('VP-06 · token quá hạn khi mở trang kỳ thi: tự làm mới, vẫn nhận ra thí sinh đã đăng ký', async () => {
+    for (const o of [{}, DANG_THI]) {
+        const m = mayCoHanToken(o);
+        m.conHan = 't2';
+        const trang = await m.may.mo(TRANG);
+        assert.match(trang.chu('tom-tat'), /Bạn đã đăng ký\./);
+        assert.equal(trang.o('dang-ky').hidden, true);
+        assert.doesNotMatch(nhacNho(trang), /đăng ký/);
+    }
 });
 
-test('VP-07 · kỳ thi không có hoặc mất mạng: đầu trang nói không mở được', async () => {
-    for (const [hong, cau] of [[loi(404, 'contest.not_found', 'Không tìm thấy kỳ thi này.'), 'Không tìm thấy kỳ thi này.'],
-        [matMang, 'Không tải được kỳ thi.']]) {
-        const trang = await mayThi({}, hong).mo(TRANG);
+test('VP-22 · token hết hạn trong lúc chờ mở đề, máy chủ còn đang nghẽn: không bao giờ báo người đã đăng ký là chưa đăng ký', async () => {
+    const m = mayCoHanToken({ bayGio: MAU.kyThi.startsAt });
+    const trang = await m.may.mo(TRANG);
+    m.conHan = 't2';
+    m.chiTiet = DANG_THI;
+    m.hong = () => loi(503, 'x', 'x');
+    await troi(5000);
+    assert.match(nhacNho(trang), /^Kỳ thi chưa bắt đầu/, 'chưa chắc là ai thì giữ nguyên trang rồi hỏi lại');
+    m.hong = null;
+    await troi(5000);
+    assert.equal(nhacNho(trang), '');
+    assert.match(trang.chu('tom-tat'), /Đang diễn ra.*Bạn đã đăng ký\./);
+    assert.equal(trang.dong('bang-de').length, 2);
+});
+
+test('VP-07, GD-04 · kỳ thi không có, mất mạng hoặc đường dẫn thiếu tham số: đầu trang nói không mở được', async () => {
+    for (const [hong, cau, diaChi] of [
+        [loi(404, 'contest.not_found', 'Không tìm thấy kỳ thi này.'), 'Không tìm thấy kỳ thi này.', TRANG],
+        [matMang, 'Không tải được kỳ thi.', TRANG], [null, 'Thiếu tham số kỳ thi trên đường dẫn.', '/contest.html']]) {
+        const trang = await mayThi({}, hong).mo(diaChi);
         assert.equal(trang.chu('thong-bao'), cau);
         assert.equal(trang.chu('tieu-de'), 'Không mở được kỳ thi');
+    }
+});
+
+test('GD-06 · khách mở kỳ thi cần đăng ký: được mời đăng nhập, xong thì về đúng kỳ thi', async () => {
+    for (const [kyThi, cau] of [[chiTiet(), /^Kỳ thi chưa bắt đầu\..* Phải đăng ký trước giờ đó mới vào thi được\. Đăng nhập để đăng ký$/],
+        [chiTiet(DANG_THI), /^Đề chỉ mở cho thí sinh đã đăng ký\. Bạn chưa đăng nhập\. Đăng nhập để vào thi$/]]) {
+        const trang = await mayThi({ phien: null }, kyThi).mo(TRANG);
+        assert.match(nhacNho(trang), cau);
+        assert.equal(lienKet(trang), `/login.html?tiep=${encodeURIComponent(TRANG)}`);
+    }
+    assert.match(nhacNho(await mayThi({}, chiTiet()).mo(TRANG)), /Trang tự hiện đề khi tới giờ\. $/, 'đã đăng nhập thì có nút đăng ký, không mời nữa');
+});
+
+test('GD-10 · chưa đăng ký mà kỳ thi đang chạy: nói vì sao không mở được đề', async () => {
+    const trang = await mayThi({}, chiTiet(DANG_THI)).mo(TRANG);
+    assert.equal(nhacNho(trang), 'Bạn chưa đăng ký kỳ thi này nên không mở được đề. Đăng ký đã đóng khi kỳ thi bắt đầu.');
+    assert.equal(trang.dong('bang-de').length, 2);
+});
+
+test('GD-06, GD-10 · người mở được đề thì không bị nhắc: kỳ thi tự do, đã hết giờ, đã đăng ký, người ra đề', async () => {
+    for (const [phien, o] of [[null, { registrationRequired: false }], [null, { trangThai: 'DA_KET_THUC' }],
+        [PHIEN, { trangThai: 'DA_KET_THUC' }], [PHIEN, { daDangKy: true }], [PHIEN, { duocSoan: true }]]) {
+        const trang = await mayThi({ phien }, chiTiet({ ...DANG_THI, ...o })).tra(DS_DE, trangDe([])).mo(TRANG);
+        assert.equal(nhacNho(trang), '', JSON.stringify(o));
+    }
+});
+
+test('MP-20 · mất hẳn phiên, trong lúc chờ mở đề hay từ trước khi mở trang: kỳ thi vẫn hiện, kèm lời mời đăng nhập lại', async () => {
+    const luotSau = [HET_HAN, chiTiet(DANG_THI)];
+    for (const kyThi of [[chiTiet({ daDangKy: true, bayGio: MAU.kyThi.startsAt }), ...luotSau], luotSau]) {
+        const may = mayThi({}, ...kyThi).tra(LAM_MOI, loi(401, 'identity.phien_khong_hop_le', 'x'));
+        const trang = await may.mo(TRANG);
+        if (kyThi !== luotSau) assert.match(nhacNho(trang), /^Kỳ thi chưa bắt đầu/);
+        await troi(10_000);
+        assert.equal(may.phien(), null);
+        assert.equal(nhacNho(trang), 'Đề chỉ mở cho thí sinh đã đăng ký. Bạn không còn đăng nhập. Đăng nhập để vào thi');
+        assert.doesNotMatch(trang.chu('tom-tat'), /đã đăng ký/);
     }
 });
 
@@ -102,6 +173,15 @@ test('VP-08 · đăng nhập xong quay lại đúng đề đang làm dở, nháp
     assert.equal(trang.den, '/problem.html?code=A-PLUS-B');
     assert.equal(may.phien().accessToken, 't1');
     assert.equal(may.nhap('A-PLUS-B', 'cpp20'), 'mã dở');
+});
+
+test('GD-06 · nút Đăng nhập trên thanh đầu trang cũng đưa về trang đang xem; ở trang đăng nhập thì không tự quay vòng', async () => {
+    for (const [diaChi, dich] of [[TRANG, `/login.html?tiep=${encodeURIComponent(TRANG)}`],
+        [`/login.html?tiep=${encodeURIComponent(TRANG)}`, '/login.html']]) {
+        const trang = await captcha(mayThi({ phien: null }, chiTiet())).mo(diaChi);
+        const nut = trang.document.body.querySelector('header').children[2].children[0];
+        assert.deepEqual([nut.textContent, nut.href], ['Đăng nhập', dich]);
+    }
 });
 
 test('VP-09 · đường quay lại trỏ ra ngoài: đưa về trang chủ, không đưa thí sinh sang nơi khác', async () => {

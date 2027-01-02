@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.Duration;
 import java.util.Set;
@@ -180,7 +181,8 @@ class CommonMarkStatementRendererTest {
 
         @ParameterizedTest(name = "[{index}] {0} × 60 000")
         @DisplayName("★ BM-21 · đề cố tình bệnh lý (lồng sâu, ngoặc hở) → render xong trong 10 giây, không tràn ngăn xếp")
-        @ValueSource(strings = {">", "- ", "[", "![", "*a ", "_a ", "`", "<", "[a](", "**a ", "1) ", "&#"})
+        @ValueSource(strings = {">", "- ", "[", "![", "*a ", "_a ", "`", "<", "[a](", "**a ", "1) ", "&#",
+                "$", "${", "$\\", "$$a ", "1\n", "$$\n= ", "$$\n1\n", "a $$\n$$\n"})
         void de_benh_ly(String mau) {
             assertTimeoutPreemptively(Duration.ofSeconds(10),
                     () -> assertThat(renderer.render(mau.repeat(60_000 / mau.length()))).isNotEmpty());
@@ -219,6 +221,82 @@ class CommonMarkStatementRendererTest {
 
             assertThat(html).contains("$n \\le 10^6$");
             assertThat(html).contains("\\sum_{i=1}^{n} a_i");
+        }
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @DisplayName("★ DD-22 · công thức tới trình duyệt nguyên từng ký tự: Markdown không nuốt dấu gạch chéo, không in nghiêng, không xuống dòng")
+        @ValueSource(strings = {
+                "$S = \\{1, 2, \\dots, n\\}$",
+                "$p\\%$",
+                "$a*b*c$",
+                "$\\text{dp}_{i}$ và $\\text{dp}_{j}$",
+                "$a\\,b$ và $x \\; y$",
+                "$\\|v\\|$",
+                "$[l, r](x)$ và $a <b> c$",
+                "$5\\$ + x_1$ rồi $y_1$",
+                "$\\text{giá $x$ đồng}_1$ và $z_1$",
+                "$$f(n) = \\begin{cases} 1 & n = 0 \\\\ 2 f(n-1) & n > 0 \\end{cases}$$",
+                "$$\nf(n) = \\begin{cases}\n1 & n = 0 \\\\\n2 f(n-1) & n > 0\n\\end{cases}\n$$",
+                "$$\nf(x)\n=\n\\sum_{i=1}^{n} a_i\n$$",
+                "$$\nS = a_1\n+ a_2\n- a_3\n* a_4\n> 0\n# x\n1. y\n--- z\n$$",
+                "$$S\n=\na*b*c\n$$ với $n \\ge 1$",
+                "Tổng là $$\nS = \\{a\\}\n$$ với $n \\ge 1$"})
+        void cong_thuc_giu_nguyen(String congThuc) {
+            String html = renderer.render(congThuc).strip();
+
+            assertThat(HtmlUtils.htmlUnescape(html)).isEqualTo("<p>" + congThuc + "</p>");
+        }
+
+        @Test
+        @DisplayName("DD-22 · công thức trong tiêu đề, danh sách và bảng cũng nguyên vẹn; đậm, nghiêng quanh nó vẫn chạy")
+        void cong_thuc_o_moi_cho() {
+            String html = renderer.render("""
+                    ## Tập $\\{a\\}$
+
+                    - **đậm** $\\{b\\}$ *nghiêng*
+
+                    | $\\{c\\}$ |
+                    |---|
+                    | $\\{d\\}$ |
+                    """);
+
+            assertThat(html).contains("<h2>Tập $\\{a\\}$</h2>",
+                    "<strong>đậm</strong> $\\{b\\}$ <em>nghiêng</em>",
+                    "<th>$\\{c\\}$</th>", "<td>$\\{d\\}$</td>");
+            assertThat(renderer.render("- $$\n  a\n  =\n  $$\n- hai\n\nTổng:\n$$\nx\n+ y\n$$\n- ba $$\n  z $$\n"))
+                    .isEqualTo("""
+                            <ul>
+                            <li>$$
+                            a
+                            =
+                            $$</li>
+                            <li>hai</li>
+                            </ul>
+                            <p>Tổng:
+                            $$
+                            x
+                            + y
+                            $$</p>
+                            <ul>
+                            <li>ba $$
+                            z $$</li>
+                            </ul>
+                            """);
+        }
+
+        @Test
+        @DisplayName("DD-22 · dấu $ không phải công thức thì Markdown chạy như cũ: thiếu dấu đóng, nằm trong mã, sang đoạn khác")
+        void dau_do_la_khong_phai_cong_thuc() {
+            assertThat(renderer.render("Vé 5$, **đậm** và \\*sao\\*"))
+                    .isEqualTo("<p>Vé 5$, <strong>đậm</strong> và *sao*</p>\n");
+            assertThat(renderer.render("`echo $HOME` và **$x_1$**"))
+                    .isEqualTo("<p><code>echo $HOME</code> và <strong>$x_1$</strong></p>\n");
+            assertThat(renderer.render("$$ nhé\n\n- một $$\n- hai\n\n# Hết"))
+                    .isEqualTo("<p>$$ nhé</p>\n<ul>\n<li>một $$</li>\n<li>hai</li>\n</ul>\n<h1>Hết</h1>\n");
+            assertThat(renderer.render("    $$ x\n\n```\n$$\n- *y*\n```"))
+                    .isEqualTo("<pre><code>$$ x\n</code></pre>\n<pre><code>$$\n- *y*\n</code></pre>\n");
+            assertThat(renderer.render("Vé 5$\n\nTập $\\{a\\}$"))
+                    .isEqualTo("<p>Vé 5$</p>\n<p>Tập $\\{a\\}$</p>\n");
         }
 
         @Test

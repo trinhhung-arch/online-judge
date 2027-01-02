@@ -72,10 +72,13 @@ public final class IsolateBox implements AutoCloseable {
     }
 
     public void write(String name, byte[] content) {
+        TienTrinhCoHan.GHI_HAY_SINH.writeLock().lock();
         try {
             Files.write(boxDir().resolve(name), content);
         } catch (IOException e) {
             throw new SandboxException("Không ghi được " + name + " vào box " + boxId, e);
+        } finally {
+            TienTrinhCoHan.GHI_HAY_SINH.writeLock().unlock();
         }
     }
 

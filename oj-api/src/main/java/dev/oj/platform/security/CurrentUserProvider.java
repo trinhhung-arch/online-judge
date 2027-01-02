@@ -4,6 +4,18 @@ public interface CurrentUserProvider {
 
     CurrentUser current();
 
+    /** null là khách. Token quá hạn vẫn ném, để trang đổi phiên rồi hỏi lại thay vì thấy câu trả lời dành cho khách. */
+    default CurrentUser currentOrNull() {
+        try {
+            return current();
+        } catch (AuthorizationException e) {
+            if (e.laTokenHetHan()) {
+                throw e;
+            }
+            return null;
+        }
+    }
+
     record CurrentUser(long id, String handle, Role role, boolean adminChuaBatHaiLop) {
 
         public CurrentUser {

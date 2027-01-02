@@ -2,6 +2,7 @@ import { goi, LoiApi, accessToken, damBaoPhienConHan, phien } from './api.js';
 import { chu, bao } from './khung.js';
 import { DUONG } from './duong-dan.js';
 import { moLuong } from './sse.js';
+import { gio } from './trang.js';
 
 const NHIP_POLL_MS = 10_000;
 const CHO_NOI_LAI_MS = 2000;
@@ -26,8 +27,12 @@ export function gan(contestId, { o }) {
 
         tr.append(chu('td', d.hang ?? '—'));
 
-        const oTen = chu('td');
-        oTen.append(chu('span', d.displayName || d.handle));
+        const oTen = chu('td', null, 'ten');
+        oTen.append(chu('bdi', d.displayName || d.handle));
+        // Tên hiển thị được phép trùng nhau, handle thì không.
+        if (d.handle && d.displayName && d.displayName !== d.handle) {
+            oTen.append(chu('span', ` @${d.handle}`, 'goi-y'));
+        }
         if (laToi) {
             oTen.append(chu('span', ' — bạn', 'goi-y'));
             tr.setAttribute('aria-current', 'true');
@@ -42,22 +47,24 @@ export function gan(contestId, { o }) {
         return tr;
     }
 
-    function dongNgat() {
+    function dongChu(cau) {
         const tr = chu('tr');
-        const o = chu('td', '…');
+        const o = chu('td', cau);
         o.colSpan = 6;
         tr.append(o);
         return tr;
     }
 
     function ve(b) {
-        khuDongBang.hidden = !b.dongBang;
-        if (b.dongBang) {
-            khuDongBang.className = 'thong-bao';
-            khuDongBang.textContent =
-                'Bảng đã ĐÓNG BĂNG. Đây là bản chụp — các bài nộp sau thời điểm đóng băng '
-                + 'không được tính vào thứ hạng hiển thị, nhưng cột "Chờ" cho biết có bao '
-                + 'nhiêu bài đang đợi.';
+        khuDongBang.hidden = !b.dongBangLuc;
+        if (b.dongBangLuc) {
+            const luc = gio(b.dongBangLuc);
+            khuDongBang.className = b.dongBang ? 'thong-bao' : 'thong-bao loi';
+            khuDongBang.textContent = b.dongBang
+                ? `Bảng đã ĐÓNG BĂNG lúc ${luc}. Các bài nộp từ lúc đó chưa được tính vào `
+                    + 'thứ hạng đang hiện; cột "Chờ" cho biết mỗi người có bao nhiêu bài như vậy.'
+                : `Bảng đang ĐÓNG BĂNG với mọi người từ lúc ${luc}, riêng ADMIN thấy kết quả `
+                    + 'THẬT. Đừng chiếu hay chia sẻ màn hình này trước khi công bố.';
         }
 
         const cac = [...b.top];
@@ -69,13 +76,9 @@ export function gan(contestId, { o }) {
         } else if (b.cuaToi && !coTrongTop(b.cuaToi)) {
             cac.push(b.cuaToi);
         }
-        than.replaceChildren(...cac.map((d) => (d ? veDong(d, b.format) : dongNgat())));
+        than.replaceChildren(...cac.map((d) => (d ? veDong(d, b.format) : dongChu('…'))));
 
-        if (!cac.length) {
-            const tr = chu('tr');
-            tr.append(chu('td', 'Chưa có ai ghi điểm.'));
-            than.append(tr);
-        }
+        if (!cac.length) than.append(dongChu('Chưa có ai ghi điểm.'));
     }
 
     let loiDaBao = '';
@@ -119,10 +122,14 @@ export function gan(contestId, { o }) {
                 nguon.textContent = 'Cập nhật trực tiếp.';
                 ve(duLieu);
             },
-            onDut: () => {
+            onDut: (lyDo) => {
                 dongLuong = null;
-                if (daNhan) hen = setTimeout(theoDoi, CHO_NOI_LAI_MS);
-                else hoiLai('chưa mở được luồng trực tiếp');
+                if (!daNhan) {
+                    hoiLai('chưa mở được luồng trực tiếp');
+                    return;
+                }
+                if (lyDo instanceof Error) nguon.textContent = 'Mất kết nối, đang nối lại…';
+                hen = setTimeout(theoDoi, CHO_NOI_LAI_MS);
             },
         });
     }

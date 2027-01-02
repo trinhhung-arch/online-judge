@@ -104,7 +104,7 @@ class StartStandingsRebuildUseCaseTest {
         @Override public boolean daDangKy(long c, long u) { throw chuaCan(); }
         @Override public List<Contest> danhSach(Long sauId, int gioiHan) { throw chuaCan(); }
         @Override public List<Contest> canCapNhat(Instant t) { throw chuaCan(); }
-        @Override public boolean daChotBangXepHang(long id) { throw chuaCan(); }
+        @Override public Optional<Instant> chotBangLuc(long id) { throw chuaCan(); }
         @Override public void chotBangXepHang(long c, Instant l) { throw chuaCan(); }
         @Override public List<Contest> canDongBang(Instant bayGio) { throw chuaCan(); }
         @Override public boolean congBo(long c, Instant l) { throw chuaCan(); }
@@ -139,7 +139,7 @@ class StartStandingsRebuildUseCaseTest {
         @Override public void ketThuc(long j, JobStatus s, String e, Instant l) {
             throw chuaCan();
         }
-        @Override public void tamNghi(long j, String l) { throw chuaCan(); }
+        @Override public void tamNghi(long j, String l, Duration d) { throw chuaCan(); }
         @Override public void huy(long j, Instant l) { throw chuaCan(); }
         @Override public void ghiSuKien(long j, String m, String t) { throw chuaCan(); }
         @Override public List<JobEvent> suKienGanDay(long j, int g) { throw chuaCan(); }

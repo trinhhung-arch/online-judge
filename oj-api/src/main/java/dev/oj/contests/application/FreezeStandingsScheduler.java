@@ -75,7 +75,7 @@ public class FreezeStandingsScheduler {
     private void chup(Contest contest) {
         Boolean vuaChup = tx.execute(status -> {
             khoa.khoaKyThi(contest.id());
-            if (standings.daChupDongBang(contest.id())) {
+            if (standings.chupDongBangLuc(contest.id()).isPresent()) {
                 return false;
             }
             ghiBanChup(contest);

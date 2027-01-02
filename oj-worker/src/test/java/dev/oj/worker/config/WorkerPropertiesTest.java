@@ -64,6 +64,26 @@ class WorkerPropertiesTest {
         assertThatCode(() -> voiSecret("z".repeat(32))).doesNotThrowAnyException();
     }
 
+    @Test
+    @DisplayName("★ CL-14 · kiểu máy không phải arm64 hay amd64 → từ chối khởi động, thay vì lên rồi không nhận bài nào")
+    void kieu_may_la_thi_tu_choi() {
+        for (String arch : new String[]{"x86_64", "aarch64", "ARM64", " ", "", null}) {
+            assertThatThrownBy(() -> voiKieuMay(arch)).as(String.valueOf(arch))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("OJ_WORKER_ARCH");
+        }
+        for (String arch : new String[]{"arm64", "amd64"}) {
+            assertThatCode(() -> voiKieuMay(arch)).as(arch).doesNotThrowAnyException();
+        }
+    }
+
+    private static WorkerProperties voiKieuMay(String arch) {
+        WorkerProperties g = WorkerFixtures.properties(Path.of("/var/tmp/oj-worker"));
+        return new WorkerProperties(g.hostName(), arch, g.slots(), g.lease(), g.progressInterval(), g.idlePoll(),
+                g.shutdownGrace(), g.requestTimeout(), g.resultRetryMin(), g.resultRetryMax(),
+                g.apiBaseUrl(), g.internalSecret(), g.hostFactor(), g.sandbox());
+    }
+
     private static WorkerProperties voiSecret(String secret) {
         WorkerProperties g = WorkerFixtures.properties(Path.of("/var/tmp/oj-worker"));
         return new WorkerProperties(g.hostName(), g.arch(), g.slots(), g.lease(), g.progressInterval(), g.idlePoll(),

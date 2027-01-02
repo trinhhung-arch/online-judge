@@ -68,11 +68,13 @@ public class SseStreams {
             nhip.get().cancel(false);
         };
         long nhipMs = sse.heartbeat().toMillis();
-        nhip.set(scheduler.scheduleAtFixedRate(() -> {
+        // Người xem ngừng đọc thì lượt ghi cho họ đứng tới cả phút. Gửi ngay trên luồng lập lịch chung thì nhịp của
+        // mọi người khác đứng theo, và trang của họ coi là đã đứt.
+        nhip.set(scheduler.scheduleAtFixedRate(() -> Thread.startVirtualThread(() -> {
             if (!SseEmitters.ping(emitter)) {
                 donDep.run();
             }
-        }, nhipMs, nhipMs, TimeUnit.MILLISECONDS));
+        }), nhipMs, nhipMs, TimeUnit.MILLISECONDS));
         emitter.onCompletion(donDep);
         emitter.onTimeout(() -> {
             donDep.run();

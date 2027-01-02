@@ -9,11 +9,19 @@ import dev.oj.contests.application.port.StandingsLock;
 import dev.oj.contests.application.port.StandingsReader;
 import dev.oj.contests.application.port.StandingsRepository;
 import dev.oj.contests.domain.Contest;
+import dev.oj.contests.infrastructure.StandingsDriftSampler;
+import dev.oj.contract.ClaimRequestDto;
+import dev.oj.contract.JudgeJobDto;
+import dev.oj.contract.JudgeResultDto;
+import dev.oj.contract.Verdict;
 import dev.oj.judging.application.published.JudgingQueries;
+import dev.oj.judging.application.usecase.ClaimJudgeJobUseCase;
 import dev.oj.judging.application.usecase.HideSubmissionUseCase;
+import dev.oj.judging.application.usecase.RecordJudgeResultUseCase;
 import dev.oj.platform.audit.AuditLog;
 import dev.oj.platform.config.AppProperties;
 import dev.oj.platform.config.ContestProperties;
+import dev.oj.platform.ops.OpsDashboardController;
 import dev.oj.platform.security.GiaLapDanhTinh;
 import dev.oj.platform.security.Role;
 import org.springframework.context.ApplicationContext;
@@ -23,12 +31,15 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 final class DuLieuBang {
 
@@ -130,6 +141,30 @@ final class DuLieuBang {
                 """).param("s", submissionId).param("v", verdict).param("diem", diem).update();
     }
 
+    void chamHet(Verdict verdict) {
+        int diem = verdict == Verdict.AC ? 100 : 0;
+        Optional<JudgeJobDto> job;
+        while ((job = ctx.getBean(ClaimJudgeJobUseCase.class)
+                .claim(ClaimRequestDto.single("mac-m1max-host", "arm64"))).isPresent()) {
+            ctx.getBean(RecordJudgeResultUseCase.class).record(new JudgeResultDto(
+                    job.get().submissionId(), job.get().attempt(), verdict, diem, 100,
+                    diem == 0 ? 1 : null, 1, 23, 8192, null, null, "mac-m1max-host",
+                    BigDecimal.ONE, Instant.now(), List.of()));
+        }
+    }
+
+    boolean daChot(long contestId) {
+        return jdbc.sql("SELECT standings_settled_at IS NOT NULL FROM contests WHERE id = :c")
+                .param("c", contestId).query(Boolean.class).single();
+    }
+
+    Map<String, Object> bangDieuKhien() {
+        ctx.getBean(StandingsDriftSampler.class).layMau();
+        try (var admin = GiaLapDanhTinh.dongVai(PostgresIT.ADMIN_ID, "admin", Role.ADMIN)) {
+            return ctx.getBean(OpsDashboardController.class).doc();
+        }
+    }
+
     void trongMotGiaoDich(Runnable viec) {
         new TransactionTemplate(giaoDich()).executeWithoutResult(status -> viec.run());
     }
@@ -146,9 +181,14 @@ final class DuLieuBang {
 
     StandingsUpdater updater(int coLo, Instant luc, StandingsEventBus bus,
                              PlatformTransactionManager tx) {
+        return updater(coLo, dongHo(luc), bus, tx);
+    }
+
+    StandingsUpdater updater(int coLo, Clock dongHo, StandingsEventBus bus,
+                             PlatformTransactionManager tx) {
         return new StandingsUpdater(contests, ctx.getBean(StandingsRepository.class),
                 ctx.getBean(StandingsLock.class), ctx.getBean(JudgingQueries.class), bus,
-                ctx.getBean(AuditLog.class), voiCoLo(coLo), dongHo(luc), tx);
+                ctx.getBean(AuditLog.class), voiCoLo(coLo), dongHo, tx);
     }
 
     FreezeStandingsScheduler nhipDongBang(int coLo, Instant luc) {

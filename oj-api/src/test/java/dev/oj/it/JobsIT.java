@@ -168,15 +168,32 @@ class JobsIT extends PostgresIT {
             Instant han = Instant.now().plus(Duration.ofSeconds(120));
             long tamNghi = taoJob();
             jobs.claim("A", han);
-            jobs.tamNghi(tamNghi, "đang có kỳ thi");
+            jobs.tamNghi(tamNghi, "đang có kỳ thi", Duration.ZERO);
             long moi = jobs.tao(JobType.REJUDGE, Map.of("problemId", PROBLEM_ID), USER_ID);
 
             assertThat(jobs.claim("A", han).orElseThrow().id())
                     .describedAs("kỳ thi kéo dài thì job chấm lại nghỉ mãi, và mọi việc sau nó kẹt theo")
                     .isEqualTo(moi);
-            jobs.tamNghi(moi, "đang có kỳ thi");
+            jobs.tamNghi(moi, "đang có kỳ thi", Duration.ZERO);
 
             assertThat(jobs.claim("A", han).orElseThrow().id()).isEqualTo(tamNghi);
+        }
+
+        @Test
+        @DisplayName("★ chưa hết giờ nghỉ thì không ai nhận được job, và nó không chắn đường job khác")
+        void chua_het_gio_nghi() {
+            Instant han = Instant.now().plus(Duration.ofSeconds(120));
+            long nghi = taoJob();
+            jobs.claim("A", han);
+            jobs.tamNghi(nghi, "đang có kỳ thi", Duration.ofSeconds(60));
+            assertThat(jobs.claim("A", han)).isEmpty();
+
+            long moi = jobs.tao(JobType.REJUDGE, Map.of("problemId", PROBLEM_ID), USER_ID);
+            assertThat(jobs.claim("A", han).orElseThrow().id()).isEqualTo(moi);
+
+            jdbc.sql("UPDATE jobs SET lease_until = lease_until - interval '60 seconds' WHERE id = :id")
+                    .param("id", nghi).update();
+            assertThat(jobs.claim("A", han).orElseThrow().id()).isEqualTo(nghi);
         }
 
         @Test
@@ -212,7 +229,7 @@ class JobsIT extends PostgresIT {
             jobs.claim("A", Instant.now().plusSeconds(120));
             jobs.huy(id, Instant.now());
 
-            jobs.tamNghi(id, "nhường bài nộp trực tiếp");
+            jobs.tamNghi(id, "nhường bài nộp trực tiếp", Duration.ZERO);
 
             assertThat(jobs.timTheoId(id).orElseThrow().status()).isEqualTo(JobStatus.CANCELLED);
             assertThat(jobs.claim("A", Instant.now().plusSeconds(120))).isEmpty();

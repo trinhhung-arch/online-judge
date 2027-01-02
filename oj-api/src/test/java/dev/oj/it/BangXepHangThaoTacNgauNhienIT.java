@@ -102,33 +102,41 @@ class BangXepHangThaoTacNgauNhienIT extends PostgresIT {
                 kiem("trong giờ thi");
             }
         }
-        if (coDongBang) {
-            chamHet();
-            chayNhip();
-            du.nhipDongBang(CO_LO, bayGio).nhip();
-        }
-        for (int i = 0; i < 35; i++) {
-            buocSauGio();
-            if (r.nextInt(3) == 0) {
-                chayNhip();
-                kiem("sau giờ thi");
-                if (coDongBang) {
-                    kiemBanChup();
-                }
-            }
-        }
+        sauGioThi(coDongBang);
         chamHet();
         chayNhip();
         chayNhip();
         assertThat(jdbc.sql("SELECT standings_settled_at IS NOT NULL FROM contests WHERE id = :c")
                 .param("c", id).query(Boolean.class).single()).as("đã chốt").isTrue();
         kiemBang("cuối cùng, đã chốt");
+        if (coDongBang) {
+            kiemBanChup();
+        }
         assertThat(doiSoat()).as("đối soát cuối cùng").isZero();
         updater.xoaTrang(id);
         while (updater.capNhat(contest) > 0) {
             nhatKy.add("dựng lại");
         }
         kiemBang("dựng lại từ đầu");
+    }
+
+    private void sauGioThi(boolean coDongBang) {
+        // Chụp lúc còn bài chưa chấm: bài nộp trước giờ đóng băng mà chấm muộn vẫn phải lên bản chụp.
+        if (coDongBang) {
+            du.nhipDongBang(CO_LO, bayGio).nhip();
+        }
+        boolean moiBaiTungLenBang = false;
+        for (int i = 0; i < 35; i++) {
+            buocSauGio();
+            if (r.nextInt(3) == 0) {
+                chayNhip();
+                kiem("sau giờ thi");
+                moiBaiTungLenBang |= loc(b -> b.dangCham).isEmpty();
+                if (coDongBang && moiBaiTungLenBang) {
+                    kiemBanChup();
+                }
+            }
+        }
     }
 
     private void buocTrongGio() {

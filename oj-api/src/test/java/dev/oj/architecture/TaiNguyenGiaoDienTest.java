@@ -50,21 +50,34 @@ class TaiNguyenGiaoDienTest {
     }
 
     @Test
-    @DisplayName("★ module trong vendor chỉ import từ /vendor/ — không đường nào vòng ra CDN")
+    @DisplayName("★ module trong vendor chỉ import tệp có thật ở /vendor/ — không đường nào vòng ra CDN")
     void vendor_chi_import_noi_bo() throws IOException {
         List<String> vi = new ArrayList<>();
         for (Path f : tep(VENDOR, ".js")) {
             Matcher m = IMPORT.matcher(Files.readString(f));
             while (m.find()) {
                 String dich = m.group(1);
-                if (!dich.startsWith("/vendor/") && !dich.startsWith("./")) {
+                if (!dich.startsWith("/vendor/") || !Files.exists(STATIC.resolve(dich.substring(1)))) {
                     vi.add(VENDOR.relativize(f) + " → " + dich);
                 }
             }
         }
         assertThat(tep(VENDOR, ".js")).as("không có file vendor nào thì luật này không đo gì")
-                .hasSizeGreaterThan(40);
+                .hasSizeGreaterThan(20);
         assertThat(vi).isEmpty();
+    }
+
+    @Test
+    @DisplayName("★ SM-22 · mỗi gói trong vendor đúng một bản — hai bản @codemirror/state là trình soạn mã không dựng được")
+    void vendor_moi_goi_mot_ban() throws IOException {
+        List<String> goi = tep(VENDOR, "").stream()
+                .map(f -> VENDOR.relativize(f).toString().replace('\\', '/'))
+                .filter(f -> f.matches(".*@\\d.*"))
+                .map(f -> f.replaceFirst("(@\\d[^/]*)/.*", "$1")).distinct().toList();
+
+        assertThat(goi).hasSizeGreaterThan(20);
+        assertThat(goi.stream().map(g -> g.replaceFirst("^[^/]+/", "").replaceFirst("@\\d.*", "")))
+                .doesNotHaveDuplicates();
     }
 
     @Test

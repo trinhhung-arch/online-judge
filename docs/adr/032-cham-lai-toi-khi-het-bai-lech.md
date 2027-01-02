@@ -43,3 +43,22 @@ bài mất 2 ms; lọc theo kỳ thi trước thì quét cả bảng, 47 ms. Câ
 - Nhiều API cùng chạy thì job chấm lại đang `RUNNING` ở máy khác có thể vừa soát xong đúng lúc bộ test
   đổi, nên trường hợp ấy vẫn báo ERROR. Một API thì không gặp: `JobRunner` chạy mỗi lúc một job.
 - Tiến độ vẫn đếm trên tổng số bài của đề, nên job chỉ lấy bài lệch có thể nhảy thẳng tới 100%.
+
+**Bổ sung 2027-01-01 — trần chấm lại đếm cả bài đang chấm, và job có hai kiểu nghỉ.** Trần
+`oj.judge.rejudge.max-in-flight` chỉ đếm bài đang **chờ**, nên cứ máy chấm nhận bài là job đẩy thêm: có
+lúc chấm lại chiếm cả 6 slot. Ngược lại, mỗi lần đủ trần job nghỉ 5 giây, lâu hơn hẳn thời gian chấm một
+bài, nên máy chấm ngồi không giữa hai lô.
+- `NhipHangDoi` đếm mọi dòng ưu tiên chấm lại trong `judge_queue`, kể cả dòng đã có máy nhận. Con số 2 giữ
+  nguyên. Máy chấm chết thì hai suất ấy bị giữ tới khi reaper thu hồi (120 giây).
+- Nghỉ **một nhịp** khi đủ trần: lý do tự hết trong chừng một giây, nên job được nhận lại ngay ở nhịp kế
+  tiếp. `oj.jobs.poll-interval` giảm từ 5 giây xuống 500 ms; `HopDongVanHanhTest` giữ nó ngắn hơn thời
+  gian chấm một bài.
+- Nghỉ **dài** (`oj.jobs.pause`, 5 giây như cũ) khi chờ thứ kéo dài: kỳ thi đang chạy, công tắc tắt, bài
+  nộp trực tiếp chờ lâu, bảng chờ chấm lại xong. Không để nó chạy theo nhịp mới vì mỗi lượt chạy là một
+  lần đếm bài của đề và có khi một dòng nhật ký.
+- Job `PAUSED` không ai giữ, nên `jobs.lease_until` của nó mang nghĩa "chưa ai được nhận trước giờ này".
+  Không cần migration. Job dựng bảng đang chờ nay chỉ lấy một lượt mỗi 5 giây, không xen kẽ từng lượt nữa.
+
+Đo ngày 2027-01-01 trên máy dev, đề có 10.000 bài, máy chấm giả 6 slot, mỗi bài 1,2 giây: trước đó 0,53
+bài/giây và có lúc cả 6 slot cùng chấm lại, nay 1,2 tới 1,3 bài/giây và không lúc nào quá 2 slot. Mỗi lượt
+chạy tốn một lần đếm bài của đề, 1,8 ms; câu nhận việc tốn 0,06 ms khi `jobs` có 50 nghìn dòng.

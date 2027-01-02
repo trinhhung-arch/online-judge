@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DE, HE_THONG, NOP, TRANG_DE, json, loi, matMang, mayCoDe, troi } from './trinh-duyet-gia.mjs';
+import { DE, HE_THONG, NOP, TRANG_DE, json, lang, loi, matMang, mayCoDe, treo, troi } from './trinh-duyet-gia.mjs';
 
 const CPP = '#include <bits/stdc++.h>\nint main() {\n\tint a, b;\n\tstd::cin >> a >> b;\n}\n';
+
+const KHONG_MO_DUOC = 'Không mở được đề bài';
 
 test('DD-01 · mở đề: tiêu đề, tên tab, giới hạn và nội dung đúng như máy chủ trả', async () => {
     const trang = await mayCoDe().mo(TRANG_DE);
@@ -23,6 +25,7 @@ test('DD-03 · đường dẫn thiếu mã đề: báo rõ, không hỏi máy ch
     const may = mayCoDe();
     const trang = await may.mo('/problem.html');
     assert.equal(trang.chu('thong-bao'), 'Thiếu mã đề trên đường dẫn.');
+    assert.equal(trang.chu('tieu-de'), KHONG_MO_DUOC);
     assert.equal(may.daGoi.length, 0);
 });
 
@@ -31,6 +34,7 @@ test('DD-04 · đề đang khoá hoặc không có: hiện đúng câu của má
         loi(404, 'problem.not_found', 'Không tìm thấy đề bài này.'));
     const trang = await may.mo(TRANG_DE);
     assert.equal(trang.chu('thong-bao'), 'Không tìm thấy đề bài này.');
+    assert.equal(trang.chu('tieu-de'), KHONG_MO_DUOC);
     assert.equal(trang.o('thong-bao').className, 'thong-bao loi');
 });
 
@@ -53,6 +57,20 @@ test('DD-06 · công thức toán: vẽ một lần trong khung đề, công th�
 test('DD-07 · mất mạng lúc mở đề: báo không tải được', async () => {
     const trang = await mayCoDe().tra('GET /api/v1/problems/A-PLUS-B', matMang).mo(TRANG_DE);
     assert.equal(trang.chu('thong-bao'), 'Không tải được đề bài.');
+    assert.equal(trang.chu('tieu-de'), KHONG_MO_DUOC);
+});
+
+test('DD-20 · đề hiện được, chỉ danh sách ngôn ngữ hỏng: đầu trang vẫn là tên đề', async () => {
+    for (const cham of [false, true]) {
+        const hen = treo();
+        const may = mayCoDe().tra('GET /api/v1/languages', loi(500, 'server.error', 'Lỗi máy chủ.'));
+        if (cham) may.tra('GET /api/v1/problems/A-PLUS-B', hen.traLoi);
+        const trang = await may.mo(TRANG_DE);
+        hen.xong(json(DE));
+        await lang();
+        assert.equal(trang.chu('thong-bao'), 'Lỗi máy chủ.');
+        assert.equal(trang.chu('tieu-de'), 'A-PLUS-B · A cộng B');
+    }
 });
 
 test('DD-08 · phiên vừa hết hạn lúc mở đề: tự làm mới, đề vẫn hiện', async () => {
@@ -64,6 +82,16 @@ test('DD-08 · phiên vừa hết hạn lúc mở đề: tự làm mới, đề 
     assert.equal(may.phien().accessToken, 't2');
 });
 
+test('DD-21 · phiên mất hẳn lúc mở đề của kỳ thi: nói là hết phiên, không nói "không tìm thấy đề"', async () => {
+    const may = mayCoDe()
+        .tra('GET /api/v1/problems/A-PLUS-B', loi(401, 'auth.token_het_han', 'Phiên đã hết hạn.'),
+            loi(404, 'problem.not_found', 'Không tìm thấy đề bài này.'))
+        .tra('POST /api/v1/auth/refresh', loi(401, 'identity.phien_khong_hop_le', 'x'));
+    const trang = await may.mo(TRANG_DE);
+    assert.equal(trang.chu('thong-bao'), 'Phiên đã hết hạn.');
+    assert.equal(trang.chu('tieu-de'), KHONG_MO_DUOC);
+});
+
 test('SM-01 · danh sách ngôn ngữ theo thứ tự của máy chủ, ngôn ngữ đầu được chọn sẵn', async () => {
     const trang = await mayCoDe().mo(TRANG_DE);
     assert.deepEqual(trang.o('ngon-ngu').children.map((c) => c.textContent),
@@ -71,10 +99,13 @@ test('SM-01 · danh sách ngôn ngữ theo thứ tự của máy chủ, ngôn ng
     assert.equal(trang.o('ngon-ngu').value, 'cpp20');
 });
 
-test('SM-02 · chưa bật ngôn ngữ nào: báo rõ và khoá nút nộp', async () => {
-    const trang = await mayCoDe().tra('GET /api/v1/languages', json([])).mo(TRANG_DE);
-    assert.equal(trang.chu('thong-bao'), 'Hệ thống chưa bật ngôn ngữ chấm nào.');
-    assert.equal(trang.o('nop').disabled, true);
+test('SM-02 · chưa bật ngôn ngữ nào: báo rõ và khoá nút nộp, hết bảo trì cũng vẫn khoá', async () => {
+    for (const trangThai of [[HE_THONG], [{ ...HE_THONG, dangNhanBai: false }, HE_THONG]]) {
+        const trang = await mayCoDe().tra('GET /api/v1/languages', json([])).tra('GET /api/v1/status', ...trangThai).mo(TRANG_DE);
+        await troi(10_000);
+        assert.equal(trang.chu('thong-bao'), 'Hệ thống chưa bật ngôn ngữ chấm nào.');
+        assert.equal(trang.o('nop').disabled, true);
+    }
 });
 
 test('SM-03 · không dựng được trình soạn mã: ô chữ thường hiện ra, trình đọc màn hình thấy được', async () => {

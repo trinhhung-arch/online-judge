@@ -33,8 +33,7 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final String GENERIC_MESSAGE =
-            "Có lỗi phía hệ thống. Bài nộp của bạn không bị ảnh hưởng. "
-                    + "Nếu cần báo lỗi, gửi kèm mã sự cố bên dưới.";
+            "Có lỗi phía hệ thống. Nếu cần báo lỗi, gửi kèm mã sự cố %s.";
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiError> handleDomain(DomainException e) {
@@ -159,7 +158,7 @@ public class GlobalExceptionHandler {
         }
         log.error("Lỗi ngoài dự kiến [traceId={}]", traceId, e);
         return json(HttpStatus.INTERNAL_SERVER_ERROR, ApiError.of(
-                "internal.error", GENERIC_MESSAGE, traceId));
+                "internal.error", GENERIC_MESSAGE.formatted(traceId), traceId));
     }
 
 }
