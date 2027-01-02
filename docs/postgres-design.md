@@ -386,8 +386,8 @@ không bao giờ chạy trên nó và bảng phình lên bloat gấp hàng chụ
 ```yaml
 oj:
   datasource:
-    app:      { maximum-pool-size: 20 }   # request người dùng
-    judge:    { maximum-pool-size: 6  }   # CHỈ /internal/judge/claim và /result
+    app:      { maximum-pool-size: 20, connection-timeout: 5000 }   # request người dùng
+    judge:    { maximum-pool-size: 6,  connection-timeout: 5000 }   # CHỈ /internal/judge/claim và /result
 ```
 
 500 người nộp bài cùng lúc có thể vét sạch pool. Nếu worker dùng chung pool đó, nó không
@@ -398,8 +398,13 @@ lại, làm mọi thứ tệ thêm. Hai pool tách nhau thì đường verdict k
 Cả hai pool đều chạy bằng role `oj_app`.
 
 Request chạy trên luồng ảo, nên 200 luồng của Tomcat không còn đứng trước pool: tải dồn tới bao
-nhiêu thì bấy nhiêu request cùng chờ connection. Ai chờ quá 30 giây (mặc định của Hikari) thì
-nhận lỗi. Vì vậy pool `judge` tách riêng càng cần: đường verdict không xếp hàng chung với họ.
+nhiêu thì bấy nhiêu request cùng chờ connection. Ai chờ quá 5 giây thì nhận lỗi. Vì vậy pool
+`judge` tách riêng càng cần: đường verdict không xếp hàng chung với họ.
+
+Vì sao 5 giây mà không để 30 giây như mặc định của Hikari: một lượt nộp xin connection hai lần, nên
+lúc Postgres chết thí sinh đứng ở "Đang gửi…" 61 giây mới thấy báo lỗi; với 5 giây thì là 10 giây.
+Đo ngày 2027-01-02, 1.000 người nộp đúng cùng một lúc: lượt lâu nhất 3,7 giây, không ai bị từ chối.
+Đổi lại, Postgres khởi động lại mất hơn 5 giây thì request đang chờ nhận lỗi, không đợi tới lúc nó lên.
 
 ---
 
