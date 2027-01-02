@@ -98,7 +98,7 @@ compiler ở chỗ khác ảnh x86 (C1, ADR 006).
 | Điều | Số đo |
 |---|---|
 | `/proc` và `/tmp` bị gỡ ở bước chạy | Mặc định của `isolate` **có** cả hai: `/proc/self/environ` đọc được, `/tmp` ghi được. Test tấn công 6 và 11 |
-| `SG` + `cg-oom-killed:1` là **MLE**, không phải RE | Chương trình chạm 10GB bị giết bằng tín hiệu 9; báo RE là đẩy thí sinh đi tìm một lỗi con trỏ không tồn tại (U2) |
+| `SG` hoặc `TO` + `cg-oom-killed:1` là **MLE**, không phải RE hay TLE | Chương trình chạm 10GB bị giết bằng tín hiệu 9; báo RE là đẩy thí sinh đi tìm một lỗi con trỏ không tồn tại (U2) |
 | Symlink giả làm artifact không lừa được bước copy-out | `isolate` xoá file không-thường ở cuối `--run` (`--special-files` tắt); `IsolateBox` còn kiểm `lstat` lần nữa. Test tấn công 9 |
 
 **Chưa quyết, cần người:** ghi phép đo của `HostBenchmark` vào bảng `host_benchmarks` — worker

@@ -1,5 +1,14 @@
 {
+  "captcha": {"enabled": false, "siteKey": ""},
+  "dangKy": {"userId": 7},
   "phien": {"accessToken": "t1", "refreshToken": "r1", "expiresIn": 900, "userId": 7, "handle": "thi-sinh", "role": "USER"},
+  "hoSo": {
+    "id": 7, "handle": "thi-sinh", "email": "thi-sinh@example.test", "displayName": "Thí sinh", "role": "USER",
+    "preferredLanguageId": null, "createdAt": "2026-12-01T00:00:00Z", "emailVerified": true
+  },
+  "haiLop": {"daBat": false},
+  "haiLopKhoa": {"secretBase32": "AAAAAAAA", "otpauthUri": "otpauth://totp/oj?secret=AAAAAAAA"},
+  "haiLopMa": {"maDuPhong": ["AAAA-1111", "BBBB-2222"]},
   "dongKyThi": {
     "id": 5, "slug": "thi-thu", "title": "Thi thử", "format": "ICPC", "startsAt": "2026-12-24T01:00:00Z",
     "endsAt": "2026-12-24T04:00:00Z", "registrationRequired": true, "trangThai": "SAP_DIEN_RA"
@@ -7,11 +16,18 @@
   "kyThi": {
     "id": 5, "slug": "thi-thu", "title": "Thi thử", "format": "ICPC", "startsAt": "2026-12-24T01:00:00Z",
     "endsAt": "2026-12-24T04:00:00Z", "freezeAt": null, "daCongBo": false, "registrationRequired": true,
-    "daDangKy": false, "trangThai": "SAP_DIEN_RA", "duocSoan": false,
+    "daDangKy": false, "trangThai": "SAP_DIEN_RA", "duocSoan": false, "bayGio": "2026-12-24T00:30:00Z",
     "cacDe": [
       {"problemId": 11, "code": "A-PLUS-B", "label": "A", "points": 100, "soanRieng": false},
       {"problemId": 12, "code": "C&D", "label": "B", "points": 200, "soanRieng": true}
     ]
+  },
+  "bang": {
+    "contestId": 5, "format": "ICPC", "dongBang": false, "dongBangLuc": null,
+    "top": [{"hang": 1, "userId": 7, "handle": "thi-sinh", "displayName": "Thí sinh", "tongDiem": 100, "penaltyGiay": 1200, "soBaiDat": 1, "soBaiChoSauFreeze": 0}],
+    "cuaToi": {"hang": 1, "userId": 7, "handle": "thi-sinh", "displayName": "Thí sinh", "tongDiem": 100, "penaltyGiay": 1200, "soBaiDat": 1, "soBaiChoSauFreeze": 0},
+    "hangCuaToi": 1,
+    "quanhToi": [{"hang": 1, "userId": 7, "handle": "thi-sinh", "displayName": "Thí sinh", "tongDiem": 100, "penaltyGiay": 1200, "soBaiDat": 1, "soBaiChoSauFreeze": 0}]
   },
   "dongDe": {"code": "A-PLUS-B", "title": "A cộng B", "timeLimitMs": 1000, "memoryLimitKb": 262144, "daGiai": false},
   "de": {
@@ -32,7 +48,8 @@
   "baiNop": {
     "submissionId": 77, "problemId": 11, "languageId": 1, "status": "QUEUED", "verdict": null, "explanation": null,
     "score": null, "maxScore": null, "timeMs": null, "memoryKb": null, "measurementNote": null,
-    "failedTestOrdinal": null, "compileLog": null, "attempt": 1, "createdAt": "2026-12-24T08:00:00Z", "judgedAt": null
+    "failedTestOrdinal": null, "compileLog": null, "attempt": 1, "inContest": true,
+    "createdAt": "2026-12-24T08:00:00Z", "judgedAt": null
   },
   "dongBaiNop": {
     "submissionId": 77, "problemId": 11, "problemCode": "A-PLUS-B", "problemTitle": "A cộng B", "languageId": 1,

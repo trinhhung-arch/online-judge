@@ -7,10 +7,12 @@ import dev.oj.platform.jobs.JobRepository;
 import dev.oj.platform.jobs.JobStatus;
 import dev.oj.platform.jobs.JobType;
 import dev.oj.platform.jobs.JobsException;
+import dev.oj.problems.domain.ProblemsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,6 +58,32 @@ public class NghiaVuChamLai {
         }
         return baoLoi(ctx, problemId, version,
                 "đụng job chấm lại đang chạy hai lần liền mà không tra ra được nó", null);
+    }
+
+    /** Việc nạp giữ trước một số phiên bản rồi ghi đè lên đúng số ấy: đừng sao phiên bản mới lúc này. */
+    public void camKhiDangNap(long problemId) {
+        if (jobs.dangSong(JobType.TESTDATA_IMPORT, String.valueOf(problemId)).isPresent()) {
+            throw ProblemsException.dangNapTestdata();
+        }
+    }
+
+    /** Gọi trong transaction đổi giới hạn: hỏng ở đây thì giới hạn mới cũng không vào. */
+    public long khiDoiGioiHan(long problemId, int version, long nguoiTao, Instant luc) {
+        jobs.dangSong(JobType.REJUDGE, String.valueOf(problemId))
+                .ifPresent(cu -> dungJobCu(cu.id(), luc));
+        return jobs.tao(JobType.REJUDGE, Map.of(JobParams.PROBLEM_ID, problemId,
+                JobParams.TESTDATA_VERSION, version), nguoiTao);
+    }
+
+    // Không dùng lại job cũ: nó có thể vừa soát xong bài cuối, và người sửa không xem được job của người khác.
+    private void dungJobCu(long jobId, Instant luc) {
+        try {
+            jobs.huy(jobId, luc);
+            jobs.ghiSuKien(jobId, "WARN", "Dừng vì giới hạn hoặc cách so đáp án vừa đổi. "
+                    + "Một việc chấm lại mới thay cho việc này.");
+        } catch (JobsException vuaXong) {
+            log.debug("Job chấm lại {} vừa kết thúc, không cần huỷ", jobId);
+        }
     }
 
     private Long daCoJob(JobContext ctx, long problemId, int version, Job job, JobsException e) {

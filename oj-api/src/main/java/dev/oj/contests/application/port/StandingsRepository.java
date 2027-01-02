@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public interface StandingsRepository {
 
@@ -25,7 +26,7 @@ public interface StandingsRepository {
 
     void xoaDongBangCuaNguoi(long contestId, long userId);
 
-    boolean daChupDongBang(long contestId);
+    Optional<Instant> chupDongBangLuc(long contestId);
 
     void ghiTongKetDongBang(long contestId, long userId, TongKet tong, int penaltyGiay);
 

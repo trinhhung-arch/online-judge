@@ -89,6 +89,7 @@ public class AuthorContestUseCase {
         return problemId;
     }
 
+    @Transactional
     public void goDeKhoiKyThi(long contestId, long problemId) {
         CurrentUser nguoiGoi = currentUser.current();
         Contest contest = soanKyThi.timDeSoan(contestId, nguoiGoi.id(), nguoiGoi.isAdmin())
@@ -97,9 +98,14 @@ public class AuthorContestUseCase {
             throw ContestsException.khongHopLe("contest.da_bat_dau",
                     "Kỳ thi đã bắt đầu, không gỡ đề ra được nữa.");
         }
+        boolean deRieng = contests.deCua(contestId).stream()
+                .anyMatch(d -> d.problemId() == problemId && d.soanRieng());
         if (!soanKyThi.goDe(contestId, problemId, nguoiGoi.id(), nguoiGoi.isAdmin())) {
             throw ContestsException.khongHopLe("contest.de_khong_trong_ky_thi",
                     "Đề này không nằm trong kỳ thi.");
+        }
+        if (deRieng) {
+            authorProblem.veBanNhap(problemId);
         }
         auditLog.ghi("CONTEST_PROBLEM_REMOVED", "contest", contestId,
                 Map.of("problemId", problemId));

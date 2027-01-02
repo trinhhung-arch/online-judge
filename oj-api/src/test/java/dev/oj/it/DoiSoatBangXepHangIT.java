@@ -1,5 +1,6 @@
 package dev.oj.it;
 
+import dev.oj.contests.application.RebuildStandingsJob;
 import dev.oj.contests.application.StandingsDriftCheckJob;
 import dev.oj.contests.application.StandingsUpdater;
 import dev.oj.contests.infrastructure.JdbcStandingsReader;
@@ -22,6 +23,7 @@ class DoiSoatBangXepHangIT extends PostgresIT {
     @Autowired JdbcStandingsReader bang;
     @Autowired StandingsUpdater updater;
     @Autowired StandingsDriftCheckJob drift;
+    @Autowired RebuildStandingsJob dungLai;
 
     private final Instant bayGio = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private DuLieuBang du;
@@ -46,6 +48,52 @@ class DoiSoatBangXepHangIT extends PostgresIT {
                  WHERE contest_id = :c ORDER BY id DESC LIMIT 1
                 """).param("c", id)
                 .query((rs, i) -> new int[]{rs.getInt(1), rs.getInt(2)}).single();
+    }
+
+    @Test
+    @DisplayName("★ DS-26 · hai kỳ thi, một lệch một đúng → bảng điều khiển báo đúng kỳ thi lệch, soát kỳ thi kia không xoá mất; dựng lại xong thì về 0")
+    void ds26_so_bao_lech_theo_tung_ky_thi() {
+        long lech = du.kyThi("ICPC", truoc(180), truoc(10), null, true);
+        long dung = du.kyThi("ICPC", truoc(170), truoc(9), null, true);
+        long a = du.nguoi("nguoi-a");
+        du.nop(lech, a, PROBLEM_ID, "AC", 100, truoc(100));
+        du.nop(dung, a, PROBLEM_ID, "AC", 100, truoc(100));
+        updater.nhip();
+        updater.nhip();
+        jdbc.sql("DELETE FROM contest_standings WHERE contest_id = :c").param("c", lech).update();
+
+        assertThat(doiSoat(lech)[0]).isEqualTo(1);
+        assertThat(doiSoat(dung)[0]).isZero();
+        assertThat(kyThiLechTrenBangDieuKhien())
+                .isEqualTo(Map.of(du.doc(lech).slug(), 1L));
+
+        dungLai.chay(new JobContextGia(Map.of("contestId", lech), ADMIN_ID));
+        updater.nhip();
+        assertThat(kyThiLechTrenBangDieuKhien()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("DS-26 · kỳ thi đã ra khỏi cửa sổ đối soát thì không còn ai soát lại nó → số lệch cũ không nằm lại mãi")
+    void ds26_ra_khoi_cua_so_thi_thoi_bao() {
+        long id = dangThi();
+        du.nop(id, du.nguoi("nguoi-a"), PROBLEM_ID, "AC", 100, truoc(20));
+        doiSoat(id);
+        assertThat(kyThiLechTrenBangDieuKhien()).hasSize(1);
+
+        jdbc.sql("""
+                UPDATE contests SET starts_at = now() - interval '9 days',
+                                    ends_at = now() - interval '8 days' WHERE id = :c
+                """).param("c", id).update();
+        assertThat(kyThiLechTrenBangDieuKhien()).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Long> kyThiLechTrenBangDieuKhien() {
+        Map<String, Object> so = du.bangDieuKhien();
+        var kyThiLech = (Map<String, Long>) so.get("kyThiLech");
+        assertThat(so.get("drift")).as("tổng")
+                .isEqualTo(kyThiLech.values().stream().mapToLong(Long::longValue).sum());
+        return kyThiLech;
     }
 
     @Test

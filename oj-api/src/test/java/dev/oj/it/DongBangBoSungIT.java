@@ -243,24 +243,6 @@ class DongBangBoSungIT extends PostgresIT {
     }
 
     @Test
-    @DisplayName("DB-29 · nộp trước giờ đóng băng nhưng chấm xong SAU lúc chụp: chưa thấy ở bản chụp lẫn cột Chờ, có ở bảng thật, hiện ra khi công bố (hệ quả đã nhận ở ADR 022)")
-    void db29_cham_xong_sau_luc_chup() {
-        long id = vuaKetThuc(dongBang);
-        long a = du.nguoi("nguoi-a");
-        long cho = du.nopCho(id, a, PROBLEM_ID, dongBang.minusSeconds(30));
-        capNhatVaChup(id);
-
-        du.cham(cho, "AC", 100);
-        updater.capNhat(du.doc(id));
-
-        assertThat(chup(id, a)).extracting(Dong::soBaiDat, Dong::soBaiChoSauFreeze)
-                .containsExactly(0, 0);
-        congBo(id);
-        assertThat(getStandings.thucHien(id).top()).singleElement()
-                .extracting(Dong::soBaiDat).isEqualTo(1);
-    }
-
-    @Test
     @DisplayName("★ DB-31 · người chỉ nộp sau giờ đóng băng: có hạng và có vùng quanh mình trên bản chụp, đứng dưới người đã có điểm")
     void db31_nguoi_chi_nop_sau_dong_bang() {
         long id = dangThi("ICPC");

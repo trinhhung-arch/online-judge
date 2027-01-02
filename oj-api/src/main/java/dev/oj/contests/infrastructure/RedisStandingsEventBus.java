@@ -1,12 +1,10 @@
 package dev.oj.contests.infrastructure;
 
 import dev.oj.contests.application.StandingsEventBus;
+import dev.oj.platform.web.NgheRedis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.listener.ChannelTopic;
-import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,12 +18,11 @@ public class RedisStandingsEventBus implements StandingsEventBus {
     private static final String KENH = "oj:standings-changed:";
 
     private final StringRedisTemplate redis;
-    private final RedisMessageListenerContainer container;
+    private final NgheRedis ngheRedis;
 
-    public RedisStandingsEventBus(StringRedisTemplate redis,
-                                  RedisMessageListenerContainer container) {
+    public RedisStandingsEventBus(StringRedisTemplate redis, NgheRedis ngheRedis) {
         this.redis = redis;
-        this.container = container;
+        this.ngheRedis = ngheRedis;
     }
 
     @Override
@@ -42,16 +39,13 @@ public class RedisStandingsEventBus implements StandingsEventBus {
 
     @Override
     public AutoCloseable subscribe(long contestId, Runnable khiDoi) {
-        ChannelTopic topic = ChannelTopic.of(kenh(contestId));
-        MessageListener listener = (message, pattern) -> {
+        return ngheRedis.nghe(kenh(contestId), (message, pattern) -> {
             try {
                 khiDoi.run();
             } catch (RuntimeException e) {
                 log.warn("Bỏ qua một sự kiện bảng xếp hạng không xử lý được: {}", e.toString());
             }
-        };
-        container.addMessageListener(listener, topic);
-        return () -> container.removeMessageListener(listener, topic);
+        });
     }
 
     private static String kenh(long contestId) {

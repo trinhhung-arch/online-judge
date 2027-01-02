@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PHIEN, TRANG_DE, json, lang, loi, matMang, mayCoDe, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
+import { MAU, PHIEN, TRANG_DE, json, lang, loi, matMang, mayCoDe, treo, trinhDuyet } from './trinh-duyet-gia.mjs';
 
 const LAM_MOI = 'POST /api/v1/auth/refresh';
 const DANG_XUAT = 'POST /api/v1/auth/logout';
@@ -57,7 +57,7 @@ test('MP-05 · tài khoản bị khoá giữa giờ: làm mới bị từ chối
     assert.equal(may.phien(), null);
 });
 
-const nutRa = (trang) => trang.document.body.children[0].children.at(-1).children.at(-1);
+const nutRa = (trang) => trang.document.body.querySelector('header').children.at(-1).children.at(-1);
 
 test('MP-06 · đăng xuất: báo máy chủ thu hồi, xoá phiên, về trang chủ; máy chủ hỏng vẫn ra được', async () => {
     for (const traLoi of [new Response(null, { status: 204 }), matMang]) {
@@ -72,11 +72,11 @@ test('MP-06 · đăng xuất: báo máy chủ thu hồi, xoá phiên, về trang
 
 test('MP-07 · thanh trên cùng: thí sinh thấy tên mình, không thấy mục của người ra đề và ADMIN', async () => {
     const trang = await mayCoDe().mo(TRANG_DE);
-    const [, nav, phien] = trang.document.body.children[0].children;
+    const [, nav, phien] = trang.document.body.querySelector('header').children;
     assert.deepEqual(nav.children.map((a) => a.textContent), ['Đề bài', 'Kỳ thi', 'Bài nộp của tôi', 'Trạng thái']);
     assert.equal(phien.children[0].textContent, 'thi-sinh');
     const khach = await mayCoDe({ phien: null }).mo(TRANG_DE);
-    assert.deepEqual(khach.document.body.children[0].children[1].children.map((a) => a.textContent),
+    assert.deepEqual(khach.document.body.querySelector('header').children[1].children.map((a) => a.textContent),
         ['Đề bài', 'Kỳ thi', 'Trạng thái']);
 });
 
@@ -92,4 +92,15 @@ test('MP-08 · đang chờ làm mới phiên mà bấm nộp thêm lần nữa: 
     await lang();
     assert.equal(may.daGui('POST /api/v1/submissions').length, 2);
     assert.equal(trang.den, '/submission.html?id=90');
+});
+
+test('MP-21 · lâu ngày quay lại, phiên đã mất hẳn: trang công khai vẫn mở được như khách, không bị câu "hết hạn" chặn', async () => {
+    const DS_DE = 'GET /api/v1/problems';
+    const may = trinhDuyet().tra(DS_DE, HET_HAN, { items: [MAU.dongDe], nextCursor: null })
+        .tra(LAM_MOI, loi(401, 'identity.phien_khong_hop_le', 'x'));
+    const trang = await may.mo('/index.html');
+    assert.equal(trang.dong('bang').length, 1);
+    assert.equal(trang.chu('thong-bao'), '');
+    assert.deepEqual(may.daGui(DS_DE).map((y) => y.headers.Authorization), ['Bearer t1', undefined]);
+    assert.equal(may.phien(), null);
 });

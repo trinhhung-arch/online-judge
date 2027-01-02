@@ -1,6 +1,7 @@
 package dev.oj.problems.api;
 
 import dev.oj.problems.application.usecase.AuthorProblemUseCase;
+import dev.oj.problems.application.usecase.EditProblemUseCase;
 import dev.oj.problems.application.usecase.GetProblemUseCase;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,11 +22,14 @@ import java.util.Map;
 public class ProblemAuthoringController {
 
     private final AuthorProblemUseCase authorProblem;
+    private final EditProblemUseCase editProblem;
     private final GetProblemUseCase getProblem;
 
     public ProblemAuthoringController(AuthorProblemUseCase authorProblem,
+                                      EditProblemUseCase editProblem,
                                       GetProblemUseCase getProblem) {
         this.authorProblem = authorProblem;
+        this.editProblem = editProblem;
         this.getProblem = getProblem;
     }
 
@@ -36,9 +40,14 @@ public class ProblemAuthoringController {
     }
 
     @PutMapping("/{problemId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void sua(@PathVariable long problemId, @RequestBody ProblemAuthoringRequest body) {
-        authorProblem.sua(problemId, body.toCommand());
+    public ResponseEntity<Void> sua(@PathVariable long problemId,
+                                    @RequestBody ProblemAuthoringRequest body) {
+        var daLuu = editProblem.sua(problemId, body.toCommand(), body.revision());
+        var traLoi = ResponseEntity.noContent().header("X-Revision", daLuu.revision());
+        if (daLuu.rejudgeJobId() != null) {
+            traLoi.header("X-Rejudge-Job", daLuu.rejudgeJobId().toString());
+        }
+        return traLoi.build();
     }
 
     @GetMapping("/{problemId}/edit")

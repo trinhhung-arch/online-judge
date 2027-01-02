@@ -11,8 +11,6 @@
 <main id="chinh">
     <h1>Soạn đề</h1>
 
-    <p id="thong-bao" class="thong-bao" role="status" aria-live="polite"></p>
-
     <section class="the" aria-labelledby="tieu-mo">
         <h2 id="tieu-mo">Mở một đề</h2>
         <form id="form-mo">
@@ -73,6 +71,8 @@
         <label for="checkerEpsilon">Epsilon (chỉ dùng cho <code>float</code>)</label>
         <input id="checkerEpsilon" name="checkerEpsilon" type="text" inputmode="decimal"
                autocomplete="off" placeholder="ví dụ: 0.000001">
+        <p class="goi-y">Epsilon lớn hơn 0 và nhỏ hơn 1. Đổi giới hạn, bộ so sánh hay epsilon thì mọi
+            bài đã nộp được chấm lại.</p>
 
         <label for="feedbackLevel">Mức phản hồi</label>
         <select id="feedbackLevel" name="feedbackLevel">
@@ -96,6 +96,7 @@
             <button type="button" id="xuat-ban" class="phu" hidden>Xuất bản</button>
             <button type="button" id="go-xuong" class="phu" hidden>Gỡ xuống</button>
         </p>
+        <div id="tien-do-cham-lai" aria-live="polite"></div>
     </form>
 
     <section class="the" id="khu-xoa" aria-labelledby="tieu-xoa" hidden>
@@ -127,6 +128,8 @@
 
         <p><button type="button" id="tai-ve" class="phu">Tải bộ test hiện tại về</button></p>
     </section>
+
+    <div class="bam-day"><p id="thong-bao" class="thong-bao" role="status" aria-live="polite"></p></div>
 </main>
 <script type="module" src="/js/ra-de.js"></script>
 </body>

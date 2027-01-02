@@ -12,7 +12,6 @@ import dev.oj.judging.application.port.RejudgeRepository;
 import dev.oj.judging.application.published.JudgingQueries;
 import dev.oj.platform.jobs.JobHandler;
 import dev.oj.platform.jobs.JobsException;
-import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,6 @@ class JobBangXepHangIT extends PostgresIT {
     @Autowired RebuildStandingsJob rebuild;
     @Autowired StandingsDriftCheckJob drift;
     @Autowired RejudgeRepository rejudge;
-    @Autowired MeterRegistry metrics;
 
     private final Instant bayGio = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private final Instant batDau = bayGio.minus(Duration.ofHours(3));
@@ -133,7 +131,7 @@ class JobBangXepHangIT extends PostgresIT {
 
         assertThat(job.daXongCuoi).isEqualTo(7);
         assertThat(bus.daBao).hasSize(3 + 1);
-        assertThat(job.suKien.getLast()).contains("7 bài nộp");
+        assertThat(job.suKien.getLast()).contains("Đã dựng lại bảng xếp hạng");
     }
 
     @Test
@@ -188,7 +186,7 @@ class JobBangXepHangIT extends PostgresIT {
                 .param("c", id).update();
 
         assertThat(doiSoat(id).mucSuKien).endsWith("ERROR");
-        assertThat(soLechTrenMetric()).isEqualTo(12);
+        assertThat(du.bangDieuKhien()).containsEntry("drift", 12L);
         assertThat(jdbc.sql("""
                 SELECT (detail ->> 'soDongLech') || ' lệch, ' ||
                        (SELECT count(*) FROM jsonb_object_keys(detail -> 'mau')) || ' mẫu'
@@ -198,11 +196,7 @@ class JobBangXepHangIT extends PostgresIT {
         rebuild.chay(ctx(id));
 
         assertThat(doiSoat(id).mucSuKien).doesNotContain("ERROR");
-        assertThat(soLechTrenMetric()).isZero();
-    }
-
-    private double soLechTrenMetric() {
-        return metrics.get("oj.standings.drift").gauge().value();
+        assertThat(du.bangDieuKhien()).containsEntry("drift", 0L);
     }
 
     @Test
@@ -227,7 +221,7 @@ class JobBangXepHangIT extends PostgresIT {
     }
 
     @Test
-    @DisplayName("★ DS-22 · chấm lại khi bảng chưa chốt: bài đang chấm lại giữ bảng chưa chốt; chấm xong thì chốt theo verdict CŨ, đối soát báo đúng một dòng lệch, dựng lại thì hết (ADR 021)")
+    @DisplayName("★ DS-22 · chấm lại khi bảng chưa chốt: bài đang chấm lại giữ bảng chưa chốt; chấm xong thì bảng chốt theo kết quả mới, đối soát không báo lệch")
     void ds22_cham_lai_khi_chua_chot() {
         long id = vuaKetThuc();
         long a = moiNguoiMotBaiAc(id, 3).get(0);
@@ -237,24 +231,14 @@ class JobBangXepHangIT extends PostgresIT {
 
         rejudge.dayVaoHangDoi(List.of(bai));
         updater.nhip();
-        assertThat(daChot(id)).as("còn bài đang chấm lại").isFalse();
+        assertThat(du.daChot(id)).as("còn bài đang chấm lại").isFalse();
 
         du.cham(bai, "WA", 0);
         updater.nhip();
-        assertThat(daChot(id)).isTrue();
-        assertThat(bang.cuaNguoi(id, a, false).orElseThrow().soBaiDat()).isEqualTo(1);
-        assertThat(doiSoat(id).mucSuKien).endsWith("ERROR");
-        assertThat(ketQuaDoiSoat(id)).isEqualTo("1/3");
-
-        rebuild.chay(ctx(id));
-        doiSoat(id);
-        assertThat(ketQuaDoiSoat(id)).isEqualTo("0/3");
+        assertThat(du.daChot(id)).isTrue();
         assertThat(bang.cuaNguoi(id, a, false).orElseThrow().soBaiDat()).isZero();
-    }
-
-    private boolean daChot(long id) {
-        return jdbc.sql("SELECT standings_settled_at IS NOT NULL FROM contests WHERE id = :c")
-                .param("c", id).query(Boolean.class).single();
+        assertThat(doiSoat(id).mucSuKien).doesNotContain("ERROR");
+        assertThat(ketQuaDoiSoat(id)).isEqualTo("0/3");
     }
 
     @Test

@@ -1,5 +1,5 @@
 import { goi, accessToken, LoiApi } from './api.js';
-import { veThanh, bao, chu, thamSo, canDangNhap } from './khung.js';
+import { veThanh, bao, chu, lienKetDangNhap, thamSo, canDangNhap } from './khung.js';
 import { moLuong } from './sse.js';
 import { DUONG } from './duong-dan.js';
 
@@ -73,7 +73,7 @@ function veChiTiet(ct) {
 
     const khuCompile = document.getElementById('khu-compile');
     if (ct.compileLog) {
-        document.getElementById('compile-log').textContent = ct.compileLog;
+        document.getElementById('compile-log').replaceChildren(...noiDongLoi(ct.compileLog));
         khuCompile.hidden = false;
     } else {
         khuCompile.hidden = true;
@@ -83,8 +83,17 @@ function veChiTiet(ct) {
     document.title = `Bài nộp #${ct.submissionId} · Online Judge`;
 }
 
+function noiDongLoi(log) {
+    return log.split(/(^.*\berror:.*$)/m)
+        .map((doan, i) => (i % 2 ? chu('mark', doan) : document.createTextNode(doan)));
+}
+
 async function taiChiTiet() {
     const ct = await goi(DUONG.baiNop.theoId(id));
+    const dangHien = oTrangThai.textContent;
+    // Để yên khi luồng vừa viết "Đã chạy 20/50 test.", hoặc khi câu trả lời cũ về sau tin "chấm xong".
+    if (!xong(ct.status) && (dangHien === NHAN_TRANG_THAI.DONE
+        || (dongLuong && dangHien === NHAN_TRANG_THAI[ct.status]))) return ct;
     veChiTiet(ct);
     veTrangThai(ct);
     return ct;
@@ -99,29 +108,37 @@ function ngungTheoDoi() {
 async function hoiKetQua() {
     try {
         const ct = await taiChiTiet();
-        if (!xong(ct.status)) poll();
-    } catch (e) {
-        if (e instanceof LoiApi && e.status === 401) baoHetPhien();
+        if (xong(ct.status)) ngungTheoDoi();
         else poll();
+    } catch (e) {
+        const khongConXem = e instanceof LoiApi && (e.status === 401 || e.status === 404);
+        if (!khongConXem) {
+            poll();
+            return;
+        }
+        ngungTheoDoi();
+        if (e.status === 401) baoHetPhien();
+        else khongMoDuoc(e.message);
     }
 }
 
 function poll() {
     clearTimeout(henPoll);
-    henPoll = setTimeout(hoiKetQua, 3000);
+    // Luồng còn mở chưa chắc tin còn tới: Redis trục trặc hay mạng giữ gói lại thì trang không hay biết.
+    henPoll = setTimeout(hoiKetQua, dongLuong ? 30_000 : 3000);
 }
 
 function baoHetPhien() {
     bao(o, 'Bạn không còn đăng nhập. ', 'loi');
-    const vao = chu('a', 'Đăng nhập lại để xem kết quả');
-    vao.href = `/login.html?tiep=${encodeURIComponent(location.pathname + location.search)}`;
-    o.append(vao);
+    o.append(lienKetDangNhap('Đăng nhập lại để xem kết quả'));
     oTienDo.textContent = '';
 }
 
 function khongMoDuoc(cau) {
     bao(o, cau, 'loi');
     oTrangThai.textContent = 'Không mở được bài nộp';
+    oTienDo.textContent = '';
+    oChiTiet.replaceChildren();
 }
 
 function theoDoi() {
@@ -139,6 +156,7 @@ function theoDoi() {
             poll();
         },
     });
+    poll();
 }
 
 (async () => {

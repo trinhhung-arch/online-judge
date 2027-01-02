@@ -27,7 +27,7 @@ class HangTrenBangTest {
 
     private static List<Integer> hang(StandingsReader.Dong... top) {
         return ContestResponses.BangXepHang.tu(new GetStandingsUseCase.BangXepHang(KY_THI, false,
-                List.of(top), null, null, List.of())).top().stream()
+                null, List.of(top), null, null, List.of())).top().stream()
                 .map(ContestResponses.Dong::hang).toList();
     }
 
@@ -48,7 +48,7 @@ class HangTrenBangTest {
     void bx30_vung_quanh_giu_hang() {
         StandingsReader.Dong toi = dong(7, 1, 60, 10);
         var kq = ContestResponses.BangXepHang.tu(new GetStandingsUseCase.BangXepHang(KY_THI, true,
-                List.of(dong(1, 5, 60, 10)), toi, 120,
+                BAT_DAU, List.of(dong(1, 5, 60, 10)), toi, 120,
                 List.of(new DongCoHang(dong(6, 1, 60, 9), 119), new DongCoHang(toi, 120))));
 
         assertThat(kq.quanhToi()).extracting(ContestResponses.Dong::hang).containsExactly(119, 120);

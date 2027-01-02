@@ -1,4 +1,4 @@
-import { goi, LoiApi } from './api.js';
+import { goi, LoiApi, phien } from './api.js';
 import { veThanh, bao, chu, thamSo, canDangNhap } from './khung.js';
 import { gan } from './editor.js';
 import * as nhap from './nhap.js';
@@ -7,6 +7,7 @@ import { DUONG } from './duong-dan.js';
 veThanh();
 
 const o = document.getElementById('thong-bao');
+const tieuDe = document.getElementById('tieu-de');
 const chonNgonNgu = document.getElementById('ngon-ngu');
 const nutNop = document.getElementById('nop');
 const demNguoc = document.getElementById('dem-nguoc');
@@ -20,7 +21,7 @@ let soan = null;
 async function taiDe() {
     de = await goi(DUONG.de.theoMa(code));
     document.title = `${de.code} · ${de.title}`;
-    document.getElementById('tieu-de').textContent = `${de.code} · ${de.title}`;
+    tieuDe.textContent = `${de.code} · ${de.title}`;
     document.getElementById('gioi-han').textContent =
         `Giới hạn: ${de.timeLimitMs} ms · ${Math.round(de.memoryLimitKb / 1024)} MB`;
 
@@ -38,26 +39,40 @@ async function taiDe() {
     }
 }
 
-async function kiemBaoTri() {
-    try {
-        const t = await goi(DUONG.trangThai);
-        if (t.dangNhanBai) return;
+const NHIP_HOI_BAO_TRI_MS = 10_000;
 
-        nutNop.disabled = true;
-        demNguoc.textContent = 'Hệ thống đang bảo trì, tạm ngừng nhận bài nộp. '
-            + 'Mã nguồn của bạn vẫn được giữ trong trình duyệt.';
+// Đã khoá nút thì hỏi lại tới khi hết bảo trì, kể cả lúc máy chủ đang khởi động lại và không trả lời.
+async function kiemBaoTri(dangKhoa = false) {
+    let nhanBai = !dangKhoa;
+    try {
+        nhanBai = (await goi(DUONG.trangThai)).dangNhanBai;
     } catch {
+    }
+    if (!nhanBai) {
+        nutNop.disabled = true;
+        if (!dangKhoa) {
+            demNguoc.textContent = 'Hệ thống đang bảo trì, tạm ngừng nhận bài nộp. '
+                + 'Mã nguồn của bạn vẫn được giữ trong trình duyệt.';
+        }
+        setTimeout(kiemBaoTri, NHIP_HOI_BAO_TRI_MS, true);
+    } else if (dangKhoa) {
+        nutNop.disabled = !chonNgonNgu.value;
+        demNguoc.textContent = 'Hệ thống đã nhận bài trở lại.';
     }
 }
 
+// Trả về mã các ngôn ngữ, ngôn ngữ ưa dùng trong hồ sơ đứng đầu.
 async function taiNgonNgu() {
-    const ds = await goi(DUONG.ngonNgu);
+    const [ds, hoSo] = await Promise.all([
+        goi(DUONG.ngonNgu), phien() && goi(DUONG.toi.hoSo).catch(() => null)]);
     for (const l of ds) {
         const opt = chu('option', `${l.displayName} — ${l.versionLabel}`);
         opt.value = l.code;
         chonNgonNgu.append(opt);
     }
     if (!ds.length) bao(o, 'Hệ thống chưa bật ngôn ngữ chấm nào.', 'loi');
+    const uaDung = ds.filter((l) => l.id === hoSo?.preferredLanguageId);
+    return [...uaDung, ...ds].map((l) => l.code);
 }
 
 // Ngôn ngữ của mã đang nằm trong khung soạn; ô chọn đổi trước, khung soạn đổi sau.
@@ -71,8 +86,8 @@ const luuNhap = nhap.hoanLai(() => {
         : 'Trình duyệt không lưu được nháp. Chép mã ra chỗ khác trước khi đóng trang.';
 });
 
-async function dungTrinhSoan() {
-    chonNgonNgu.value = nhap.ngonNguChonSan(de.code, Array.from(chonNgonNgu.children, (x) => x.value));
+async function dungTrinhSoan(cacMa) {
+    chonNgonNgu.value = nhap.ngonNguChonSan(de.code, cacMa);
     chonNgonNgu.addEventListener('change', () => nhap.nhoNgonNgu(de.code, chonNgonNgu.value));
 
     soan = await gan(
@@ -111,6 +126,10 @@ async function nop() {
         bao(o, 'Chưa có mã nguồn nào để nộp.', 'loi');
         return;
     }
+    if (new Blob([ma]).size > TRAN_MA_NGUON) {
+        bao(o, 'Mã nguồn lớn hơn 64KB.', 'loi');
+        return;
+    }
     nutNop.disabled = true;
     demNguoc.textContent = '';
     bao(o, 'Đang gửi…');
@@ -125,7 +144,10 @@ async function nop() {
             nutNop.disabled = false;
         }, { once: true });
     } catch (e) {
-        const lyDo = e instanceof LoiApi ? e.message : 'Không gửi được bài nộp.';
+        // Lỗi không có mã là máy chủ chưa trả lời: rớt mạng hay cổng mạng hỏng, không rõ bài đã tới nơi chưa.
+        const xemLai = 'Xem "Bài nộp của tôi" trước khi nộp lại.';
+        const lyDo = !(e instanceof LoiApi && e.code) ? `Mất kết nối khi gửi, bài có thể đã được nhận. ${xemLai}`
+            : e.code === 'internal.error' ? `${e.message} Bài có thể chưa được nhận. ${xemLai}` : e.message;
         bao(o, lyDo, 'loi');
         if (e instanceof LoiApi && e.status === 429 && e.code !== 'submission.qua_nhieu_bai_cho') {
             demNguocLai(Number(e.retryAfter) || 10);
@@ -167,18 +189,23 @@ async function docTep() {
 nutNop.addEventListener('click', nop);
 chonTep.addEventListener('change', docTep);
 
+function khongMoDuoc(cau) {
+    bao(o, cau, 'loi');
+    if (!de) tieuDe.textContent = 'Không mở được đề bài';
+}
+
 (async () => {
     if (!code) {
-        bao(o, 'Thiếu mã đề trên đường dẫn.', 'loi');
+        khongMoDuoc('Thiếu mã đề trên đường dẫn.');
         return;
     }
     try {
-        await Promise.all([taiDe(), taiNgonNgu()]);
-        await dungTrinhSoan();
+        const [, cacMa] = await Promise.all([taiDe(), taiNgonNgu()]);
+        await dungTrinhSoan(cacMa);
         nutNop.disabled = !chonNgonNgu.value;
         chonTep.disabled = false;
         await kiemBaoTri();
     } catch (e) {
-        bao(o, e instanceof LoiApi ? e.message : 'Không tải được đề bài.', 'loi');
+        khongMoDuoc(e instanceof LoiApi ? e.message : 'Không tải được đề bài.');
     }
 })();

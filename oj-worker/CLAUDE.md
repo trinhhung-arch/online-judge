@@ -74,6 +74,7 @@ nhận job → tải testdata theo sha256 (cache cục bộ) → biên dịch tr
 - **Cache binary đã biên dịch** theo `sha256(source + lang + flags)`. Trong contest tỉ lệ trúng rất cao vì người ta nộp lại nhiều.
 - **Mỗi cache trần 2GB** (`cache.max-size`), đầy thì xoá tệp lâu không dùng nhất. Danh sách tệp nằm trong bộ nhớ (`DiskLru`): đừng quét thư mục cache lúc đang chấm — slot khác đang ghi cùng chỗ, và phép quét ấy từng làm hàng loạt bài ra `IE`.
 - **Box dir trên tmpfs.** Host có 64GB RAM, đừng ghi lên đĩa.
+- **Ghi tệp vào box chỉ qua `IsolateBox.write`, sinh tiến trình chỉ qua `TienTrinhCoHan`:** hai việc dùng chung một khoá. Đi đường khác thì tiến trình con của slot bên cạnh còn giữ tệp vừa ghi thêm vài mili giây, Linux báo "Text file busy" và bài đúng thành `RE`.
 - **Dọn box trong `finally`.** Box rò rỉ là hết slot, và hết slot là hệ thống ngừng chấm mà không báo lỗi.
 
 ---
@@ -102,6 +103,7 @@ Không có bước này thì mỗi lần deploy là mất vài bài. Và mất b
 | API không phản hồi khi gửi kết quả | Giữ kết quả trong buffer, retry backoff. Đừng vứt đi — reaper sẽ giao lại job và bạn vừa phí một lượt chấm |
 | Box không dọn được | Log ERROR + alert. Đây là rò rỉ tài nguyên, không phải chuyện nhỏ |
 | `isolate` trả mã lỗi lạ | `IE`, log nguyên văn file `meta`. Không map bừa sang `RE` |
+| File `meta` trống, hoặc không có `status` mà cũng không có `exitcode:0` | `IE`. Đĩa đầy hay `isolate` bị giết thì file dài 0 byte, kể cả với bài lặp vô hạn |
 
 **Không bao giờ đoán một verdict.** Nếu không chắc chắn kết quả là gì, đó là `IE` — hệ thống sẽ chấm lại. Đoán sai một verdict trong contest thì không ai phát hiện ra, và đó mới là điều tệ.
 

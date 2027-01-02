@@ -20,11 +20,12 @@ public record AppProperties(
         ApiRateLimit apiRateLimit,
         Ai ai) {
 
-    public record Jobs(Duration lease, Duration pollInterval) {
+    public record Jobs(Duration lease, Duration pollInterval, Duration pause) {
 
         public Jobs {
-            if (lease == null || pollInterval == null) {
-                throw new IllegalStateException("oj.jobs.lease và oj.jobs.poll-interval bắt buộc");
+            if (lease == null || pollInterval == null || pause == null) {
+                throw new IllegalStateException(
+                        "oj.jobs.lease, oj.jobs.poll-interval và oj.jobs.pause bắt buộc");
             }
             if (lease.compareTo(pollInterval) <= 0) {
                 throw new IllegalStateException(

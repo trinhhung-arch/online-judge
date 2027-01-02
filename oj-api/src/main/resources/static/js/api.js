@@ -11,7 +11,12 @@ export function phien() {
 }
 
 export function luuPhien(p) {
-    localStorage.setItem(KHOA_PHIEN, JSON.stringify(p));
+    try {
+        localStorage.setItem(KHOA_PHIEN, JSON.stringify(p));
+    } catch {
+        throw new LoiApi(0, 'trang.khong_luu_duoc_phien', 'Trình duyệt không cho trang lưu dữ liệu '
+            + '(đang chặn hoặc đã đầy), nên không giữ được phiên đăng nhập.');
+    }
 }
 
 export function xoaPhien() {
@@ -74,6 +79,9 @@ async function lamMoiMotLan(accessTokenBiTuChoi) {
     return true;
 }
 
+// Đọc quá lâu là kết nối đã chết: bỏ đi để lần sau hỏi qua kết nối khác. Lệnh ghi thì không cắt: máy chủ có thể đã nhận.
+const HAN_DOC_MS = 30_000;
+
 export async function goi(duongDan, tuyChon = {}) {
     const p = phien();
     const headers = { ...(tuyChon.headers || {}) };
@@ -88,16 +96,20 @@ export async function goi(duongDan, tuyChon = {}) {
         body: tuyChon.body instanceof FormData
             ? tuyChon.body
             : (tuyChon.body !== undefined ? JSON.stringify(tuyChon.body) : undefined),
+        signal: tuyChon.method ? undefined : AbortSignal.timeout?.(HAN_DOC_MS),
     });
 
-    if (res.ok) return doc(res);
+    if (res.ok) {
+        tuyChon.nhanHeader?.(res.headers);
+        return doc(res);
+    }
 
     const loi = await loiTu(res);
-    if (loi.code === 'auth.token_het_han' && !tuyChon.khongLamMoi
-            && await lamMoi(p?.accessToken)) {
-        return goi(duongDan, { ...tuyChon, khongLamMoi: true });
-    }
-    throw loi;
+    if (loi.code !== 'auth.token_het_han' || tuyChon.khongLamMoi) throw loi;
+    const conPhien = await lamMoi(p?.accessToken);
+    // Phiên mất hẳn thì hỏi lại như khách: trang công khai vẫn mở được, chỗ cần đăng nhập thì vẫn báo hết phiên.
+    return goi(duongDan, { ...tuyChon, khongLamMoi: true })
+        .catch((e) => { throw conPhien ? e : loi; });
 }
 
 export function damBaoPhienConHan() {

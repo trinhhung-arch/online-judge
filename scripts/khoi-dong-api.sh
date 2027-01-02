@@ -34,6 +34,9 @@ chep_ra_ngoai() {
     ( umask 077; cp "$GOC/.env" "$ENV_CHEP.tam" && mv "$ENV_CHEP.tam" "$ENV_CHEP" )
     install -m 755 "$GOC/scripts/khoi-dong-api.sh" "$PHAT_HANH/bin/khoi-dong-api.sh"
     ok "api.env (600) và script đã chép sang $PHAT_HANH"
+    # Job sao lưu chạy bản chép này, không chạy script trong repo.
+    [ ! -d "$HOME/oj-backup/bin" ] \
+        || install -m 755 "$GOC"/scripts/{canh-sao-luu,kiem-wal,sao-luu-db,sao-luu-goc,sao-luu-testdata}.sh "$HOME/oj-backup/bin/"
 }
 
 lan_khoi_dong_cuoi() {
@@ -93,7 +96,7 @@ cai() {
     chep_ra_ngoai
     if [ ! -e "$JAR_HIEN_TAI" ]; then
         local jar
-        jar=$(ls -t "$PHAT_HANH"/oj-api-*.jar 2>/dev/null | grep -v hien-tai | head -1)
+        jar=$(ls -t "$PHAT_HANH"/oj-api-*.jar 2>/dev/null | grep -v hien-tai | head -1) || true
         [ -n "$jar" ] || loi "Chưa có jar nào trong $PHAT_HANH."
         ln -sfn "$(basename "$jar")" "$JAR_HIEN_TAI"
         ok "oj-api-hien-tai.jar → $(basename "$jar")"

@@ -109,22 +109,45 @@ test('NT-07 · bị từ chối (bảo trì, mã quá dài, ngôn ngữ vừa t�
     }
 });
 
-test('NT-08 · rớt mạng lúc nộp: báo không gửi được, mã còn nguyên, bấm lại là gửi được', async () => {
+const CHUA_RO = 'Mất kết nối khi gửi, bài có thể đã được nhận. Xem "Bài nộp của tôi" trước khi nộp lại.';
+
+test('NT-08, NT-23 · rớt mạng lúc nộp: không khẳng định bài chưa tới, nhắc xem lại trước; mã còn nguyên, nộp lại được', async () => {
     const may = mayCoDe().tra(NOP, matMang, json({ submissionId: 79, status: 'QUEUED' }, 202));
     const trang = await daGoMa(may);
     await trang.bam('nop');
-    assert.equal(trang.chu('thong-bao'), 'Không gửi được bài nộp.');
+    assert.equal(trang.chu('thong-bao'), CHUA_RO);
     assert.equal(trang.o('ma-nguon').value, CPP);
     await trang.bam('nop');
     assert.equal(trang.den, '/submission.html?id=79');
 });
 
-test('NT-09 · cổng mạng trả trang HTML lỗi 502: báo câu chung, trang không vỡ', async () => {
+test('NT-09, NT-23 · cổng mạng trả trang HTML lỗi 502: cũng không rõ bài đã tới chưa, trang không vỡ', async () => {
     const may = mayCoDe().tra(NOP, new Response('<html>502</html>', { status: 502, headers: { 'content-type': 'text/html' } }));
     const trang = await daGoMa(may);
     await trang.bam('nop');
-    assert.equal(trang.chu('thong-bao'), 'Có lỗi xảy ra. Thử lại sau.');
+    assert.equal(trang.chu('thong-bao'), CHUA_RO);
     assert.equal(trang.o('nop').disabled, false);
+});
+
+test('NT-24 · máy chủ hỏng đúng lúc nộp (lỗi 500): hiện câu của máy chủ, nhắc xem lại trước khi nộp lại, mã còn nguyên', async () => {
+    const may = mayCoDe().tra(NOP, loi(500, 'internal.error', 'Có lỗi phía hệ thống. Nếu cần báo lỗi, gửi kèm mã sự cố 5bb1.'));
+    const trang = await daGoMa(may);
+    await trang.bam('nop');
+    assert.equal(trang.chu('thong-bao'), 'Có lỗi phía hệ thống. Nếu cần báo lỗi, gửi kèm mã sự cố 5bb1. '
+        + 'Bài có thể chưa được nhận. Xem "Bài nộp của tôi" trước khi nộp lại.');
+    assert.equal(trang.o('ma-nguon').value, CPP);
+    assert.equal(trang.o('nop').disabled, false);
+});
+
+test('NT-26 · mã dài hơn 64 KB: trang nói ngay và không gửi; đúng 64 KB thì vẫn gửi', async () => {
+    const may = mayCoDe();
+    const quaDai = await daGoMa(may, '// ă\n'.repeat(11_000));   // 66 000 byte UTF-8, nhưng chỉ 55 000 ký tự
+    await quaDai.bam('nop');
+    assert.equal(quaDai.chu('thong-bao'), 'Mã nguồn lớn hơn 64KB.');
+    assert.equal(quaDai.o('nop').disabled, false);
+    assert.equal(may.daGui(NOP).length, 0);
+    await (await daGoMa(may, 'a'.repeat(65_536))).bam('nop');
+    assert.equal(may.daGui(NOP).length, 1);
 });
 
 test('NT-10 · phiên hết hạn đúng lúc bấm nộp: tự làm mới rồi gửi lại nguyên bài, thí sinh không thấy gì', async () => {
@@ -164,6 +187,25 @@ test('NT-13 · mở đề lúc bảo trì: nút nộp khoá và có lời giải
     const trang = await mayCoDe().tra('GET /api/v1/status', { ...HE_THONG, dangNhanBai: false }).mo(TRANG_DE);
     assert.equal(trang.o('nop').disabled, true);
     assert.match(trang.chu('dem-nguoc'), /đang bảo trì, tạm ngừng nhận bài nộp/);
+});
+
+test('GD-16 · hết bảo trì, kể cả khi máy chủ có lúc không trả lời: trang đang mở tự mở nút nộp rồi thôi hỏi', async () => {
+    const TRANG_THAI = 'GET /api/v1/status';
+    const baoTri = json({ ...HE_THONG, dangNhanBai: false });
+    const may = mayCoDe().tra(TRANG_THAI, baoTri, baoTri, matMang, loi(502, 'x', 'x'), HE_THONG);
+    const trang = await daGoMa(may);
+    for (let i = 0; i < 3; i++) {
+        await troi(10_000);
+        assert.equal(trang.o('nop').disabled, true);
+        assert.match(trang.chu('dem-nguoc'), /đang bảo trì/);
+    }
+    await troi(10_000);
+    assert.equal(trang.chu('dem-nguoc'), 'Hệ thống đã nhận bài trở lại.');
+    await troi(60_000);
+    assert.equal(may.daGui(TRANG_THAI).length, 5);
+    await trang.bam('nop');
+    assert.equal(may.daGui(NOP)[0].body.source, CPP);
+    assert.equal((await mayCoDe().mo(TRANG_DE)).chu('dem-nguoc'), '', 'không bảo trì thì không nói gì');
 });
 
 test('NT-14 · không hỏi được trạng thái hệ thống: vẫn nộp được', async () => {

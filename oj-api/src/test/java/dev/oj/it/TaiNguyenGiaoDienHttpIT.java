@@ -25,7 +25,7 @@ class TaiNguyenGiaoDienHttpIT extends HttpIT {
     @Test
     @DisplayName("module vendor (đường dẫn có @) trả 200 với MIME JavaScript — sai MIME là module không chạy")
     void module_vendor_dung_mime() {
-        TraLoi tl = get("/vendor/npm/@codemirror/view@6.34.1/esm.js");
+        TraLoi tl = get("/vendor/codemirror-1/@codemirror/view@6.34.1/esm.js");
 
         assertThat(tl.ma()).isEqualTo(200);
         assertThat(tl.kieu()).contains("javascript");
@@ -37,7 +37,7 @@ class TaiNguyenGiaoDienHttpIT extends HttpIT {
         for (String tep : List.of("/", "/contest.html", "/js/api.js", "/css/app.css")) {
             assertThat(get(tep).luuDem()).as(tep).isEqualTo("no-cache");
         }
-        assertThat(get("/vendor/npm/codemirror@6.0.1/esm.js").luuDem())
+        assertThat(get("/vendor/codemirror-1/codemirror@6.0.1/esm.js").luuDem())
                 .contains("max-age=31536000", "immutable");
     }
 
